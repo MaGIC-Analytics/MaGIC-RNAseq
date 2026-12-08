@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/magic/rnaseq/master/assets/schema_contrasts.json",
+    "title": "magic/rnaseq pipeline - params.contrasts schema",
+    "description": "Contrasts for differential expression. Contrasts are never generated automatically. log2 fold changes are target over reference. 'formula' and 'comparison' are restricted to plain names and arithmetic so that no function call can reach R.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "contrast_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                "errorMessage": "Contrast ID must be 1 to 64 characters from A-Z, a-z, 0-9, '_', '.' and '-'"
+            },
+            "variable": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                "errorMessage": "Variable must be the name of a metadata column"
+            },
+            "reference": {
+                "type": "string",
+                "errorMessage": "Reference level is required"
+            },
+            "target": {
+                "type": "string",
+                "errorMessage": "Target level is required"
+            },
+            "formula": {
+                "type": "string",
+                "pattern": "^~[A-Za-z0-9_ +*:]+$",
+                "errorMessage": "Formula must start with '~' and contain only metadata column names, spaces and the characters + * :"
+            },
+            "comparison": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_. +*/()-]+$",
+                "errorMessage": "Comparison may contain only coefficient or model-matrix column names, numbers, spaces and the characters + - * / ( )"
+            }
+        },
+        "required": ["contrast_id", "variable", "reference", "target"],
+        "dependentRequired": {
+            "comparison": ["formula"]
+        }
+    },
+    "uniqueEntries": ["contrast_id"]
+}

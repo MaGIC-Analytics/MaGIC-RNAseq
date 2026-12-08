@@ -1,0 +1,86 @@
+//
+// Reference resolution (task 08 brief, section 4.6; PLAN.md 14.5 item 18): an explicitly set
+// parameter wins over the params.genomes[params.genome] entry; a key neither sets is null.
+// The function is pure: it is given the params map, here as a literal.
+//
+nextflow_function {
+
+    name "Test function resolveReferences"
+    script "../main.nf"
+    function "resolveReferences"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "utils_nfcore_rnaseq_pipeline"
+
+    test("genome entry used") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    genomes: [ toy: [ fasta: 'a.fa', species: 'mouse' ] ],
+                    genome : 'toy',
+                    fasta  : null,
+                    species: null
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.fasta == 'a.fa' },
+                { assert function.result.species == 'mouse' },
+                { assert function.result.gtf == null },
+                { assert function.result.kraken_db == null },
+                { assert snapshot(function.result).match() }
+            )
+        }
+    }
+
+    test("explicit parameter wins") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    genomes: [ toy: [ fasta: 'a.fa', species: 'mouse' ] ],
+                    genome : 'toy',
+                    fasta  : 'b.fa',
+                    species: 'human'
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.fasta == 'b.fa' },
+                { assert function.result.species == 'human' },
+                { assert function.result.gtf == null },
+                { assert snapshot(function.result).match() }
+            )
+        }
+    }
+
+    test("no genome, no parameters") {
+
+        when {
+            function {
+                """
+                input[0] = [ genomes: [:], genome: null ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.keySet() == [ 'fasta', 'gtf', 'transcript_fasta', 'star_index', 'salmon_index', 'gene_bed', 'species', 'kraken_db', 'bbsplit_index', 'sortmerna_index', 'sortmerna_fasta_list' ] as Set },
+                { assert function.result.values().every { value -> value == null } }
+            )
+        }
+    }
+}

@@ -1,0 +1,392 @@
+//
+// PREPARE_REFERENCE on the test-profile reference (yeast chromosome I, derived GTF, sarscov2
+// Kraken2 + Bracken archive). Inputs come from the parameters conf/test.config defines.
+// Input order: fasta, gtf, transcript_fasta, star_index, salmon_index, gene_bed, kraken_db,
+// bbsplit_fasta_list, bbsplit_index, sortmerna_fasta_list, sortmerna_index,
+// need_salmon_index, run_kraken, run_bbsplit, run_sortmerna, bracken_read_length.
+//
+nextflow_workflow {
+
+    name "Test Subworkflow PREPARE_REFERENCE"
+    script "../main.nf"
+    workflow "PREPARE_REFERENCE"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "prepare_reference"
+
+    test("builds everything") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = params.kraken_db
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = true
+                input[12] = true
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.fasta.size() == 1 },
+                { assert !workflow.out.fasta[0].toString().endsWith('.gz') },
+                { assert workflow.out.gtf.size() == 1 },
+                { assert workflow.out.gtf[0].toString().endsWith('.gtf') },
+                { assert workflow.out.fasta_fai.size() == 1 },
+                { assert workflow.out.fasta_fai[0].size() == 3 && workflow.out.fasta_fai[0][0] == [:] },
+                { assert workflow.out.chrom_sizes.size() == 1 },
+                { assert path(workflow.out.chrom_sizes[0]).text == "I\t230218\n" },
+                { assert workflow.out.transcript_fasta.size() == 1 },
+                { assert workflow.out.gene_bed.size() == 1 },
+                { assert workflow.out.star_index.size() == 1 && workflow.out.star_index[0][0] == [:] },
+                { assert workflow.out.salmon_index.size() == 1 },
+                { assert workflow.out.kraken_db.size() == 1 && workflow.out.kraken_db[0][0] == [:] },
+                { assert path(workflow.out.kraken_db[0][1]).resolve('database100mers.kmer_distrib').exists() },
+                { assert workflow.out.bbsplit_index.size() == 0 },
+                { assert workflow.out.sortmerna_index.size() == 0 },
+                { assert workflow.out.sortmerna_fastas.size() == 0 },
+                { assert ran('GUNZIP_GTF') },
+                { assert ran('GFFREAD_TRANSCRIPTS') },
+                { assert ran('EAUTILS_GTF2BED') },
+                { assert ran('STAR_GENOMEGENERATE') },
+                { assert ran('SALMON_INDEX') },
+                { assert ran('UNTAR_KRAKEN_DB') },
+                { assert snapshot(
+                    workflow.out.chrom_sizes,
+                    workflow.out.fasta_fai,
+                    workflow.out.gene_bed,
+                    workflow.out.transcript_fasta,
+                    file(workflow.out.star_index[0][1]).list().sort(),
+                    file(workflow.out.salmon_index[0]).list().sort()
+                ).match() }
+            )
+        }
+    }
+
+    test("builds everything - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = params.kraken_db
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = true
+                input[12] = true
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def name = { item -> file(item.toString()).name }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.fasta_fai[0].size() == 3 && workflow.out.fasta_fai[0][0] == [:] },
+                { assert workflow.out.star_index[0][0] == [:] },
+                { assert workflow.out.kraken_db[0][0] == [:] },
+                { assert snapshot(
+                    [
+                        fasta           : workflow.out.fasta.collect { item -> name(item) },
+                        fasta_fai       : workflow.out.fasta_fai.collect { item -> [ name(item[1]), name(item[2]) ] },
+                        chrom_sizes     : workflow.out.chrom_sizes.collect { item -> name(item) },
+                        gtf             : workflow.out.gtf.collect { item -> name(item) },
+                        transcript_fasta: workflow.out.transcript_fasta.collect { item -> name(item) },
+                        gene_bed        : workflow.out.gene_bed.collect { item -> name(item) },
+                        star_index      : workflow.out.star_index.collect { item -> name(item[1]) },
+                        salmon_index    : workflow.out.salmon_index.collect { item -> name(item) },
+                        kraken_db       : workflow.out.kraken_db.collect { item -> name(item[1]) }
+                    ]
+                ).match() }
+            )
+        }
+    }
+
+    test("provided transcript FASTA") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/transcriptome.fasta'
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = true
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert !ran('GFFREAD_TRANSCRIPTS') },
+                { assert ran('SALMON_INDEX') },
+                { assert workflow.out.transcript_fasta.size() == 1 },
+                { assert file(workflow.out.transcript_fasta[0]).name == 'transcriptome.fasta' }
+            )
+        }
+    }
+
+    test("no auto sample - no Salmon index") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = false
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert !ran('SALMON_INDEX') },
+                { assert workflow.out.salmon_index.size() == 0 },
+                { assert workflow.out.star_index.size() == 1 }
+            )
+        }
+    }
+
+    test("provided indices - stub") {
+
+        options "-stub"
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = params.magic_testdata_base + '/rnaseq/pipeline/reference'
+                input[4]  = params.magic_testdata_base + '/rnaseq/pipeline/invalid'
+                input[5]  = null
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = true
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert !ran('STAR_GENOMEGENERATE') },
+                { assert !ran('SALMON_INDEX') },
+                { assert workflow.out.star_index.size() == 1 },
+                { assert workflow.out.star_index[0][0] == [:] },
+                { assert workflow.out.star_index[0][1].toString().endsWith('/rnaseq/pipeline/reference') },
+                { assert workflow.out.salmon_index.size() == 1 },
+                { assert workflow.out.salmon_index[0].toString().endsWith('/rnaseq/pipeline/invalid') }
+            )
+        }
+    }
+
+    test("Kraken skipped") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = false
+                input[12] = false
+                input[13] = false
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert !ran('UNTAR_KRAKEN_DB') },
+                { assert workflow.out.kraken_db.size() == 0 }
+            )
+        }
+    }
+
+    test("Bracken read length unsupported") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = params.kraken_db
+                input[7]  = null
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = false
+                input[12] = true
+                input[13] = false
+                input[14] = false
+                input[15] = 75
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).join('\n').contains('database75mers.kmer_distrib')
+        }
+    }
+
+    test("BBSplit index build") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = null
+                input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                input[8]  = null
+                input[9]  = null
+                input[10] = null
+                input[11] = false
+                input[12] = false
+                input[13] = true
+                input[14] = false
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert ran('BBMAP_BBSPLIT_INDEX') },
+                { assert workflow.out.bbsplit_index.size() == 1 },
+                { assert file(workflow.out.bbsplit_index[0]).isDirectory() },
+                { assert file(workflow.out.bbsplit_index[0]).name == 'bbsplit_index' },
+                { assert file(workflow.out.bbsplit_index[0] + '/ref').isDirectory() }
+            )
+        }
+    }
+
+    test("SortMeRNA index build") {
+
+        when {
+            workflow {
+                """
+                input[0]  = params.fasta
+                input[1]  = params.gtf
+                input[2]  = null
+                input[3]  = null
+                input[4]  = null
+                input[5]  = null
+                input[6]  = null
+                input[7]  = null
+                input[8]  = null
+                input[9]  = params.magic_testdata_base + '/rnaseq/pipeline/sortmerna_fasta_list.txt'
+                input[10] = null
+                input[11] = false
+                input[12] = false
+                input[13] = false
+                input[14] = true
+                input[15] = 100
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?PREPARE_REFERENCE:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert ran('SORTMERNA_INDEX') },
+                { assert workflow.out.sortmerna_index.size() == 1 },
+                { assert workflow.out.sortmerna_index[0][0] == [:] },
+                { assert file(workflow.out.sortmerna_index[0][1]).name == 'idx' },
+                { assert file(workflow.out.sortmerna_index[0][1]).list().size() > 0 },
+                { assert workflow.out.sortmerna_fastas.size() == 1 },
+                { assert workflow.out.sortmerna_fastas[0][0] == [:] },
+                { assert workflow.out.sortmerna_fastas[0][1].collect { item -> file(item.toString()).name } == [ 'genome.fasta' ] },
+                { assert workflow.out.bbsplit_index.size() == 0 }
+            )
+        }
+    }
+}

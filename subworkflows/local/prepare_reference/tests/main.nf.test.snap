@@ -1,0 +1,101 @@
+{
+    "builds everything - stub": {
+        "content": [
+            {
+                "fasta": [
+                    "genome.fasta"
+                ],
+                "fasta_fai": [
+                    [
+                        "genome.fasta",
+                        "genome.fasta.fai"
+                    ]
+                ],
+                "chrom_sizes": [
+                    "genome.fasta.sizes"
+                ],
+                "gtf": [
+                    "genes.chrI.gtf"
+                ],
+                "transcript_fasta": [
+                    "genes.chrI.transcripts.fasta"
+                ],
+                "gene_bed": [
+                    "genes.chrI.bed"
+                ],
+                "star_index": [
+                    "star"
+                ],
+                "salmon_index": [
+                    "salmon"
+                ],
+                "kraken_db": [
+                    "kraken2_bracken"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-08T12:12:26.871332528",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "builds everything": {
+        "content": [
+            [
+                "genome.fasta.sizes:md5,29218009212157c49dbc6596621ec780"
+            ],
+            [
+                [
+                    {
+                        
+                    },
+                    "/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/genome.fasta",
+                    "genome.fasta.fai:md5,2cd76d936cbfa386b14154506c2041b2"
+                ]
+            ],
+            [
+                "genes.chrI.bed:md5,e507dc33673e76c32abe344f4dc07952"
+            ],
+            [
+                "genes.chrI.transcripts.fasta:md5,ddc1ca6e1207f2cecc7fd87b8cb861b7"
+            ],
+            [
+                "Genome",
+                "Log.out",
+                "SA",
+                "SAindex",
+                "chrLength.txt",
+                "chrName.txt",
+                "chrNameLength.txt",
+                "chrStart.txt",
+                "exonGeTrInfo.tab",
+                "exonInfo.tab",
+                "geneInfo.tab",
+                "genomeParameters.txt",
+                "sjdbInfo.txt",
+                "sjdbList.fromGTF.out.tab",
+                "sjdbList.out.tab",
+                "transcriptInfo.tab"
+            ],
+            [
+                "duplicate_clusters.tsv",
+                "index.ctab",
+                "index.ectab",
+                "index.refinfo",
+                "index.ssi",
+                "index.ssi.mphf",
+                "index.tct",
+                "index.tdct",
+                "info.json",
+                "refseq.bin",
+                "refseq_offsets.json"
+            ]
+        ],
+        "timestamp": "2026-12-08T12:12:22.400316067",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

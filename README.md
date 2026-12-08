@@ -2,17 +2,7 @@
 
 ## Introduction
 
-**magic/rnaseq** is a bioinformatics pipeline that ...
-
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
-
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+**magic/rnaseq** is a lean bulk RNA-seq pipeline. It takes a samplesheet of FASTQ files (single- or paired-end, with declared or inferred strandedness), trims and quality-checks the reads, aligns them with STAR and quantifies them with Salmon in alignment mode, and runs alignment QC, bigWig coverage and Kraken2/Bracken contaminant screening into one MultiQC report. Given a sample metadata table and an explicit contrasts table, it also runs DESeq2 differential expression with pathway analysis and an HTML report; without them it is a QC and quantification run.
 
 ## Usage
 
@@ -65,8 +55,6 @@ If you would like to contribute to this pipeline, please see the [contributing g
 
 <!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
 <!-- If you use magic/rnaseq for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
-
-
 
 This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE).
 

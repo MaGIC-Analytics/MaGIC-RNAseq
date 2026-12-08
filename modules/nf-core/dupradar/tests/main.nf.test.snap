@@ -1,0 +1,437 @@
+{
+    "sarscov2 - bam - single_end": {
+        "content": [
+            {
+                "boxplot": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpBoxplot.pdf"
+                    ]
+                ],
+                "dupmatrix": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_dupMatrix.txt:md5,2beda4c140548a2b8c91bf6bde01ddc6"
+                    ]
+                ],
+                "hist": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_expressionHist.pdf"
+                    ]
+                ],
+                "intercept_slope": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_intercept_slope.txt:md5,15e4617c00d129231d7cf1fbc7935a7e"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        [
+                            "test_dup_intercept_mqc.txt:md5,b85b1862a34be262c8c1e6beead415aa",
+                            "test_duprateExpDensCurve_mqc.txt:md5,80078302261ad7d4551077e16bc2f0c0"
+                        ]
+                    ]
+                ],
+                "scatter2d": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpDens.pdf"
+                    ]
+                ],
+                "session_info": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test.R_sessionInfo.log"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,2b4e70ac61a7bbbaef2ad21d95064ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T14:34:01.144883",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.0"
+        }
+    },
+    "sarscov2 - bam - single_end - stub": {
+        "content": [
+            {
+                "boxplot": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpBoxplot.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "dupmatrix": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_dupMatrix.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "hist": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_expressionHist.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "intercept_slope": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_intercept_slope.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        [
+                            "test_dup_intercept_mqc.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
+                            "test_duprateExpDensCurve_mqc.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "scatter2d": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpDens.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "session_info": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": true,
+                            "strandedness": "forward"
+                        },
+                        "test.R_sessionInfo.log:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,2b4e70ac61a7bbbaef2ad21d95064ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T14:34:04.797242",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.0"
+        }
+    },
+    "sarscov2 - bam - paired_end": {
+        "content": [
+            {
+                "boxplot": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpBoxplot.pdf"
+                    ]
+                ],
+                "dupmatrix": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_dupMatrix.txt:md5,5a327feaba56e5ea96a2cb7e8577e196"
+                    ]
+                ],
+                "hist": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_expressionHist.pdf"
+                    ]
+                ],
+                "intercept_slope": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_intercept_slope.txt:md5,777685e4d549c144a82a107b93413b68"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        [
+                            "test_dup_intercept_mqc.txt:md5,602a30c09b79533abbbb76efbb168e3e",
+                            "test_duprateExpDensCurve_mqc.txt:md5,b41f82f7d515d5e2b3e7993add90d26b"
+                        ]
+                    ]
+                ],
+                "scatter2d": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpDens.pdf"
+                    ]
+                ],
+                "session_info": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test.R_sessionInfo.log"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,2b4e70ac61a7bbbaef2ad21d95064ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T14:34:22.015142",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.0"
+        }
+    },
+    "sarscov2 - bam - paired_end - stub": {
+        "content": [
+            {
+                "boxplot": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpBoxplot.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "dupmatrix": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_dupMatrix.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "hist": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_expressionHist.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "intercept_slope": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_intercept_slope.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        [
+                            "test_dup_intercept_mqc.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
+                            "test_duprateExpDensCurve_mqc.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                        ]
+                    ]
+                ],
+                "scatter2d": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpDens.pdf:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "session_info": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test.R_sessionInfo.log:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,2b4e70ac61a7bbbaef2ad21d95064ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T14:34:42.886493",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.0"
+        }
+    },
+    "sarscov2 - bam - paired_end - name_sorted - autosort false": {
+        "content": [
+            {
+                "boxplot": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpBoxplot.pdf"
+                    ]
+                ],
+                "dupmatrix": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_dupMatrix.txt:md5,5a327feaba56e5ea96a2cb7e8577e196"
+                    ]
+                ],
+                "hist": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_expressionHist.pdf"
+                    ]
+                ],
+                "intercept_slope": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_intercept_slope.txt:md5,777685e4d549c144a82a107b93413b68"
+                    ]
+                ],
+                "multiqc": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        [
+                            "test_dup_intercept_mqc.txt:md5,602a30c09b79533abbbb76efbb168e3e",
+                            "test_duprateExpDensCurve_mqc.txt:md5,b41f82f7d515d5e2b3e7993add90d26b"
+                        ]
+                    ]
+                ],
+                "scatter2d": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test_duprateExpDens.pdf"
+                    ]
+                ],
+                "session_info": [
+                    [
+                        {
+                            "id": "test",
+                            "single_end": false,
+                            "strandedness": "forward"
+                        },
+                        "test.R_sessionInfo.log"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,2b4e70ac61a7bbbaef2ad21d95064ee2"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-03T14:14:26.601578",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.0"
+        }
+    }
+}

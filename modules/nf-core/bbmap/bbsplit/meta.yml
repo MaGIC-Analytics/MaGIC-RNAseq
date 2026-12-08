@@ -1,0 +1,152 @@
+name: bbmap_bbsplit
+description: Split sequencing reads by mapping them to multiple references simultaneously
+keywords:
+  - align
+  - map
+  - fastq
+  - genome
+  - reference
+tools:
+  - bbmap:
+      description: BBMap is a short read aligner, as well as various other bioinformatic tools.
+      homepage: https://jgi.doe.gov/data-and-tools/software-tools/bbtools/bb-tools-user-guide/
+      documentation: https://jgi.doe.gov/data-and-tools/software-tools/bbtools/bb-tools-user-guide/
+      licence: ["UC-LBL license (see package)"]
+      identifier: biotools:bbmap
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'test', single_end:false ]
+    - reads:
+        type: file
+        description: |
+          List of input FastQ files of size 1 and 2 for single-end and paired-end data,
+          respectively.
+        ontologies: []
+  - index:
+      type: directory
+      description: Directory to place generated index
+      pattern: "*"
+  - primary_ref:
+      type: file
+      description: Path to the primary reference
+      pattern: "*"
+      ontologies: []
+  - - other_ref_names:
+        type: list
+        description: List of other reference ids apart from the primary
+    - other_ref_paths:
+        type: list
+        description: Path to other references paths corresponding to "other_ref_names"
+  - only_build_index:
+      type: string
+      description: true = only build index; false = mapping
+output:
+  index:
+    - bbsplit_index:
+        type: directory
+        description: Directory with index files
+        pattern: "bbsplit_index"
+  primary_fastq:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*primary*fastq.gz":
+          type: file
+          description: Output reads that map to the primary reference
+          pattern: "*primary*fastq.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3989 # GZIP format
+  all_fastq:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*fastq.gz":
+          type: file
+          description: All reads mapping to any of the references
+          pattern: "*fastq.gz"
+          ontologies:
+            - edam: http://edamontology.org/format_3989 # GZIP format
+  stats:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*txt":
+          type: file
+          description: Tab-delimited text file containing mapping statistics
+          pattern: "*.txt"
+          ontologies: []
+  log:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'test', single_end:false ]
+      - "*.log":
+          type: file
+          description: Log file
+          pattern: "*.log"
+          ontologies: []
+  versions_bbmap:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - bbmap:
+          type: string
+          description: The tool name
+      - bbversion.sh | grep -v "Duplicate cpuset":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - bbmap:
+          type: string
+          description: The tool name
+      - bbversion.sh | grep -v "Duplicate cpuset":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+authors:
+  - "@joseespinosa"
+  - "@drpatelh"
+  - "@pinin4fjords"
+maintainers:
+  - "@joseespinosa"
+  - "@drpatelh"
+  - "@pinin4fjords"
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/bbmap_pigz:64c2069ae839506d
+      build_id: bd-64c2069ae839506d_1
+      scan_id: sc-a03447e61e6a3d83_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/bbmap_pigz:44cdaf601123e54a
+      build_id: bd-44cdaf601123e54a_1
+      scan_id: sc-cf31a961436827a1_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/bbmap_pigz:799a41c113389c41
+      build_id: bd-799a41c113389c41_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/14/149d13615425bcdca56f3b592b54ca7adaea469d226bc2d378c5e188c96786e7/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/bbmap_pigz:e8c5b03d69ac53bb
+      build_id: bd-e8c5b03d69ac53bb_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/d9/d9b3afe386472e257b93b0cdef0ac76e9a792ee0787963738e31b49b25efbfa2/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/bbmap/bbsplit/.conda-lock/linux_amd64-bd-44cdaf601123e54a_1.txt
+    linux/arm64:
+      lock_file: modules/nf-core/bbmap/bbsplit/.conda-lock/linux_arm64-bd-64c2069ae839506d_1.txt

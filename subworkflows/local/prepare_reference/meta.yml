@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "prepare_reference"
+description: |
+  Prepare every reference file and index of magic-rnaseq: uncompressed genome FASTA and GTF,
+  FASTA index and chromosome sizes, transcript FASTA, gene BED12, STAR index, Salmon 2.x index
+  (only when needed), Kraken2 + Bracken database, and the optional BBSplit and SortMeRNA indices.
+  Given files are used as they are (gzipped files decompressed, .tar.gz indices unpacked);
+  missing ones are built. Every emit is a value channel, or an empty channel when the step is off.
+keywords:
+  - reference
+  - genome
+  - index
+  - star
+  - salmon
+  - kraken2
+components:
+  - gunzip
+  - untar
+  - samtools/faidx
+  - gffread
+  - eautils/gtf2bed
+  - star/genomegenerate
+  - salmon/index
+  - bbmap/bbsplit
+  - sortmerna
+input:
+  - fasta:
+      type: string
+      description: Genome FASTA path or URL, may be gzipped
+  - gtf:
+      type: string
+      description: GTF path or URL, may be gzipped
+  - transcript_fasta:
+      type: string
+      description: Transcript FASTA, may be gzipped; null to derive it with gffread
+  - star_index:
+      type: string
+      description: STAR index directory or .tar.gz; null to build it
+  - salmon_index:
+      type: string
+      description: Salmon 2.x index directory or .tar.gz; null to build it when need_salmon_index
+  - gene_bed:
+      type: string
+      description: BED12 of genes, may be gzipped; null to derive it from the GTF
+  - kraken_db:
+      type: string
+      description: Kraken2 + Bracken database directory or .tar.gz
+  - bbsplit_fasta_list:
+      type: string
+      description: Two-column CSV without header, short_name,fasta
+  - bbsplit_index:
+      type: string
+      description: BBSplit index directory or .tar.gz; null to build it
+  - sortmerna_fasta_list:
+      type: string
+      description: Text file with one rRNA FASTA path or URL per line
+  - sortmerna_index:
+      type: string
+      description: SortMeRNA index directory or .tar.gz; null to build it
+  - need_salmon_index:
+      type: boolean
+      description: Any samplesheet row has strandedness 'auto'
+  - run_kraken:
+      type: boolean
+      description: Prepare the Kraken2 database (not --skip_kraken)
+  - run_bbsplit:
+      type: boolean
+      description: Prepare the BBSplit index
+  - run_sortmerna:
+      type: boolean
+      description: Prepare the SortMeRNA FASTAs and index
+  - bracken_read_length:
+      type: integer
+      description: Read length whose database<N>mers.kmer_distrib must exist in an unpacked archive
+output:
+  - fasta:
+      description: Value channel, genome FASTA (uncompressed)
+  - fasta_fai:
+      description: Value channel, [ [:], fasta, fai ]
+  - chrom_sizes:
+      description: Value channel, chromosome sizes (name, length)
+  - gtf:
+      description: Value channel, GTF (uncompressed)
+  - transcript_fasta:
+      description: Value channel, transcript FASTA
+  - gene_bed:
+      description: Value channel, gene BED12
+  - star_index:
+      description: Value channel, [ [:], STAR index directory ]
+  - salmon_index:
+      description: Value channel, Salmon index directory; empty when not needed
+  - kraken_db:
+      description: Value channel, [ [:], Kraken2 database directory ]; empty when run_kraken is false
+  - bbsplit_index:
+      description: Value channel, BBSplit index directory; empty when run_bbsplit is false
+  - sortmerna_index:
+      description: Value channel, [ [:], SortMeRNA index directory ]; empty when run_sortmerna is false
+  - sortmerna_fastas:
+      description: Value channel, [ [:], [ fasta, ... ] ] uncompressed; empty when run_sortmerna is false
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

@@ -6,11 +6,14 @@
     "type": "object",
     "$defs": {
         "input_output_options": {
-            "title": "Input/output options",
+            "title": "Input",
             "type": "object",
             "fa_icon": "fas fa-terminal",
-            "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "description": "Samplesheet, optional metadata and contrasts, output directory and analysis ID.",
+            "required": [
+                "input",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -18,9 +21,31 @@
                     "exists": true,
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
-                    "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Samplesheet (CSV or TSV) with columns sample, fastq_1, fastq_2 and strandedness.",
+                    "help_text": "One row per FASTQ file or pair. Rows with the same sample are merged; they must agree on strandedness (auto, forward, reverse, unstranded) and on single-end or paired-end layout. FASTQ paths may be local paths or URLs.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "metadata": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_metadata.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Sample metadata (CSV or TSV): sample, condition and any further covariate columns.",
+                    "help_text": "Must name exactly the samples of --input. Every design variable is treated as a categorical factor: a batch coded 1, 2, 3 is three groups, not a numeric slope. --metadata alone gives a QC and quantification run; differential expression needs --contrasts too.",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "contrasts": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_contrasts.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "description": "Contrasts table (CSV or TSV): contrast_id, variable, reference, target, and optional formula and comparison.",
+                    "help_text": "Requires --metadata. Contrasts are never generated automatically: differential expression runs only when both --metadata and --contrasts are given. log2 fold changes are target over reference.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -29,10 +54,503 @@
                     "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
                     "fa_icon": "fas fa-folder-open"
                 },
+                "analysis_id": {
+                    "type": "string",
+                    "default": "magic_rnaseq",
+                    "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                    "description": "Analysis ID: the prefix of per-analysis files and the meta.id of per-analysis channels.",
+                    "help_text": "1 to 64 characters from A-Z, a-z, 0-9, '_', '.' and '-'.",
+                    "fa_icon": "fas fa-tag"
+                }
+            }
+        },
+        "reference_options": {
+            "title": "Reference",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "description": "Reference genome, annotation and indices. An explicit parameter always wins over the --genome entry.",
+            "properties": {
+                "genome": {
+                    "type": "string",
+                    "description": "Key into params.genomes (the genome definitions supplied by magic-configs).",
+                    "help_text": "An entry may define fasta, gtf, transcript_fasta, star_index, salmon_index, gene_bed, species, kraken_db, bbsplit_index, sortmerna_index and sortmerna_fasta_list. An explicitly set parameter of the same name wins over the entry.",
+                    "fa_icon": "fas fa-book"
+                },
+                "fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Genome FASTA, may be gzipped.",
+                    "fa_icon": "far fa-file-code"
+                },
+                "gtf": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Gene annotation GTF, may be gzipped.",
+                    "fa_icon": "far fa-file-code"
+                },
+                "transcript_fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Transcript FASTA, may be gzipped. Derived from --fasta and --gtf with gffread when not given.",
+                    "fa_icon": "far fa-file-code"
+                },
+                "star_index": {
+                    "type": "string",
+                    "format": "path",
+                    "exists": true,
+                    "description": "STAR index directory or .tar.gz archive. Built from --fasta and --gtf when not given.",
+                    "fa_icon": "fas fa-bezier-curve"
+                },
+                "salmon_index": {
+                    "type": "string",
+                    "format": "path",
+                    "exists": true,
+                    "description": "Salmon index directory or .tar.gz archive, built with Salmon 2.x. Salmon 1.x indices do not work with Salmon 2.11.0.",
+                    "help_text": "Only needed for samples with strandedness 'auto'. Built from the transcript FASTA (decoy-aware, with the genome) when not given.",
+                    "fa_icon": "fas fa-bezier-curve"
+                },
+                "gene_bed": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "BED12 file of genes, may be gzipped. Derived from --gtf when not given.",
+                    "fa_icon": "far fa-file-code"
+                },
+                "species": {
+                    "type": "string",
+                    "enum": [
+                        "human",
+                        "mouse",
+                        "other"
+                    ],
+                    "description": "Species for gene-set and STRING data: human, mouse or other. Resolved from this parameter or the --genome entry; required only when differential expression runs.",
+                    "help_text": "No default on purpose: a silent default would analyse other organisms against the wrong gene sets. With 'other' the pathway step needs --pathway_gmt or --pathway_geneset_db, GSVA runs only if one of those is set, and STRING runs only if --string_db_dir is set.",
+                    "fa_icon": "fas fa-paw"
+                },
+                "save_reference": {
+                    "type": "boolean",
+                    "description": "Publish the prepared reference files and indices to <outdir>/reference/.",
+                    "fa_icon": "fas fa-save"
+                }
+            }
+        },
+        "strandedness_options": {
+            "title": "Strandedness",
+            "type": "object",
+            "fa_icon": "fas fa-exchange-alt",
+            "description": "Inference of library strandedness for samples declared 'auto'.",
+            "properties": {
+                "strand_subsample_n": {
+                    "type": "integer",
+                    "default": 1000000,
+                    "minimum": 1,
+                    "description": "Reads subsampled per sample for strandedness inference with Salmon.",
+                    "fa_icon": "fas fa-compress"
+                },
+                "stranded_threshold": {
+                    "type": "number",
+                    "default": 0.8,
+                    "exclusiveMinimum": 0.5,
+                    "maximum": 1,
+                    "description": "Minimum fraction of fragments on one strand to call a library forward or reverse.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "unstranded_threshold": {
+                    "type": "number",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "exclusiveMaximum": 1,
+                    "description": "Maximum strand difference, as a fraction of fragments, to call a library unstranded.",
+                    "fa_icon": "fas fa-sliders-h"
+                }
+            }
+        },
+        "toggle_options": {
+            "title": "Toggles",
+            "type": "object",
+            "fa_icon": "fas fa-toggle-on",
+            "description": "Optional read filtering steps.",
+            "properties": {
+                "run_bbsplit": {
+                    "type": "boolean",
+                    "description": "Remove reads that map better to other genomes with BBSplit. Requires --bbsplit_index or --bbsplit_fasta_list.",
+                    "fa_icon": "fas fa-cut"
+                },
+                "bbsplit_fasta_list": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Two-column CSV without header, short_name,fasta, listing the non-primary genomes for the BBSplit index.",
+                    "fa_icon": "fas fa-list"
+                },
+                "bbsplit_index": {
+                    "type": "string",
+                    "format": "path",
+                    "exists": true,
+                    "description": "BBSplit index directory or .tar.gz archive. Built from the genome and --bbsplit_fasta_list when not given.",
+                    "fa_icon": "fas fa-bezier-curve"
+                },
+                "run_sortmerna": {
+                    "type": "boolean",
+                    "description": "Remove rRNA reads with SortMeRNA. Requires --sortmerna_fasta_list.",
+                    "fa_icon": "fas fa-cut"
+                },
+                "sortmerna_fasta_list": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Text file with one rRNA FASTA path or URL per line (gzipped entries are decompressed). Needed even with a pre-built index.",
+                    "fa_icon": "fas fa-list"
+                },
+                "sortmerna_index": {
+                    "type": "string",
+                    "format": "path",
+                    "exists": true,
+                    "description": "SortMeRNA index directory or .tar.gz archive. Built from --sortmerna_fasta_list when not given.",
+                    "fa_icon": "fas fa-bezier-curve"
+                }
+            }
+        },
+        "contaminant_options": {
+            "title": "Contaminants",
+            "type": "object",
+            "fa_icon": "fas fa-biohazard",
+            "description": "Contaminant screening with Kraken2 and Bracken.",
+            "properties": {
+                "skip_kraken": {
+                    "type": "boolean",
+                    "description": "Skip contaminant screening. Without it, --kraken_db is required: the screen is never skipped silently.",
+                    "fa_icon": "fas fa-fast-forward"
+                },
+                "kraken_db": {
+                    "type": "string",
+                    "format": "path",
+                    "exists": true,
+                    "description": "Kraken2 database directory or .tar.gz archive, holding the Bracken files database<N>mers.kmer_distrib for --bracken_read_length.",
+                    "fa_icon": "fas fa-database"
+                },
+                "kraken_input": {
+                    "type": "string",
+                    "default": "unmapped",
+                    "enum": [
+                        "unmapped",
+                        "trimmed"
+                    ],
+                    "description": "Reads screened: STAR's unmapped reads, or subsampled trimmed reads (fastp output, before BBSplit and SortMeRNA).",
+                    "fa_icon": "fas fa-filter"
+                },
+                "kraken_subsample_n": {
+                    "type": "integer",
+                    "default": 1000000,
+                    "minimum": 1,
+                    "description": "Reads subsampled per sample when --kraken_input is 'trimmed'.",
+                    "fa_icon": "fas fa-compress"
+                },
+                "bracken_read_length": {
+                    "type": "integer",
+                    "default": 150,
+                    "minimum": 1,
+                    "description": "Read length for Bracken; the database must contain database<N>mers.kmer_distrib for it.",
+                    "fa_icon": "fas fa-ruler-horizontal"
+                },
+                "bracken_level": {
+                    "type": "string",
+                    "default": "S",
+                    "enum": [
+                        "D",
+                        "P",
+                        "C",
+                        "O",
+                        "F",
+                        "G",
+                        "S"
+                    ],
+                    "description": "Taxonomic rank for Bracken abundance re-estimation.",
+                    "fa_icon": "fas fa-sitemap"
+                }
+            }
+        },
+        "de_options": {
+            "title": "DE",
+            "type": "object",
+            "fa_icon": "fas fa-chart-bar",
+            "description": "Differential expression with DESeq2. Runs only when both --metadata and --contrasts are given.",
+            "properties": {
+                "batch_col": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+                    "description": "Metadata column added to the default design as a batch term (~ batch + variable), and used for the batch-corrected VST.",
+                    "help_text": "Treated as a categorical factor whatever its values look like.",
+                    "fa_icon": "fas fa-layer-group"
+                },
+                "de_alpha": {
+                    "type": "number",
+                    "default": 0.05,
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1,
+                    "description": "Adjusted p-value cut-off. One alpha for everything: it is both the DEG cut and the gene-set cut of the pathway step.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "de_lfc": {
+                    "type": "number",
+                    "default": 1.0,
+                    "minimum": 0,
+                    "description": "Minimum absolute log2 fold change (unshrunk) for a gene to count as differentially expressed.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "de_shrink": {
+                    "type": "string",
+                    "default": "ashr",
+                    "enum": [
+                        "ashr",
+                        "apeglm",
+                        "none"
+                    ],
+                    "description": "Log2 fold-change shrinkage method.",
+                    "fa_icon": "fas fa-compress-arrows-alt"
+                },
+                "de_min_replicates": {
+                    "type": "integer",
+                    "default": 2,
+                    "minimum": 1,
+                    "description": "Minimum samples in the reference and target groups; DESeq2 skips a contrast with a smaller group.",
+                    "fa_icon": "fas fa-users"
+                },
+                "genes_of_interest": {
+                    "type": "string",
+                    "description": "Genes to plot: a comma-separated list or a file with one gene per line (gene_id, unversioned gene_id or gene_name).",
+                    "fa_icon": "fas fa-search"
+                },
+                "de_top_n": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 1,
+                    "description": "Number of top genes in the DE plots. Drives the DE plots only, not the pathway step.",
+                    "fa_icon": "fas fa-sort-amount-down"
+                }
+            }
+        },
+        "pathway_options": {
+            "title": "Pathway",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Gene-set enrichment (GSEA and ORA).",
+            "properties": {
+                "pathway_dbs": {
+                    "type": "string",
+                    "default": "hallmark,c2,kegg,reactome,go_bp,go_mf,go_cc",
+                    "pattern": "^[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*$",
+                    "description": "Comma-separated gene-set database keys, each matching ^[a-z0-9_]{1,64}$, no spaces. Any key is accepted, so a custom --pathway_geneset_db can be selected; the seven bundled keys are only the default.",
+                    "help_text": "Keys are not compared with any table at start-up: a requested key that the gene-set table lacks becomes the warning db_not_found:<key> in the pathway step, not an error.",
+                    "fa_icon": "fas fa-list"
+                },
+                "pathway_gmt": {
+                    "type": "string",
+                    "description": "GMT file of extra gene sets (database key 'custom'); its identifiers are of the type --pathway_gmt_id_type.",
+                    "fa_icon": "fas fa-file"
+                },
+                "pathway_gmt_id_type": {
+                    "type": "string",
+                    "default": "symbol",
+                    "enum": [
+                        "symbol",
+                        "ensembl"
+                    ],
+                    "description": "Identifier type in --pathway_gmt: gene symbols or Ensembl gene IDs.",
+                    "fa_icon": "fas fa-id-card"
+                },
+                "pathway_geneset_db": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Directory with a custom genesets.tsv.gz. When not given, the gene sets bundled in the image are used.",
+                    "fa_icon": "fas fa-folder"
+                },
+                "gsea_rank": {
+                    "type": "string",
+                    "default": "stat",
+                    "enum": [
+                        "stat",
+                        "shrunken_lfc"
+                    ],
+                    "description": "Gene ranking statistic for GSEA.",
+                    "fa_icon": "fas fa-sort"
+                }
+            }
+        },
+        "optional_module_options": {
+            "title": "Optional",
+            "type": "object",
+            "fa_icon": "fas fa-puzzle-piece",
+            "description": "Optional downstream analyses, all off by default.",
+            "properties": {
+                "run_gsva": {
+                    "type": "boolean",
+                    "description": "Run GSVA on the VST matrix. With --species other it runs only if --pathway_gmt or --pathway_geneset_db is set.",
+                    "fa_icon": "fas fa-th"
+                },
+                "gsva_method": {
+                    "type": "string",
+                    "default": "gsva",
+                    "enum": [
+                        "gsva",
+                        "ssgsea"
+                    ],
+                    "description": "GSVA method.",
+                    "fa_icon": "fas fa-cogs"
+                },
+                "gsva_dbs": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]{1,64}(,[a-z0-9_]{1,64})*$",
+                    "description": "Comma-separated gene-set database keys for GSVA, each matching ^[a-z0-9_]{1,64}$. When not set, --pathway_dbs is used.",
+                    "help_text": "Narrows GSVA in configuration. A requested key that the gene-set table lacks becomes the warning db_not_found:<key> inside GSVA, not a start-up error.",
+                    "fa_icon": "fas fa-list"
+                },
+                "run_wgcna": {
+                    "type": "boolean",
+                    "description": "Run WGCNA co-expression analysis.",
+                    "fa_icon": "fas fa-network-wired"
+                },
+                "wgcna_min_samples": {
+                    "type": "integer",
+                    "default": 12,
+                    "minimum": 3,
+                    "description": "WGCNA is skipped (status skipped) below this number of samples.",
+                    "fa_icon": "fas fa-users"
+                },
+                "run_string_ppi": {
+                    "type": "boolean",
+                    "description": "Run the STRING protein interaction network of top DEGs. With --species other it runs only if --string_db_dir is set.",
+                    "fa_icon": "fas fa-project-diagram"
+                },
+                "string_db_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Directory with custom STRING edges.tsv.gz and nodes.tsv.gz. When not given, the tables bundled in the image are used.",
+                    "fa_icon": "fas fa-folder"
+                },
+                "string_score": {
+                    "type": "integer",
+                    "default": 700,
+                    "minimum": 400,
+                    "maximum": 1000,
+                    "description": "Minimum STRING combined score (the bundled tables have a floor of 400).",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "string_top_n": {
+                    "type": "integer",
+                    "default": 100,
+                    "minimum": 1,
+                    "description": "Number of top DEGs in the STRING network.",
+                    "fa_icon": "fas fa-sort-amount-down"
+                }
+            }
+        },
+        "reporting_options": {
+            "title": "Reporting",
+            "type": "object",
+            "fa_icon": "fas fa-file-alt",
+            "description": "Report template and MultiQC options.",
+            "properties": {
+                "report_template": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Quarto template for the differential expression report. When not given, the subworkflow's default template is used.",
+                    "fa_icon": "fas fa-file-code"
+                },
                 "multiqc_title": {
                     "type": "string",
-                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
+                    "description": "MultiQC report title. Printed as page header.",
                     "fa_icon": "fas fa-file-signature"
+                },
+                "multiqc_logo": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file.",
+                    "fa_icon": "fas fa-image"
+                },
+                "multiqc_config": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Extra MultiQC config file, added to the pipeline's built-in one.",
+                    "fa_icon": "fas fa-cog"
+                }
+            }
+        },
+        "qc_threshold_options": {
+            "title": "QC thresholds",
+            "type": "object",
+            "fa_icon": "fas fa-check-double",
+            "description": "Per-sample QC flags in magic_summary.json: pass at or above the pass value, warn at or above the warn value, fail below it.",
+            "properties": {
+                "qc_pass_uniquely_mapped_pct": {
+                    "type": "number",
+                    "default": 80.0,
+                    "description": "Pass value for the alignment flag. STAR uniquely mapped reads, in percent of input reads. ENCODE sets no mapping-rate threshold.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "qc_warn_uniquely_mapped_pct": {
+                    "type": "number",
+                    "default": 50.0,
+                    "description": "Warn value for the alignment flag (fail below it). STAR uniquely mapped reads, in percent of input reads.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "qc_pass_aligned_reads": {
+                    "type": "integer",
+                    "default": 30000000,
+                    "description": "Pass value for the read-depth flag. Aligned reads after STAR, as ENCODE measures depth: STAR uniquely mapped reads plus reads mapped to multiple loci (read pairs for paired-end data). Not reads after trimming. The 30 million bar follows ENCODE4.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "qc_warn_aligned_reads": {
+                    "type": "integer",
+                    "default": 5000000,
+                    "description": "Warn value for the read-depth flag (fail below it). Aligned reads after STAR, as ENCODE measures depth: STAR uniquely mapped reads plus reads mapped to multiple loci (read pairs for paired-end data). Not reads after trimming.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "qc_pass_salmon_mapped_pct": {
+                    "type": "number",
+                    "default": 75.0,
+                    "description": "Pass value for the quantification flag. Salmon mapping rate (percent_mapped), in percent. ENCODE sets no mapping-rate threshold.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "qc_warn_salmon_mapped_pct": {
+                    "type": "number",
+                    "default": 50.0,
+                    "description": "Warn value for the quantification flag (fail below it). Salmon mapping rate (percent_mapped), in percent.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "qc_pass_replicate_spearman": {
+                    "type": "number",
+                    "default": 0.9,
+                    "description": "Pass value for the replicate-correlation flag. Lowest pairwise Spearman correlation between replicates of one group (normalized counts of genes that pass filtering). The 0.9 bar follows ENCODE4.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": -1,
+                    "maximum": 1
+                },
+                "qc_warn_replicate_spearman": {
+                    "type": "number",
+                    "default": 0.8,
+                    "description": "Warn value for the replicate-correlation flag (fail below it). Lowest pairwise Spearman correlation between replicates of one group (normalized counts of genes that pass filtering).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": -1,
+                    "maximum": 1
                 }
             }
         },
@@ -55,7 +573,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "max_multiqc_email_size": {
@@ -70,19 +595,6 @@
                     "type": "boolean",
                     "description": "Do not use coloured log outputs.",
                     "fa_icon": "fas fa-palette",
-                    "hidden": true
-                },
-                "multiqc_config": {
-                    "type": "string",
-                    "format": "file-path",
-                    "description": "Custom config file to supply to MultiQC.",
-                    "fa_icon": "fas fa-cog",
-                    "hidden": true
-                },
-                "multiqc_logo": {
-                    "type": "string",
-                    "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file",
-                    "fa_icon": "fas fa-image",
                     "hidden": true
                 },
                 "validate_params": {
@@ -106,7 +618,10 @@
                     "hidden": true
                 },
                 "help": {
-                    "type": ["boolean", "string"],
+                    "type": [
+                        "boolean",
+                        "string"
+                    ],
                     "description": "Display the help message."
                 },
                 "help_full": {
@@ -123,6 +638,33 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/reference_options"
+        },
+        {
+            "$ref": "#/$defs/strandedness_options"
+        },
+        {
+            "$ref": "#/$defs/toggle_options"
+        },
+        {
+            "$ref": "#/$defs/contaminant_options"
+        },
+        {
+            "$ref": "#/$defs/de_options"
+        },
+        {
+            "$ref": "#/$defs/pathway_options"
+        },
+        {
+            "$ref": "#/$defs/optional_module_options"
+        },
+        {
+            "$ref": "#/$defs/reporting_options"
+        },
+        {
+            "$ref": "#/$defs/qc_threshold_options"
         },
         {
             "$ref": "#/$defs/generic_options"

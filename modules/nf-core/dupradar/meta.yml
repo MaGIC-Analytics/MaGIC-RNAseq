@@ -1,0 +1,161 @@
+name: "dupradar"
+description: Assessment of duplication rates in RNA-Seq datasets
+keywords:
+  - rnaseq
+  - duplication
+  - genomics
+tools:
+  - "dupradar":
+      description: "Assessment of duplication rates in RNA-Seq datasets"
+      homepage: "https://bioconductor.org/packages/release/bioc/html/dupRadar.html"
+      documentation: "https://bioconductor.org/packages/release/bioc/vignettes/dupRadar/inst/doc/dupRadar.html"
+      tool_dev_url: "https://github.com/ssayols/dupRadar"
+      doi: "10.1186/s12859-016-1276-2"
+      licence: ["GPL v3"]
+      identifier: biotools:dupradar
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'test', single_end:false ]
+    - bam:
+        type: file
+        description: BAM/SAM file containing read alignments
+        pattern: "*.{bam}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing reference information
+          e.g. [ id:'human' ]
+    - gtf:
+        type: file
+        description: Genomic features annotation in GTF or SAF
+        pattern: "*.{gtf}"
+        ontologies: []
+output:
+  scatter2d:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_duprateExpDens.pdf":
+          type: file
+          description: PDF duplication rate against total read count plot
+          pattern: "*_duprateExpDens.pdf"
+          ontologies: []
+  boxplot:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_duprateExpBoxplot.pdf":
+          type: file
+          description: |
+            PDF duplication rate ~ total reads per kilobase (RPK) boxplot
+          pattern: "*_duprateExpBoxplot.pdf"
+          ontologies: []
+  hist:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_expressionHist.pdf":
+          type: file
+          description: |
+            PDF expression histogram
+          pattern: "*.pdf"
+          ontologies: []
+  dupmatrix:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_dupMatrix.txt":
+          type: file
+          description: |
+            Text file containing tags falling on the features described in the GTF
+            file
+          pattern: "*_dupMatrix.txt"
+          ontologies: []
+  intercept_slope:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_intercept_slope.txt":
+          type: file
+          description: |
+            Text file containing intercept and slope from dupRadar modelling
+          pattern: "*_intercept_slope.txt"
+          ontologies: []
+  multiqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*_mqc.txt":
+          type: file
+          description: |
+            dupRadar files for passing to MultiQC
+          pattern: "*_multiqc.txt"
+          ontologies: []
+  session_info:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'sample1', single_end:false ]`
+      - "*.R_sessionInfo.log":
+          type: file
+          description: dump of R SessionInfo
+          pattern: "*.log"
+          ontologies: []
+  versions:
+    - versions.yml:
+        type: file
+        description: File containing software versions
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: string
+        description: The name of the process
+authors:
+  - "@pinin4fjords"
+maintainers:
+  - "@pinin4fjords"
+containers:
+  docker:
+    linux/amd64:
+      name: community.wave.seqera.io/library/bioconductor-dupradar_libblas_r-base:cc2940427d502366
+      build_id: bd-cc2940427d502366_1
+      scan_id: sc-5ebc3866fba780f6_1
+    linux/arm64:
+      name: community.wave.seqera.io/library/bioconductor-dupradar_libblas_r-base:db4acd08470d4a74
+      build_id: bd-db4acd08470d4a74_1
+      scan_id: sc-73c750765de2aabe_1
+  singularity:
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/bioconductor-dupradar_libblas_r-base:5df9fcacf3571235
+      build_id: bd-5df9fcacf3571235_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/d5/d50b20d55dae96f65466e618228cca027412846f2000d47b4a437317be7ce26a/data
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/bioconductor-dupradar_libblas_r-base:9a8fd4d477b0ed4b
+      build_id: bd-9a8fd4d477b0ed4b_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/9f/9f50e52a33cf25ab6d05b142b5b3172cf21d5c024d0b54ec503cf430162bf796/data
+  conda:
+    linux/amd64:
+      lock_file: modules/nf-core/dupradar/.conda-lock/linux_amd64-bd-cc2940427d502366_1.txt
+    linux/arm64:
+      lock_file: modules/nf-core/dupradar/.conda-lock/linux_arm64-bd-db4acd08470d4a74_1.txt

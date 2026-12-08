@@ -1,0 +1,56 @@
+{
+    "sarscov2_se_fastq_fasta_chr22_fasta - split with prebuilt index": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test",
+                        "single_end": true
+                    },
+                    "test_primary.fastq.gz:md5,4161df271f9bfcd25d5845a1e220dbec"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "test",
+                        "single_end": true
+                    },
+                    "test.stats.txt:md5,2cbf69b72e5f4f8508306b54e8fe2861"
+                ]
+            ],
+            {
+                "versions_bbmap": [
+                    [
+                        "BBMAP_BBSPLIT",
+                        "bbmap",
+                        "40.06"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-11-29T12:21:52.477400175",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    },
+    "sarscov2_se_fastq_fasta_chr22_fasta - build index": {
+        "content": [
+            {
+                "versions_bbmap": [
+                    [
+                        "BBMAP_BBSPLIT",
+                        "bbmap",
+                        "40.06"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-11-29T12:21:31.844196558",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.0"
+        }
+    }
+}

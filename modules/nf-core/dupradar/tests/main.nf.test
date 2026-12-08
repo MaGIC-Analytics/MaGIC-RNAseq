@@ -1,0 +1,156 @@
+nextflow_process {
+
+    name "Test Process DUPRADAR"
+    script "../main.nf"
+    process "DUPRADAR"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "dupradar"
+
+    config "./nextflow.config"
+
+    test("sarscov2 - bam - single_end") {
+
+        when {
+            params {
+                module_args = '--feature_type CDS'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', single_end:true, strandedness:'forward' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/illumina/bam/test.single_end.bam", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'sarscov2' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/genome/genome.gtf", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out, unstableKeys: ["boxplot", "hist", "scatter2d", "session_info"])).match() },
+            )
+        }
+    }
+
+    test("sarscov2 - bam - single_end - stub") {
+
+        options '-stub'
+
+        when {
+            params {
+                module_args = '--feature_type CDS'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', single_end:true, strandedness:'forward' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/illumina/bam/test.single_end.bam", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'sarscov2' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/genome/genome.gtf", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+
+    test("sarscov2 - bam - paired_end") {
+
+        when {
+            params {
+                module_args = '--feature_type CDS'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', single_end:false, strandedness:'forward' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/illumina/bam/test.paired_end.bam", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'sarscov2' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/genome/genome.gtf", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out, unstableKeys: ["boxplot", "hist", "scatter2d", "session_info"])).match() },
+            )
+        }
+    }
+
+    test("sarscov2 - bam - paired_end - name_sorted - autosort false") {
+
+        when {
+            params {
+                module_args = '--feature_type CDS --autosort false'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', single_end:false, strandedness:'forward' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/illumina/bam/test.paired_end.name.sorted.bam", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'sarscov2' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/genome/genome.gtf", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out, unstableKeys: ["boxplot", "hist", "scatter2d", "session_info"])).match() },
+            )
+        }
+    }
+
+    test("sarscov2 - bam - paired_end - stub") {
+
+        options '-stub'
+
+        when {
+            params {
+                module_args = '--feature_type CDS'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', single_end:false, strandedness:'forward' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/illumina/bam/test.paired_end.bam", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'sarscov2' ], // meta map
+                    file(params.modules_testdata_base_path + "genomics/sarscov2/genome/genome.gtf", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+}

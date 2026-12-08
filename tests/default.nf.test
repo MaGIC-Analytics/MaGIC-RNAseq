@@ -1,10 +1,14 @@
+// Pipeline tests in this file assert on specific paths and values only. They never snapshot the output
+// tree, the versions file or the task list, so later stages cannot break them (PLAN.md 14.11 item 10).
 nextflow_pipeline {
 
     name "Test pipeline"
     script "../main.nf"
     tag "pipeline"
 
-    test("-profile test") {
+    test("-profile test - stub - skeleton") {
+
+        options "-stub"
 
         when {
             params {
@@ -13,20 +17,55 @@ nextflow_pipeline {
         }
 
         then {
-            // stable_path: All files + folders in ${params.outdir}/ with a stable path (including file name)
-            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
-            // stable_content: All files in ${params.outdir}/ with stable content
-            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            def all_files = []
+            outdir.eachFileRecurse { f -> all_files << f }
             assert workflow.success
             assertAll(
-                { assert snapshot(
-                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
-                    removeNextflowVersion("$outputDir/pipeline_info/rnaseq_software_mqc_versions.yml"),
-                    // All stable path name, with a relative path
-                    stable_path,
-                    // All files with stable contents
-                    stable_content
-                ).match() }
+                // The Salmon guard (PLAN.md 14.5 item 10): the test samplesheet has an 'auto' sample
+                { assert ran('PREPARE_REFERENCE:SALMON_INDEX') },
+                { assert ran('PREPARE_REFERENCE:GUNZIP_GTF') },
+                { assert ran('PREPARE_REFERENCE:GFFREAD_TRANSCRIPTS') },
+                { assert ran('PREPARE_REFERENCE:EAUTILS_GTF2BED') },
+                { assert ran('PREPARE_REFERENCE:STAR_GENOMEGENERATE') },
+                { assert ran('PREPARE_REFERENCE:UNTAR_KRAKEN_DB') },
+                { assert ran('MULTIQC') },
+                { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
+                // The collated software versions file, pipeline_info/*_mqc_versions.yml
+                { assert new File(outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') } },
+                // Reference files are not published without --save_reference
+                { assert !new File(outdir, 'reference').exists() },
+                { assert !all_files.any { f -> f.name == 'genomeParameters.txt' } }
+            )
+        }
+    }
+
+    test("-profile test - stub - save reference") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                save_reference = true
+            }
+        }
+
+        then {
+            def reference = new File(params.outdir, 'reference')
+            def reference_files = []
+            if (reference.exists()) {
+                reference.eachFileRecurse { f -> reference_files << f }
+            }
+            assert workflow.success
+            assertAll(
+                { assert reference.isDirectory() },
+                { assert new File(reference, 'star').isDirectory() },
+                { assert new File(reference, 'star/genomeParameters.txt').exists() },
+                { assert new File(reference, 'salmon').isDirectory() },
+                // No versions.yml is published under reference/ (PLAN.md 14.5 item 15)
+                { assert !reference_files.any { f -> f.name == 'versions.yml' } }
             )
         }
     }

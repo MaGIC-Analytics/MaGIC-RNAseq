@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/magic/rnaseq/master/assets/schema_metadata.json",
+    "title": "magic/rnaseq pipeline - params.metadata schema",
+    "description": "Sample metadata for differential expression. One row per sample (a repeated sample ID is an error): 'sample' and 'condition' are required, further columns (covariates such as batch or donor) are allowed. Every design variable is treated as a categorical factor: a batch coded 1, 2, 3 is three groups, not a numeric slope. Values in columns used by a design must match ^[A-Za-z0-9_.-]+$ (checked at start-up).",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                "errorMessage": "Sample ID must be 1 to 64 characters from A-Z, a-z, 0-9, '_', '.' and '-'"
+            },
+            "condition": {
+                "type": "string",
+                "errorMessage": "Column 'condition' is required"
+            }
+        },
+        "propertyNames": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+        },
+        "required": [
+            "sample",
+            "condition"
+        ]
+    },
+    "uniqueEntries": [
+        "sample"
+    ]
+}

@@ -1,0 +1,600 @@
+// Start-up validation of magic-rnaseq (task 08 brief, sections 4.4 to 4.6).
+//
+// Nulling a test-profile value: an nf-test `params { }` block CAN set a profile value back to null
+// (for example `metadata = null`); this file does that throughout. Tasks 09 and 12 null `metadata`
+// and `contrasts` the same way.
+// Test data paths: params.magic_testdata_base is set by the test profile, which nf-test does not see
+// while it evaluates a `params { }` block (the value is null there). Paths are therefore built from the
+// MAGIC_TESTDATA_BASE environment variable that nfx exports, with the profile's own fallback.
+// Where messages appear: both the pipeline's own error() messages and nf-schema's parameter and
+// samplesheet validation errors are in workflow.stderr. log.warn lines are NOT captured by nf-test in
+// workflow.stdout or workflow.stderr; they are read from the run's own log, "${metaDir}/nextflow.log".
+//
+// These tests assert on specific messages and paths only. They never snapshot the output tree, the
+// versions file or the task list (PLAN.md 14.11 item 10). "Zero tasks" proves the failure happened
+// at start-up, before any task was submitted.
+nextflow_pipeline {
+
+    name "Test pipeline start-up validation"
+    script "../main.nf"
+    tag "pipeline"
+    tag "validation"
+
+    // ---------------------------------------------------------------- reference resolution
+
+    test("genome entry at pipeline level - stub") {
+
+        options "-stub"
+        config "./genome_entry.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            assert workflow.success
+            assertAll(
+                { assert ran('PREPARE_REFERENCE:GUNZIP_GTF') },
+                { assert ran('PREPARE_REFERENCE:UNTAR_KRAKEN_DB') },
+                { assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') } }
+            )
+        }
+    }
+
+    test("unknown genome key") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                genome = 'NOT_A_GENOME'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains("'NOT_A_GENOME' is not defined in params.genomes")
+        }
+    }
+
+    test("no FASTA") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                fasta = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--fasta is required')
+        }
+    }
+
+    // ---------------------------------------------------------------- parameter schema
+
+    test("bad analysis ID") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                analysis_id = 'bad id'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--analysis_id (bad id)')
+        }
+    }
+
+    test("custom gene-set keys accepted - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                pathway_dbs = 'my_sets,hallmark'
+                gsva_dbs = 'my_sets'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("bad pathway_dbs key") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                pathway_dbs = 'hallmark,Go-BP'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--pathway_dbs (hallmark,Go-BP)')
+        }
+    }
+
+    test("bad gsva_dbs key") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                gsva_dbs = 'go bp'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--gsva_dbs (go bp)')
+        }
+    }
+
+    test("depth thresholds are the aligned-reads pair") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                qc_pass_aligned_reads = -1
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--qc_pass_aligned_reads (-1)')
+        }
+    }
+
+    // ---------------------------------------------------------------- samplesheet
+
+    test("strandedness samplesheet accepted - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/samplesheet_strandedness.csv'
+                metadata = null
+                contrasts = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("local and remote FASTQ paths - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                def inputs = new File("$outputDir/../test_inputs")
+                inputs.mkdirs()
+                def local_fastq = new File(inputs, 'PRJ001_L01_1.fastq.gz')
+                def gz = new java.util.zip.GZIPOutputStream(new FileOutputStream(local_fastq))
+                gz.write("@read1\nACGTACGTAC\n+\nIIIIIIIIII\n".getBytes('UTF-8'))
+                gz.close()
+                def remote_fastq = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/SRR6357073_1.fastq.gz'
+                def sheet = new File(inputs, 'samplesheet_local_remote.csv')
+                sheet.text = "sample,fastq_1,fastq_2,strandedness\nPRJ001_L01,${local_fastq.canonicalPath},,reverse\nPRJ001_R01,${remote_fastq},,reverse\n"
+                input = sheet.canonicalPath
+                metadata = null
+                contrasts = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("bad sample ID") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/samplesheet_bad_id.csv'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains("Error for field 'sample' (PRJ001 S01)")
+        }
+    }
+
+    test("inconsistent rows") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/samplesheet_inconsistent.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assertAll(
+                { assert err.contains("Sample 'PRJ001_S01' mixes single-end and paired-end") },
+                { assert err.contains("Sample 'PRJ001_S04' has conflicting strandedness") }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------- metadata and contrasts
+
+    test("metadata alone is a QC-only run - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("metadata alone is still cross-checked") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = null
+                metadata = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/metadata_missing_sample.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains('missing from --metadata')
+            assert err.contains('PRJ001_S05')
+        }
+    }
+
+    test("contrasts without metadata") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                metadata = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--contrasts requires --metadata')
+        }
+    }
+
+    test("sample missing from metadata") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                metadata = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/metadata_missing_sample.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains('missing from --metadata')
+            assert err.contains('PRJ001_S05')
+        }
+    }
+
+    test("metadata sample not in samplesheet") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                metadata = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/metadata_extra_sample.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains('not present in --input')
+            assert err.contains('PRJ001_S99')
+        }
+    }
+
+    test("duplicate sample in metadata") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                metadata = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/metadata_duplicate_sample.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains('Detected duplicate entries: [sample:PRJ001_S05]')
+        }
+    }
+
+    test("bad contrast ID") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/contrasts_bad_id.csv'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains("Error for field 'contrast_id' (RAP1 UNINDUCED vs WT)")
+        }
+    }
+
+    test("function call in a formula") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/contrasts_bad_formula.csv'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains("Error for field 'formula' (~ log(condition))")
+        }
+    }
+
+    test("unknown column in a formula") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/contrasts_unknown_column.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains("'genotype'")
+            assert err.contains('not a column of --metadata')
+        }
+    }
+
+    test("numeric term in a formula") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                contrasts = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/invalid/contrasts_numeric_formula.csv'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains("'0' (formula of contrast 'RAP1_UNINDUCED_vs_WT') is not a column of --metadata")
+        }
+    }
+
+    test("batch column accepted - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                batch_col = 'batch'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("batch column missing") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                batch_col = 'donor'
+            }
+        }
+
+        then {
+            def err = workflow.stderr.join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert err.contains("'donor'")
+            assert err.contains('not a column of --metadata')
+        }
+    }
+
+    // ---------------------------------------------------------------- species
+
+    test("species missing when DE runs") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                species = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--species is required')
+        }
+    }
+
+    test("species other without gene sets") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                pathway_gmt = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--species other requires --pathway_gmt or --pathway_geneset_db')
+        }
+    }
+
+    test("species other with a custom gene-set directory - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                pathway_gmt = null
+                pathway_geneset_db = (System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata") + '/rnaseq/pipeline/reference'
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert new File(params.outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') }
+        }
+    }
+
+    test("optional modules skipped for species other - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                run_gsva = true
+                run_string_ppi = true
+            }
+        }
+
+        then {
+            // log.warn lines are not in workflow.stdout or workflow.stderr; read the run's nextflow.log
+            def log_text = new File("${metaDir}/nextflow.log").text
+            assert workflow.success
+            assertAll(
+                { assert log_text.contains('STRING_PPI will not run') },
+                { assert !log_text.contains('GSVA will not run') }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------- toggles and Kraken
+
+    test("BBSplit toggle without inputs") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                run_bbsplit = true
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--run_bbsplit requires')
+        }
+    }
+
+    test("SortMeRNA toggle without list") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                run_sortmerna = true
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--run_sortmerna requires')
+        }
+    }
+
+    test("no Kraken database") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                kraken_db = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stderr.join('\n').contains('--kraken_db is required unless --skip_kraken')
+        }
+    }
+
+    test("Kraken skipped at pipeline level - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                kraken_db = null
+                skip_kraken = true
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            assert workflow.success
+            assert !ran('PREPARE_REFERENCE:UNTAR_KRAKEN_DB')
+        }
+    }
+}

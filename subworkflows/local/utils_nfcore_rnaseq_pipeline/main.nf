@@ -34,6 +34,7 @@ workflow PIPELINE_INITIALISATION {
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
+    pipeline_params   //     map: params, for the start-up checks after schema validation
 
     main:
 
@@ -82,28 +83,15 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // Create channel from input file provided through params.input
+    // Read the samplesheet (nf-schema validates it), group rows by sample and run every
+    // start-up check synchronously, so that a failure stops the run before any task starts
     //
+    def samples = groupSamplesheet(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+    validateStartup(pipeline_params, samples)
 
-    channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map {
-            meta, fastq_1, fastq_2 ->
-                if (!fastq_2) {
-                    return [ meta.id, meta + [ single_end:true ], [ fastq_1 ] ]
-                } else {
-                    return [ meta.id, meta + [ single_end:false ], [ fastq_1, fastq_2 ] ]
-                }
-        }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map {
-            meta, fastqs ->
-                return [ meta, fastqs.flatten() ]
-        }
-        .set { ch_samplesheet }
+    // One item per sample: [ meta, [ fastq, ... ] ], meta = [ id, single_end, strandedness ],
+    // the FASTQ list flat and in samplesheet row order (R1a, R2a, R1b, R2b, ...)
+    def ch_samplesheet = channel.fromList(samples)
 
     emit:
     samplesheet = ch_samplesheet
@@ -144,18 +132,251 @@ workflow PIPELINE_COMPLETION {
 */
 
 //
-// Validate channels from input samplesheet
+// Reference keys that a params.genomes entry may define (PLAN.md 14.5 item 18)
 //
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
+def referenceKeys() {
+    return [
+        'fasta', 'gtf', 'transcript_fasta', 'star_index', 'salmon_index', 'gene_bed',
+        'species', 'kraken_db', 'bbsplit_index', 'sortmerna_index', 'sortmerna_fasta_list'
+    ]
+}
 
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
+//
+// Resolve the reference keys: an explicitly set (non-null) parameter wins; otherwise the value
+// under params.genomes[params.genome]; otherwise null. Pure function of the map it is given.
+//
+def resolveReferences(pipeline_params) {
+    def genomes = pipeline_params.genomes instanceof Map ? pipeline_params.genomes : [:]
+    def genome  = pipeline_params.genome
+    def entry   = genome && genomes.containsKey(genome) && genomes.get(genome) instanceof Map ? genomes.get(genome) : [:]
+    return referenceKeys().collectEntries { key ->
+        def value = pipeline_params.get(key)
+        if (value == null && entry.containsKey(key)) {
+            value = entry.get(key)
+        }
+        // A key that is absent or empty in a config-built map is null, never an empty map
+        if (value instanceof Map && value.isEmpty()) {
+            value = null
+        }
+        [ (key): value ]
+    }
+}
+
+//
+// True when any samplesheet row asks for strandedness inference
+//
+def samplesheetHasAutoStrandedness(input) {
+    return readTable(input).rows.any { row -> row.strandedness == 'auto' }
+}
+
+//
+// Optional modules that can run for the resolved species (PLAN.md 14.5 item 16)
+//
+def optionalModuleFlags(species, run_gsva, run_string_ppi, pathway_gmt, pathway_geneset_db, string_db_dir) {
+    def is_other = species == 'other'
+    return [
+        run_gsva      : (run_gsva ? true : false) && !(is_other && !pathway_gmt && !pathway_geneset_db),
+        run_string_ppi: (run_string_ppi ? true : false) && !(is_other && !string_db_dir)
+    ]
+}
+
+//
+// Read a small CSV or TSV table (delimiter from the file extension) into a header list and
+// a list of row maps. Values are kept as strings: design variables are factors, never numbers.
+//
+def readTable(path) {
+    def table_file = file(path.toString(), checkIfExists: true)
+    def delimiter = table_file.name.toLowerCase().endsWith('.tsv') ? '\t' : ','
+    def lines = table_file.readLines().findAll { line -> line.trim() }
+    if (!lines) {
+        error("Table '${path}' is empty")
+    }
+    def header = splitTableLine(lines[0], delimiter)
+    def rows = lines.drop(1).collect { line ->
+        def fields = splitTableLine(line, delimiter)
+        def row = [:]
+        header.eachWithIndex { column, idx -> row[column] = idx < fields.size() ? fields[idx] : '' }
+        row
+    }
+    return [ header: header, rows: rows ]
+}
+
+def splitTableLine(line, delimiter) {
+    return line
+        .split(java.util.regex.Pattern.quote(delimiter), -1)
+        .collect { field -> field.trim().replaceAll(/^"(.*)"$/, '$1') }
+}
+
+//
+// Group samplesheet rows by sample. Rows of one sample must agree on strandedness and on
+// single-end or paired-end layout. Returns [ [ id, single_end, strandedness ], [ fastq, ... ] ]
+// per sample, in order of first appearance, FASTQs flat in row order.
+//
+def groupSamplesheet(rows) {
+    def grouped = [:]
+    rows.each { row ->
+        def meta    = row[0]
+        def fastq_1 = row[1]
+        def fastq_2 = row[2]
+        def single_end = fastq_2 ? false : true
+        if (!grouped.containsKey(meta.id)) {
+            grouped[meta.id] = []
+        }
+        grouped[meta.id] << [
+            single_end  : single_end,
+            strandedness: meta.strandedness,
+            fastqs      : single_end ? [ fastq_1 ] : [ fastq_1, fastq_2 ]
+        ]
+    }
+    def errors = []
+    def samples = grouped.collect { id, runs ->
+        def strandedness = runs.collect { run -> run.strandedness }.unique()
+        if (strandedness.size() > 1) {
+            errors << "Sample '${id}' has conflicting strandedness across its rows in --input: ${strandedness.join(', ')}"
+        }
+        def layouts = runs.collect { run -> run.single_end }.unique()
+        if (layouts.size() > 1) {
+            errors << "Sample '${id}' mixes single-end and paired-end rows in --input"
+        }
+        [ [ id: id, single_end: layouts[0], strandedness: strandedness[0] ], runs.collectMany { run -> run.fastqs } ]
+    }
+    if (errors) {
+        error(errors.join('\n'))
+    }
+    return samples
+}
+
+//
+// A design column must exist in the metadata and hold only values matching ^[A-Za-z0-9_.-]+$
+//
+def checkDesignColumn(meta_table, column, source) {
+    if (!(column in meta_table.header)) {
+        error("'${column}' (${source}) is not a column of --metadata")
+    }
+    meta_table.rows.each { row ->
+        def value = row[column]
+        if (!(value ==~ /^[A-Za-z0-9_.-]+$/)) {
+            error("Metadata column '${column}' is used in a design (${source}), but sample '${row.sample}' has the value '${value}', which does not match ^[A-Za-z0-9_.-]+\$")
+        }
+    }
+}
+
+//
+// Start-up checks that nf-schema cannot express (task 08 brief, section 4.5). Every check runs
+// on plain lists before any task is submitted. Design variables are treated as factors only.
+//
+def validateStartup(pipeline_params, samples) {
+    def refs = resolveReferences(pipeline_params)
+
+    // Rule 11: the genome key, FASTA and GTF resolve
+    def genomes = pipeline_params.genomes instanceof Map ? pipeline_params.genomes : [:]
+    if (pipeline_params.genome && !genomes.containsKey(pipeline_params.genome)) {
+        error("--genome '${pipeline_params.genome}' is not defined in params.genomes. Load the genome definitions (for example with -c magic-configs/nextflow.config) or choose a defined key.")
+    }
+    if (!refs.fasta) {
+        error("--fasta is required: set --fasta, or --genome with an entry that defines fasta")
+    }
+    if (!refs.gtf) {
+        error("--gtf is required: set --gtf, or --genome with an entry that defines gtf")
     }
 
-    return [ metas[0], fastqs ]
+    // Rule 1: no silent skip of the contaminant screen
+    def run_kraken = !pipeline_params.skip_kraken
+    if (run_kraken && !refs.kraken_db) {
+        error("--kraken_db is required unless --skip_kraken is set")
+    }
+
+    // Rule 2, directory form (an archive is checked after unpacking, in PREPARE_REFERENCE)
+    if (run_kraken && !refs.kraken_db.toString().endsWith('.tar.gz')) {
+        def distrib = "database${pipeline_params.bracken_read_length}mers.kmer_distrib"
+        if (!file(refs.kraken_db.toString()).resolve(distrib).exists()) {
+            error("Kraken2 database '${refs.kraken_db}' has no ${distrib}: Bracken cannot run with --bracken_read_length ${pipeline_params.bracken_read_length}. Use a read length the database was built for, or rebuild it.")
+        }
+    }
+
+    // Rule 3: strandedness inference needs a transcript FASTA, given or derivable
+    def any_auto = samples.any { sample -> sample[0].strandedness == 'auto' }
+    if (any_auto && !refs.transcript_fasta && !(refs.fasta && refs.gtf)) {
+        error("strandedness 'auto' requires a transcript FASTA: set --transcript_fasta, or --fasta and --gtf so that one can be derived")
+    }
+
+    // Rule 10: toggles need their inputs
+    if (pipeline_params.run_bbsplit && !refs.bbsplit_index && !pipeline_params.bbsplit_fasta_list) {
+        error("--run_bbsplit requires --bbsplit_index or --bbsplit_fasta_list")
+    }
+    if (pipeline_params.run_sortmerna && !refs.sortmerna_fasta_list) {
+        error("--run_sortmerna requires --sortmerna_fasta_list (SortMeRNA is given the rRNA FASTA files even with a pre-built index)")
+    }
+
+    // Rule 4
+    if (pipeline_params.contrasts && !pipeline_params.metadata) {
+        error("--contrasts requires --metadata")
+    }
+
+    if (pipeline_params.metadata) {
+        def meta_table    = readTable(pipeline_params.metadata)
+        def meta_samples  = meta_table.rows.collect { row -> row.sample }
+        def sheet_samples = samples.collect { sample -> sample[0].id }
+
+        // Rule 5: samplesheet and metadata name the same samples
+        def missing = sheet_samples.findAll { id -> !(id in meta_samples) }
+        if (missing) {
+            error("Samples in --input missing from --metadata: ${missing.join(', ')}")
+        }
+        def extra = meta_samples.findAll { id -> !(id in sheet_samples) }
+        if (extra) {
+            error("Samples in --metadata not present in --input: ${extra.join(', ')}")
+        }
+
+        // Rule 8: design columns exist and hold valid factor levels
+        if (pipeline_params.batch_col) {
+            checkDesignColumn(meta_table, pipeline_params.batch_col, '--batch_col')
+        }
+        if (pipeline_params.contrasts) {
+            readTable(pipeline_params.contrasts).rows.each { row ->
+                def source = "contrast '${row.contrast_id}'"
+                checkDesignColumn(meta_table, row.variable, "variable of ${source}")
+                if (row.formula) {
+                    row.formula
+                        .replaceAll(/[~+*:]/, ' ')
+                        .trim()
+                        .split(/\s+/)
+                        .findAll { word -> word }
+                        .each { word -> checkDesignColumn(meta_table, word, "formula of ${source}") }
+                }
+                if (!row.comparison) {
+                    def levels = meta_table.rows.collect { meta_row -> meta_row[row.variable] }.unique()
+                    [ row.reference, row.target ].each { level ->
+                        if (!(level in levels)) {
+                            error("'${level}' (${source}) is not a level of metadata column '${row.variable}'")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Rule 9: species, required only when differential expression runs
+    def run_de  = pipeline_params.metadata && pipeline_params.contrasts
+    def species = refs.species
+    if (run_de) {
+        if (!species) {
+            error("--species is required when differential expression runs (--metadata and --contrasts): set --species human, mouse or other, or use a --genome entry that defines species")
+        }
+        if (!(species in [ 'human', 'mouse', 'other' ])) {
+            error("--species must be one of human, mouse, other; got '${species}'")
+        }
+        if (species == 'other' && !pipeline_params.pathway_gmt && !pipeline_params.pathway_geneset_db) {
+            error("--species other requires --pathway_gmt or --pathway_geneset_db (no bundled gene sets exist for other organisms)")
+        }
+    }
+    def flags = optionalModuleFlags(species, pipeline_params.run_gsva, pipeline_params.run_string_ppi, pipeline_params.pathway_gmt, pipeline_params.pathway_geneset_db, pipeline_params.string_db_dir)
+    if (pipeline_params.run_gsva && !flags.run_gsva) {
+        log.warn("GSVA will not run: --species other needs --pathway_gmt or --pathway_geneset_db")
+    }
+    if (pipeline_params.run_string_ppi && !flags.run_string_ppi) {
+        log.warn("STRING_PPI will not run: --species other needs --string_db_dir")
+    }
 }
 //
 // Generate methods description for MultiQC

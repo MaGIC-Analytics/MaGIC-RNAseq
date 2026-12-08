@@ -8,47 +8,63 @@
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. It is a comma-separated (`.csv`) or tab-separated (`.tsv`) file with a header row.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
+| Column | Rule | Use |
+| --- | --- | --- |
+| `sample` | required, matches `^[A-Za-z0-9_.-]{1,64}$` | sample ID (`meta.id`) |
+| `fastq_1` | required, existing file (local path or URL), `.fastq.gz` or `.fq.gz` | read 1 |
+| `fastq_2` | optional, same rule | read 2; its absence makes the sample single-end |
+| `strandedness` | required, `auto`, `forward`, `reverse` or `unstranded` | `auto` infers the strandedness with Salmon on a read subsample |
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
-```
-
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
+Several rows with the same `sample` (for example several lanes) are merged before analysis. They must agree on `strandedness` and on single-end or paired-end layout.
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
+sample,fastq_1,fastq_2,strandedness
+PRJ042_S01,PRJ042_S01_L001_R1.fastq.gz,PRJ042_S01_L001_R2.fastq.gz,auto
+PRJ042_S01,PRJ042_S01_L002_R1.fastq.gz,PRJ042_S01_L002_R2.fastq.gz,auto
+PRJ042_S02,PRJ042_S02_L001_R1.fastq.gz,,reverse
 ```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+
+## Differential expression: metadata and contrasts
+
+Differential expression (DESeq2, plots, pathway analysis and the report) runs only when **both** `--metadata` and `--contrasts` are given. Contrasts are never generated automatically: `--metadata` alone gives a QC and quantification run, and `--contrasts` without `--metadata` is an error.
+
+### Metadata (`--metadata`)
+
+| Column | Rule |
+| --- | --- |
+| `sample` | required, same pattern as the samplesheet, unique (a repeated sample ID stops the run, even when the rows are identical); the metadata must name exactly the samplesheet's samples |
+| `condition` | required |
+| any further column | allowed (covariates such as `batch` or `donor`) |
+
+Column names must match `^[A-Za-z][A-Za-z0-9_]*$`. Values in columns used by a design (a contrast's `variable`, a name in its `formula`, or `--batch_col`) must match `^[A-Za-z0-9_.-]+$`.
+
+Every design variable is treated as a categorical factor, whatever its values look like: a batch coded `1`, `2`, `3` is three groups, not a numeric slope. Continuous covariates are not supported in this version.
+
+### Contrasts (`--contrasts`)
+
+| Column | Required | Meaning |
+| --- | --- | --- |
+| `contrast_id` | yes | unique, `^[A-Za-z0-9_.-]{1,64}$` |
+| `variable` | yes | metadata column being compared |
+| `reference` | yes | reference level |
+| `target` | yes | target level; log2 fold change is target over reference |
+| `formula` | no | full design override; must start with `~` and contain only metadata column names, spaces and `~ + * :`. Every word must be a metadata column, so numeric terms such as `~ 0 + condition` are rejected |
+| `comparison` | no | a `resultsNames()` coefficient or a limma-style contrast string, used instead of `variable/reference/target` (for interaction terms); only coefficient or model-matrix column names, numbers, spaces and `+ - * / ( )`. Requires `formula` |
+
+Without `formula`, the design is `~ <variable>`, or `~ <batch_col> + <variable>` with `--batch_col`. `reference` and `target` must be levels of the `variable` column.
+
+```csv title="contrasts.csv"
+contrast_id,variable,reference,target,formula,comparison
+treated_vs_control,condition,control,treated,,
+```
 
 ## Running the pipeline
 

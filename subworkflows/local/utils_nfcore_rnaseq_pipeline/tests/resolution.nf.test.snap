@@ -1,0 +1,46 @@
+{
+    "explicit parameter wins": {
+        "content": [
+            {
+                "fasta": "b.fa",
+                "gtf": null,
+                "transcript_fasta": null,
+                "star_index": null,
+                "salmon_index": null,
+                "gene_bed": null,
+                "species": "human",
+                "kraken_db": null,
+                "bbsplit_index": null,
+                "sortmerna_index": null,
+                "sortmerna_fasta_list": null
+            }
+        ],
+        "timestamp": "2026-12-08T12:17:03.6972206",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "genome entry used": {
+        "content": [
+            {
+                "fasta": "a.fa",
+                "gtf": null,
+                "transcript_fasta": null,
+                "star_index": null,
+                "salmon_index": null,
+                "gene_bed": null,
+                "species": "mouse",
+                "kraken_db": null,
+                "bbsplit_index": null,
+                "sortmerna_index": null,
+                "sortmerna_fasta_list": null
+            }
+        ],
+        "timestamp": "2026-12-08T12:17:01.083325705",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}
