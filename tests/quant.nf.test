@@ -1,0 +1,137 @@
+// Pipeline tests through quantification (task 09 brief, tests D1, D2 and D4; D3 is the timed stub
+// run of the verification commands). Every assertion is on a specific path or value. Nothing here
+// snapshots the output tree, a directory listing or the versions file (PLAN.md 14.11 item 10):
+// tasks 10 and 12 add directories and files to the same output.
+//
+// Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
+// params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
+nextflow_pipeline {
+
+    name "Test pipeline reads to quantification"
+    script "../main.nf"
+    tag "pipeline"
+    tag "quant"
+
+    test("D1 - test profile through quantification") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            def ids = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def table = new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines()
+            def rows = table.drop(1).collect { line -> line.split('\t', -1) as List }
+            def star_cmd = { id ->
+                def lines = new File(outdir, "star/${id}.Log.out").readLines()
+                lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
+            }
+            assert workflow.success
+            assertAll(
+                { assert ids.every { id -> new File(outdir, "quant/salmon/${id}/quant.sf").exists() } },
+                { assert ids.every { id -> new File(outdir, "quant/salmon/${id}/quant.sf").readLines().size() > 1 } },
+                { assert ids.every { id -> new File(outdir, "fastqc/raw").list().any { n -> n.startsWith("${id}_raw") && n.endsWith('_fastqc.zip') } } },
+                { assert ids.every { id -> new File(outdir, "fastqc/trimmed").list().any { n -> n.startsWith("${id}_trimmed") && n.endsWith('_fastqc.zip') } } },
+                { assert ids.every { id -> new File(outdir, "fastp/${id}.fastp.json").exists() } },
+                { assert ids.every { id -> new File(outdir, "star/${id}.Log.final.out").exists() } },
+                // Strandedness table: exact header, declared rows in full, the auto row inferred
+                { assert table[0] == "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus" },
+                { assert rows.collect { row -> row[0] } == ids },
+                { assert rows[0][0..2] == [ 'PRJ001_S01', 'auto', 'reverse' ] && rows[0][5] == 'inferred' },
+                { assert rows[0][3] ==~ /^[0-9]+\.[0-9]{2}$/ && rows[0][4] ==~ /^[0-9]+\.[0-9]{2}$/ },
+                { assert rows.drop(1) == ids.drop(1).collect { id -> [ id, 'reverse', 'reverse', 'NA', 'NA', 'declared' ] } },
+                // Nothing dropped
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
+                // The Salmon index is always built in the test profile (PLAN.md 14.5 item 10)
+                { assert ran('PREPARE_REFERENCE:SALMON_INDEX') },
+                { assert ran('FASTQ_PREPROCESS:CAT_FASTQ') },
+                // STAR arguments (PLAN.md 14.5 item 6)
+                { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
+                // Published tree, PLAN.md 5.10: intermediate tools publish nothing
+                { assert [ 'cat', 'fq', 'salmon', 'bbmap', 'sortmerna' ].every { d -> !new File(outdir, d).exists() } },
+                { assert [ 'fastqc', 'fastp', 'star', 'quant' ].every { d -> new File(outdir, d).isDirectory() } },
+                { assert !new File(outdir, 'star').list().any { n -> n.endsWith('.bam') || n.endsWith('.fastq.gz') } },
+                { assert !new File(outdir, 'fastp').list().any { n -> n.endsWith('.fastq.gz') } },
+                { assert !new File(outdir, 'quant/salmon').list().any { n -> n.endsWith('.json') } },
+                // No versions.yml is published by the processes of this stage
+                { assert [ 'fastqc', 'fastp', 'star', 'quant' ].every { d ->
+                    def found = []
+                    new File(outdir, d).eachFileRecurse { f -> if (f.name == 'versions.yml') { found << f } }
+                    found.isEmpty()
+                } }
+            )
+        }
+    }
+
+    test("D2 - strandedness auto both ways") {
+
+        when {
+            params {
+                outdir    = "$outputDir"
+                input     = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_strandedness.csv"
+                metadata  = null
+                contrasts = null
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def rows = new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines().drop(1)
+                .collect { line -> line.split('\t', -1) as List }
+                .collectEntries { row -> [ (row[0]): row ] }
+            def num_reads = { id ->
+                def lines = new File(outdir, "quant/salmon/${id}/quant.sf").readLines()
+                def column = lines[0].split('\t').toList().indexOf('NumReads')
+                lines.drop(1).sum(0.0d) { line -> line.split('\t')[column] as double }
+            }
+            assert workflow.success
+            assertAll(
+                { assert rows.keySet() == [ 'PRJ001_FWD', 'PRJ001_REV' ] as Set },
+                { assert rows.PRJ001_REV[1..2] == [ 'auto', 'reverse' ] && rows.PRJ001_REV[5] == 'inferred' },
+                { assert rows.PRJ001_FWD[1..2] == [ 'auto', 'forward' ] && rows.PRJ001_FWD[5] == 'inferred' },
+                // A wrong library type would collapse the forward sample's assigned reads towards zero
+                { assert num_reads('PRJ001_FWD') > 0 },
+                { assert num_reads('PRJ001_FWD') >= 0.8 * num_reads('PRJ001_REV') },
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("D4 - the run continues after a sample is dropped") {
+
+        when {
+            params {
+                def sheet = new File("${outputDir}/input/samplesheet_drop.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = [
+                    'sample,fastq_1,fastq_2,strandedness',
+                    "PRJ042_D01,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse",
+                    'PRJ042_D02,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/SRR6357073_1.fastq.gz,,reverse'
+                ].join('\n') + '\n'
+                outdir    = "$outputDir"
+                input     = sheet.toString()
+                metadata  = null
+                contrasts = null
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'quant/salmon/PRJ042_D02/quant.sf').exists() },
+                { assert !new File(outdir, 'quant/salmon/PRJ042_D01').exists() },
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ042_D01\ttrimming\tno_reads\n" },
+                { assert new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines() == [
+                    "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus",
+                    "PRJ042_D02\treverse\treverse\tNA\tNA\tdeclared"
+                ] },
+                { assert !new File(outdir, 'star/PRJ042_D01.Log.final.out').exists() }
+            )
+        }
+    }
+}

@@ -1,0 +1,284 @@
+//
+// Unit tests of classifyStrandedness (PLAN.md 5.5, task 09 brief tests A1 to A10).
+// salmon_2.11.0_{reverse,forward}.json are real Salmon 2.11.0 --skipQuant outputs (no --libType)
+// for SRR6357072 as given and with mates swapped; the other fixtures are hand-written
+// (tests/fixtures/README.md).
+//
+nextflow_function {
+
+    name "Test function classifyStrandedness"
+    script "../main.nf"
+    function "classifyStrandedness"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "fastq_preprocess"
+    tag "classify_strandedness"
+
+    test("A1 - real Salmon 2.11.0 file, reverse") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/salmon_2.11.0_reverse.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            def result = function.result
+            assert function.success
+            assertAll(
+                { assert result.strandedness == 'reverse' },
+                { assert result.forward_pct instanceof Number && result.reverse_pct instanceof Number },
+                { assert Math.abs((result.forward_pct + result.reverse_pct) - 100.0) < 1e-9 },
+                { assert Math.abs(result.reverse_pct - 88.18) < 0.01 },
+                { assert result.keySet() == [ 'strandedness', 'forward_pct', 'reverse_pct' ] as Set }
+            )
+        }
+    }
+
+    test("A2 - real Salmon 2.11.0 file, forward (mates swapped)") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/salmon_2.11.0_forward.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'forward'
+            assert Math.abs(function.result.forward_pct - 88.18) < 0.01
+        }
+    }
+
+    test("A3 - bias exactly 0 is a value, not a missing key") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_0.0.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'reverse'
+            assert function.result.forward_pct == 0
+            assert function.result.reverse_pct == 100
+        }
+    }
+
+    test("A4 - bias 1.0 is forward") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_1.0.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'forward'
+            assert function.result.forward_pct == 100
+        }
+    }
+
+    test("A4 - bias 0.5 is unstranded") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_0.5.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'unstranded'
+            assert function.result.forward_pct == 50
+            assert function.result.reverse_pct == 50
+        }
+    }
+
+    test("A5 - bias 0.7 is undetermined by ratio") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_0.7.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert Math.abs(function.result.forward_pct - 70) < 1e-9
+            assert Math.abs(function.result.reverse_pct - 30) < 1e-9
+        }
+    }
+
+    test("A6 - missing bias is undetermined, never reverse") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/missing_bias.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A6 - null bias is undetermined, never reverse") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/null_bias.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A7 - missing count is undetermined") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/missing_count.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A7 - zero count is undetermined") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/zero_count.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A8 - empty file is undetermined") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/empty.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A8 - text that is not JSON is undetermined") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/not_json.txt")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'undetermined'
+            assert function.result.forward_pct == null
+            assert function.result.reverse_pct == null
+        }
+    }
+
+    test("A9 - stranded threshold is inclusive") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_0.75.json")
+                input[1] = 0.75
+                input[2] = 0.25
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'forward'
+        }
+    }
+
+    test("A9 - unstranded threshold is inclusive") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/bias_0.625.json")
+                input[1] = 0.75
+                input[2] = 0.25
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'unstranded'
+        }
+    }
+
+    test("A10 - per-format counts are ignored") {
+        when {
+            function {
+                """
+                input[0] = file("${moduleDir}/tests/fixtures/per_format_ignored.json")
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assert function.success
+            assert function.result.strandedness == 'reverse'
+            assert function.result.forward_pct == 0
+        }
+    }
+}

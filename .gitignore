@@ -13,3 +13,4 @@ null/
 CLAUDE.md
 
 .nextflow.log*
+.nf-test*

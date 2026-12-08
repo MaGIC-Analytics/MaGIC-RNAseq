@@ -1,0 +1,889 @@
+//
+// FASTQ_PREPROCESS (task 09 brief, tests B1 to B15). Several brief rows share one run where the
+// samples do not interfere: B1+B2, and B4+B5+B6+B7. References are built in `setup` with
+// PREPARE_REFERENCE from the parameters conf/test.config defines; the BBSplit and SortMeRNA
+// indices come from task 08's fixtures in magic-testdata/rnaseq/pipeline/. No pre-built Salmon
+// index is used anywhere. Declared-only runs need no reference and get empty channels.
+//
+// Input order: ch_reads_raw, ch_fasta, ch_transcript_fasta, ch_gtf, ch_salmon_index,
+// ch_bbsplit_index, ch_sortmerna_fastas, ch_sortmerna_index, run_bbsplit, run_sortmerna,
+// stranded_threshold, unstranded_threshold, outdir.
+// PREPARE_REFERENCE input order: fasta, gtf, transcript_fasta, star_index, salmon_index, gene_bed,
+// kraken_db, bbsplit_fasta_list, bbsplit_index, sortmerna_fasta_list, sortmerna_index,
+// need_salmon_index, run_kraken, run_bbsplit, run_sortmerna, bracken_read_length.
+//
+// Assertions are on names, counts and parsed content only; nothing is snapshotted.
+//
+nextflow_workflow {
+
+    name "Test Subworkflow FASTQ_PREPROCESS"
+    script "../main.nf"
+    workflow "FASTQ_PREPROCESS"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "fastq_preprocess"
+
+    test("B1 B2 - declared, one run per sample, paired-end and single-end") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true,  strandedness: 'reverse' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ]
+                )
+                input[1]  = channel.empty()
+                input[2]  = channel.empty()
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = false
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?${proc}( .*)?/ } }
+            def name = { item -> new File(item.toString()).name }
+            def reads = workflow.out.reads.collectEntries { item -> [ (item[0].id): item ] }
+            def table = path(workflow.out.strand_table[0]).readLines()
+            def mqc = workflow.out.multiqc_files.collect { item -> name(item) }
+            assert workflow.success
+            assertAll(
+                { assert !ran('FASTQ_PREPROCESS:CAT_FASTQ') },
+                { assert !ran('FQ_SUBSAMPLE') },
+                { assert !ran('SALMON_QUANT') },
+                { assert workflow.out.reads.size() == 2 },
+                { assert reads.PRJ042_S01[0] == [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ] },
+                { assert reads.PRJ042_S02[0] == [ id: 'PRJ042_S02', single_end: true, strandedness: 'reverse' ] },
+                // B1: paired-end gives two trimmed files; B2: single-end gives one bare path
+                { assert reads.PRJ042_S01[1] instanceof List && reads.PRJ042_S01[1].size() == 2 },
+                { assert !(reads.PRJ042_S02[1] instanceof List) && name(reads.PRJ042_S02[1]) == 'PRJ042_S02.fastp.fastq.gz' },
+                { assert workflow.out.trimmed.size() == 2 },
+                // FastQC prefixes come from conf/modules.config
+                { assert mqc.findAll { n -> n.endsWith('fastqc.zip') && n.contains('_raw') }.sort() == [ 'PRJ042_S01_raw_1_fastqc.zip', 'PRJ042_S01_raw_2_fastqc.zip', 'PRJ042_S02_raw_fastqc.zip' ] },
+                { assert mqc.findAll { n -> n.endsWith('fastqc.zip') && n.contains('_trimmed') }.sort() == [ 'PRJ042_S01_trimmed_1_fastqc.zip', 'PRJ042_S01_trimmed_2_fastqc.zip', 'PRJ042_S02_trimmed_fastqc.zip' ] },
+                { assert mqc.findAll { n -> n.endsWith('.fastp.json') }.sort() == [ 'PRJ042_S01.fastp.json', 'PRJ042_S02.fastp.json' ] },
+                // Every multiqc_files item is one file path: no meta, no tuple
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String && new File(item).isFile() } },
+                { assert workflow.out.multiqc_files.size() == 8 },
+                { assert table == [
+                    "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus",
+                    "PRJ042_S01\treverse\treverse\tNA\tNA\tdeclared",
+                    "PRJ042_S02\treverse\treverse\tNA\tNA\tdeclared"
+                ] },
+                { assert workflow.out.failed.size() == 1 },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" },
+                // Both tables are written below outdir/pipeline_info
+                { assert new File("${params.outdir}/pipeline_info/failed_samples.tsv").text == "sample\tstage\treason\n" },
+                { assert new File("${params.outdir}/pipeline_info/strandedness_summary.tsv").readLines() == table },
+                { assert new File("${params.outdir}/fastqc/raw/PRJ042_S02_raw_fastqc.zip").exists() },
+                { assert new File("${params.outdir}/fastqc/trimmed/PRJ042_S02_trimmed_fastqc.html").exists() },
+                { assert new File("${params.outdir}/fastp").list().sort() == [ 'PRJ042_S01.fastp.html', 'PRJ042_S01.fastp.json', 'PRJ042_S01.fastp.log', 'PRJ042_S02.fastp.html', 'PRJ042_S02.fastp.json', 'PRJ042_S02.fastp.log' ] }
+            )
+        }
+    }
+
+    test("B3 - multi-run merge, paired-end and single-end") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357070_1.fastq.gz'), file(base + 'SRR6357070_2.fastq.gz'), file(base + 'SRR6357071_1.fastq.gz'), file(base + 'SRR6357071_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true,  strandedness: 'reverse' ], [ file(base + 'SRR6357074_1.fastq.gz'), file(base + 'SRR6357075_1.fastq.gz') ] ]
+                )
+                input[1]  = channel.empty()
+                input[2]  = channel.empty()
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = false
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def tasks = { proc -> workflow.trace.tasks().findAll { t -> t.name ==~ /(.*:)?${proc}( .*)?/ } }
+            def fastp_json = { id -> new groovy.json.JsonSlurper().parse(new File("${params.outdir}/fastp/${id}.fastp.json")) }
+            def trimmed = workflow.out.trimmed.collectEntries { item -> [ (item[0].id): item[1] ] }
+            def first_id = { fq -> path(fq.toString()).linesGzip[0].tokenize(' ')[0] }
+            assert workflow.success
+            assertAll(
+                // CAT_FASTQ ran once per sample
+                { assert tasks('FASTQ_PREPROCESS:CAT_FASTQ').size() == 2 },
+                { assert tasks('FASTQ_PREPROCESS:CAT_FASTQ').collect { t -> t.name.replaceAll(/.*\(|\).*/, '') }.sort() == [ 'PRJ042_S01', 'PRJ042_S02' ] },
+                // Read counts of the public files, counted once with `zcat FILE | wc -l` / 4 (2026-12-08):
+                // SRR6357070_1, SRR6357070_2, SRR6357071_1, SRR6357071_2, SRR6357074_1, SRR6357075_1 hold
+                // 50000 records each. fastp counts both mates for paired-end data.
+                { assert fastp_json('PRJ042_S01').summary.before_filtering.total_reads == 200000 },
+                { assert fastp_json('PRJ042_S02').summary.before_filtering.total_reads == 100000 },
+                // Mates are not crossed: the first read of trimmed R1 and R2 is the same fragment
+                { assert trimmed.PRJ042_S01 instanceof List && trimmed.PRJ042_S01.size() == 2 },
+                { assert first_id(trimmed.PRJ042_S01[0]) == first_id(trimmed.PRJ042_S01[1]) },
+                { assert first_id(trimmed.PRJ042_S01[0]).startsWith('@SRR6357070.') },
+                { assert workflow.out.reads.size() == 2 },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("B4 B5 B6 B7 - auto on reverse, forward (mates swapped) and single-end, with a declared sample") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = true
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_REV', single_end: false, strandedness: 'auto' ],    [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_FWD', single_end: false, strandedness: 'auto' ],    [ file(base + 'SRR6357072_2.fastq.gz'), file(base + 'SRR6357072_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_SE',  single_end: true,  strandedness: 'auto' ],    [ file(base + 'SRR6357073_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_DEC', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357076_1.fastq.gz'), file(base + 'SRR6357076_2.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = PREPARE_REFERENCE.out.salmon_index
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = false
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def ran_for = { proc, id -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?${proc} \(${id}\)/ } }
+            def reads = workflow.out.reads.collectEntries { item -> [ (item[0].id): item ] }
+            def table = path(workflow.out.strand_table[0]).readLines()
+            def rows = table.drop(1).collect { line -> line.split('\t', -1) as List }.collectEntries { row -> [ (row[0]): row ] }
+            def pct = /^[0-9]+\.[0-9]{2}$/
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 4 },
+                // Meta keeps exactly id, single_end, strandedness; auto is resolved
+                { assert workflow.out.reads.every { item -> item[0].keySet() == [ 'id', 'single_end', 'strandedness' ] as Set } },
+                { assert workflow.out.reads.every { item -> item[0].strandedness in [ 'forward', 'reverse', 'unstranded' ] } },
+                // B4: reverse fixture
+                { assert reads.PRJ042_REV[0] == [ id: 'PRJ042_REV', single_end: false, strandedness: 'reverse' ] },
+                { assert rows.PRJ042_REV[0..2] == [ 'PRJ042_REV', 'auto', 'reverse' ] && rows.PRJ042_REV[5] == 'inferred' },
+                { assert rows.PRJ042_REV[3] ==~ pct && rows.PRJ042_REV[4] ==~ pct },
+                // B5: forward fixture (same files, mates swapped)
+                { assert reads.PRJ042_FWD[0] == [ id: 'PRJ042_FWD', single_end: false, strandedness: 'forward' ] },
+                { assert rows.PRJ042_FWD[0..2] == [ 'PRJ042_FWD', 'auto', 'forward' ] && rows.PRJ042_FWD[5] == 'inferred' },
+                { assert rows.PRJ042_FWD[3] ==~ pct && rows.PRJ042_FWD[4] ==~ pct },
+                // B6: single-end auto resolves; reverse expected (recorded in the completion report)
+                { assert reads.PRJ042_SE[0].strandedness == 'reverse' },
+                { assert rows.PRJ042_SE[1] == 'auto' && rows.PRJ042_SE[5] == 'inferred' },
+                // B7: the declared sample is untouched and never sent to Salmon
+                { assert reads.PRJ042_DEC[0] == [ id: 'PRJ042_DEC', single_end: false, strandedness: 'reverse' ] },
+                { assert rows.PRJ042_DEC == [ 'PRJ042_DEC', 'reverse', 'reverse', 'NA', 'NA', 'declared' ] },
+                { assert !ran_for('FQ_SUBSAMPLE', 'PRJ042_DEC') },
+                { assert ran_for('FQ_SUBSAMPLE', 'PRJ042_REV') },
+                // The reads that continue are the full trimmed reads, not the subsample
+                { assert reads.PRJ042_REV[1].collect { f -> new File(f).name } == [ 'PRJ042_REV_R1.fastp.fastq.gz', 'PRJ042_REV_R2.fastp.fastq.gz' ] },
+                // Table: header and one row per sample, sorted by sample ID
+                { assert table[0] == "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus" },
+                { assert table.drop(1).collect { line -> line.tokenize('\t')[0] } == [ 'PRJ042_DEC', 'PRJ042_FWD', 'PRJ042_REV', 'PRJ042_SE' ] },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("B8 - run_bbsplit") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = true
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = channel.empty()
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = true
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def records = { fq -> path(fq.toString()).linesGzip.size().intdiv(4) }
+            def out_reads = workflow.out.reads[0][1]
+            def fastp = new groovy.json.JsonSlurper().parse(new File("${params.outdir}/fastp/PRJ042_S01.fastp.json"))
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 1 },
+                { assert out_reads.collect { f -> name(f) } == [ 'PRJ042_S01_primary_1.fastq.gz', 'PRJ042_S01_primary_2.fastq.gz' ] },
+                { assert workflow.out.multiqc_files.collect { f -> name(f) }.contains('PRJ042_S01.stats.txt') },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } },
+                { assert records(out_reads[0]) + records(out_reads[1]) <= fastp.summary.after_filtering.total_reads },
+                { assert records(out_reads[0]) > 0 },
+                // trimmed is the fastp output, before BBSplit
+                { assert workflow.out.trimmed[0][1].collect { f -> name(f) } == [ 'PRJ042_S01_R1.fastp.fastq.gz', 'PRJ042_S01_R2.fastp.fastq.gz' ] },
+                // BBSplit output is not published
+                { assert !new File("${params.outdir}/bbmap").exists() },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("B9 - run_sortmerna") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = params.magic_testdata_base + '/rnaseq/pipeline/sortmerna_fasta_list.txt'
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = true
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = PREPARE_REFERENCE.out.sortmerna_fastas
+                input[7]  = PREPARE_REFERENCE.out.sortmerna_index
+                input[8]  = false
+                input[9]  = true
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 1 },
+                { assert workflow.out.reads[0][1].collect { f -> name(f) } == [ 'PRJ042_S01_1.non_rRNA.fastq.gz', 'PRJ042_S01_2.non_rRNA.fastq.gz' ] },
+                { assert workflow.out.multiqc_files.collect { f -> name(f) }.contains('PRJ042_S01.sortmerna.log') },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } },
+                // SortMeRNA used the pre-built index (--index 0 passes --idx-dir)
+                { assert path(workflow.out.multiqc_files.find { f -> name(f) == 'PRJ042_S01.sortmerna.log' }).text.contains('--idx-dir') },
+                { assert !new File("${params.outdir}/sortmerna").exists() },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("B10 - run_bbsplit and run_sortmerna") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = params.magic_testdata_base + '/rnaseq/pipeline/sortmerna_fasta_list.txt'
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = true
+                    input[14] = true
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = channel.empty()
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = PREPARE_REFERENCE.out.sortmerna_fastas
+                input[7]  = PREPARE_REFERENCE.out.sortmerna_index
+                input[8]  = true
+                input[9]  = true
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def mqc = workflow.out.multiqc_files.collect { f -> name(f) }
+            def sortmerna_log = path(workflow.out.multiqc_files.find { f -> name(f) == 'PRJ042_S01.sortmerna.log' }).text
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 1 },
+                { assert workflow.out.reads[0][1].collect { f -> name(f) } == [ 'PRJ042_S01_1.non_rRNA.fastq.gz', 'PRJ042_S01_2.non_rRNA.fastq.gz' ] },
+                // SortMeRNA consumed the BBSplit primary reads (its log records the input files)
+                { assert sortmerna_log.contains('PRJ042_S01_primary_1.fastq.gz') },
+                { assert sortmerna_log.contains('PRJ042_S01_primary_2.fastq.gz') },
+                { assert !sortmerna_log.contains('fastp.fastq.gz') },
+                { assert mqc.contains('PRJ042_S01.stats.txt') && mqc.contains('PRJ042_S01.sortmerna.log') },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+            )
+        }
+    }
+
+    test("B11 - auto without a Salmon index fails and names the sample") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S07', single_end: true, strandedness: 'auto' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = PREPARE_REFERENCE.out.salmon_index
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = false
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def messages = (workflow.stdout + workflow.stderr).join('\n')
+            assert workflow.failed
+            assertAll(
+                { assert messages.contains("lib_format_counts.json for sample 'PRJ042_S07'") },
+                { assert workflow.out.reads.size() == 0 }
+            )
+        }
+    }
+
+    test("B12 - auto and declared, both toggles - stub") {
+
+        options "-stub"
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = params.magic_testdata_base + '/rnaseq/pipeline/sortmerna_fasta_list.txt'
+                    input[10] = null
+                    input[11] = true
+                    input[12] = false
+                    input[13] = true
+                    input[14] = true
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'auto' ],    [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true,  strandedness: 'reverse' ], [ file(base + 'SRR6357074_1.fastq.gz'), file(base + 'SRR6357075_1.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = PREPARE_REFERENCE.out.salmon_index
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = PREPARE_REFERENCE.out.sortmerna_fastas
+                input[7]  = PREPARE_REFERENCE.out.sortmerna_index
+                input[8]  = true
+                input[9]  = true
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def table = path(workflow.out.strand_table[0]).readLines()
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 2 },
+                { assert workflow.out.reads.find { item -> item[0].id == 'PRJ042_S01' }[0].strandedness == 'unstranded' },
+                { assert table == [
+                    "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus",
+                    "PRJ042_S01\tauto\tunstranded\tNA\tNA\tundetermined",
+                    "PRJ042_S02\treverse\treverse\tNA\tNA\tdeclared"
+                ] },
+                // The guard is off in stub runs, although the stub FASTQs hold no record
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" },
+                { assert workflow.out.trimmed.size() == 2 },
+                { assert workflow.out.multiqc_files.size() > 0 },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } }
+            )
+        }
+    }
+
+    test("B13 - zero reads after trimming") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: true, strandedness: 'reverse' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true, strandedness: 'reverse' ], [ file("${moduleDir}/tests/fixtures/zero_after_trim.fastq.gz") ] ]
+                )
+                input[1]  = channel.empty()
+                input[2]  = channel.empty()
+                input[3]  = channel.empty()
+                input[4]  = channel.empty()
+                input[5]  = channel.empty()
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = false
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def ran_for = { proc, id -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?${proc} \(${id}\)/ } }
+            def name = { item -> new File(item.toString()).name }
+            def mqc = workflow.out.multiqc_files.collect { f -> name(f) }
+            def log_text = new File("${metaDir}/nextflow.log").text
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 1 },
+                { assert workflow.out.reads[0][0].id == 'PRJ042_S01' },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\nPRJ042_S02\ttrimming\tno_reads\n" },
+                { assert path(workflow.out.strand_table[0]).readLines() == [
+                    "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus",
+                    "PRJ042_S01\treverse\treverse\tNA\tNA\tdeclared"
+                ] },
+                { assert ran_for('FASTQ_PREPROCESS:FASTP', 'PRJ042_S02') },
+                { assert !ran_for('FASTQ_PREPROCESS:FASTQC_TRIM', 'PRJ042_S02') },
+                { assert ran_for('FASTQ_PREPROCESS:FASTQC_TRIM', 'PRJ042_S01') },
+                // What ran before the drop stays on multiqc_files
+                { assert mqc.contains('PRJ042_S02_raw_fastqc.zip') },
+                { assert mqc.contains('PRJ042_S02.fastp.json') },
+                { assert !mqc.any { n -> n.startsWith('PRJ042_S02_trimmed') } },
+                // A sample dropped at stage trimming is absent from trimmed
+                { assert workflow.out.trimmed.collect { item -> item[0].id } == [ 'PRJ042_S01' ] },
+                { assert log_text.findAll(/Sample 'PRJ042_S02' has no reads after trimming/).size() == 1 }
+            )
+        }
+    }
+
+    test("B14 - zero reads after BBSplit") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = true
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: true, strandedness: 'reverse' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S03', single_end: true, strandedness: 'reverse' ], [ file("${moduleDir}/tests/fixtures/zero_after_bbsplit.fastq.gz") ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = channel.empty()
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = true
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def ran_for = { proc, id -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?${proc} \(${id}\)/ } }
+            def log_text = new File("${metaDir}/nextflow.log").text
+            assert workflow.success
+            assertAll(
+                // The fixture survives fastp: BBSplit ran on it
+                { assert ran_for('FASTQ_PREPROCESS:BBMAP_BBSPLIT', 'PRJ042_S03') },
+                { assert workflow.out.reads.size() == 1 },
+                { assert workflow.out.reads[0][0].id == 'PRJ042_S01' },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\nPRJ042_S03\tfiltering\tno_reads\n" },
+                // A sample dropped at stage filtering keeps its fastp output on trimmed (PLAN.md 14.11 item 3)
+                { assert workflow.out.trimmed.collect { item -> item[0].id }.sort() == [ 'PRJ042_S01', 'PRJ042_S03' ] },
+                { assert path(workflow.out.strand_table[0]).readLines().size() == 2 },
+                { assert log_text.findAll(/Sample 'PRJ042_S03' has no reads after filtering/).size() == 1 }
+            )
+        }
+    }
+
+    test("B14 - zero reads after BBSplit, with SortMeRNA on") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = params.magic_testdata_base + '/rnaseq/pipeline/sortmerna_fasta_list.txt'
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = true
+                    input[14] = true
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: true, strandedness: 'reverse' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S03', single_end: true, strandedness: 'reverse' ], [ file("${moduleDir}/tests/fixtures/zero_after_bbsplit.fastq.gz") ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = channel.empty()
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = PREPARE_REFERENCE.out.sortmerna_fastas
+                input[7]  = PREPARE_REFERENCE.out.sortmerna_index
+                input[8]  = true
+                input[9]  = true
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def ran_for = { proc, id -> workflow.trace.tasks().any { t -> t.name ==~ /(.*:)?${proc} \(${id}\)/ } }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.reads.size() == 1 },
+                { assert workflow.out.reads[0][0].id == 'PRJ042_S01' },
+                { assert new File(workflow.out.reads[0][1].toString()).name == 'PRJ042_S01.non_rRNA.fastq.gz' },
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\nPRJ042_S03\tfiltering\tno_reads\n" },
+                // SortMeRNA is not launched on a sample BBSplit already emptied
+                { assert !ran_for('FASTQ_PREPROCESS:SORTMERNA', 'PRJ042_S03') },
+                { assert ran_for('FASTQ_PREPROCESS:SORTMERNA', 'PRJ042_S01') },
+                { assert workflow.out.trimmed.collect { item -> item[0].id }.sort() == [ 'PRJ042_S01', 'PRJ042_S03' ] }
+            )
+        }
+    }
+
+    test("B15 - accounting with a mixed batch") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = params.magic_testdata_base + '/rnaseq/pipeline/bbsplit_fasta_list.txt'
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = true
+                    input[12] = false
+                    input[13] = true
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0]  = channel.of(
+                    [ [ id: 'PRJ042_S04', single_end: true,  strandedness: 'reverse' ], [ file("${moduleDir}/tests/fixtures/zero_after_trim.fastq.gz") ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true,  strandedness: 'reverse' ], [ file("${moduleDir}/tests/fixtures/zero_after_bbsplit.fastq.gz") ] ],
+                    [ [ id: 'PRJ042_S03', single_end: true,  strandedness: 'reverse' ], [ file(base + 'SRR6357073_1.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'auto' ],    [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ]
+                )
+                input[1]  = PREPARE_REFERENCE.out.fasta
+                input[2]  = PREPARE_REFERENCE.out.transcript_fasta
+                input[3]  = PREPARE_REFERENCE.out.gtf
+                input[4]  = PREPARE_REFERENCE.out.salmon_index
+                input[5]  = PREPARE_REFERENCE.out.bbsplit_index
+                input[6]  = channel.empty()
+                input[7]  = channel.empty()
+                input[8]  = true
+                input[9]  = false
+                input[10] = 0.8
+                input[11] = 0.1
+                input[12] = params.outdir
+                """
+            }
+        }
+
+        then {
+            def failed_lines = path(workflow.out.failed[0]).readLines()
+            def failed_ids = failed_lines.drop(1).collect { line -> line.tokenize('\t')[0] }
+            def read_ids = workflow.out.reads.collect { item -> item[0].id }
+            def rows = path(workflow.out.strand_table[0]).readLines().drop(1).collect { line -> line.split('\t', -1) as List }
+            assert workflow.success
+            assertAll(
+                // Every sample ends on reads or in failed_samples.tsv, never both, never neither
+                { assert read_ids.size() + failed_ids.size() == 4 },
+                { assert (read_ids + failed_ids).sort() == [ 'PRJ042_S01', 'PRJ042_S02', 'PRJ042_S03', 'PRJ042_S04' ] },
+                { assert read_ids.intersect(failed_ids).isEmpty() },
+                // Rows sorted by sample ID, header first
+                { assert failed_lines == [
+                    "sample\tstage\treason",
+                    "PRJ042_S02\tfiltering\tno_reads",
+                    "PRJ042_S04\ttrimming\tno_reads"
+                ] },
+                // The auto sample is still inferred as reverse
+                { assert workflow.out.reads.find { item -> item[0].id == 'PRJ042_S01' }[0].strandedness == 'reverse' },
+                { assert rows.find { row -> row[0] == 'PRJ042_S01' }[5] == 'inferred' },
+                { assert rows.collect { row -> row[0] } == [ 'PRJ042_S01', 'PRJ042_S03' ] },
+                // trimmed holds every sample except the trimming drop (the filtering drop stays)
+                { assert workflow.out.trimmed.collect { item -> item[0].id }.sort() == [ 'PRJ042_S01', 'PRJ042_S02', 'PRJ042_S03' ] }
+            )
+        }
+    }
+}

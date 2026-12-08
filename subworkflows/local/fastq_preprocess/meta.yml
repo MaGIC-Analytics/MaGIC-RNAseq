@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "fastq_preprocess"
+description: |
+  Read pre-processing for magic-rnaseq: merge multi-run FASTQs (cat/fastq), FastQC on the raw
+  reads, fastp trimming, FastQC on the trimmed reads, optional BBSplit and SortMeRNA filtering,
+  a zero-read guard after fastp and after each filter (a sample left without reads is dropped,
+  warned about and listed in pipeline_info/failed_samples.tsv; the run continues), and Salmon 2.x
+  strandedness inference for samples declared 'auto' (strand_mapping_bias and
+  num_assigned_fragments of lib_format_counts.json; undetermined libraries are treated as
+  unstranded and flagged in pipeline_info/strandedness_summary.tsv).
+keywords:
+  - fastq
+  - trimming
+  - qc
+  - strandedness
+  - salmon
+components:
+  - cat/fastq
+  - fastqc
+  - fastp
+  - bbmap/bbsplit
+  - sortmerna
+  - fastq_subsample_fq_salmon
+input:
+  - ch_reads_raw:
+      description: Channel [ meta, [ fastq, ... ] ], meta = [ id, single_end, strandedness ]; a flat list or one sub-list per run
+  - ch_fasta:
+      description: Value channel, genome FASTA (fills the unused genome slot of fastq_subsample_fq_salmon)
+  - ch_transcript_fasta:
+      description: Value channel, transcript FASTA
+  - ch_gtf:
+      description: Value channel, GTF (uncompressed)
+  - ch_salmon_index:
+      description: Value channel, Salmon 2.x index directory; may be empty when no sample is 'auto'
+  - ch_bbsplit_index:
+      description: Value channel, BBSplit index directory; read only when run_bbsplit
+  - ch_sortmerna_fastas:
+      description: Value channel, [ [:], [ fasta, ... ] ]; read only when run_sortmerna
+  - ch_sortmerna_index:
+      description: Value channel, [ [:], SortMeRNA index directory ]; read only when run_sortmerna
+  - run_bbsplit:
+      type: boolean
+      description: Filter the trimmed reads with BBSplit and keep the primary-genome reads
+  - run_sortmerna:
+      type: boolean
+      description: Remove rRNA reads with SortMeRNA
+  - stranded_threshold:
+      type: number
+      description: Minimum fraction of one strand for forward or reverse
+  - unstranded_threshold:
+      type: number
+      description: Maximum strand difference fraction for unstranded
+  - outdir:
+      type: string
+      description: Output directory; the two tables are written to <outdir>/pipeline_info/
+output:
+  - reads:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ] of the samples that passed the zero-read guard, strandedness resolved (never 'auto')
+  - trimmed:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ], fastp output of every sample with reads after trimming (including samples dropped at stage filtering), declared strandedness
+  - strand_table:
+      description: Channel with one file, pipeline_info/strandedness_summary.tsv
+  - failed:
+      description: Channel with one file, pipeline_info/failed_samples.tsv (header only when nothing was dropped)
+  - multiqc_files:
+      description: Channel of bare paths (FastQC raw and trimmed zips, fastp JSON, BBSplit stats, SortMeRNA logs)
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

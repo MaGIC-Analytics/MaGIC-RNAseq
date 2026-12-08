@@ -10,6 +10,8 @@ include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pi
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_rnaseq_pipeline'
 include { optionalModuleFlags    } from '../subworkflows/local/utils_nfcore_rnaseq_pipeline'
 include { PREPARE_REFERENCE      } from '../subworkflows/local/prepare_reference'
+include { FASTQ_PREPROCESS       } from '../subworkflows/local/fastq_preprocess'
+include { ALIGN_QUANT            } from '../subworkflows/local/align_quant'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -82,6 +84,47 @@ workflow RNASEQ {
     def ch_sortmerna_fastas = PREPARE_REFERENCE.out.sortmerna_fastas // value: [ [:], [ fasta, ... ] ]; empty unless --run_sortmerna
 
     // === TASK 09 BEGIN: FASTQ_PREPROCESS, ALIGN_QUANT ===
+
+    //
+    // SUBWORKFLOW: Merge, FastQC, fastp, optional BBSplit / SortMeRNA, zero-read guard,
+    // strandedness inference for 'auto' samples
+    //
+    FASTQ_PREPROCESS (
+        ch_reads_raw,
+        ch_fasta,
+        ch_transcript_fasta,
+        ch_gtf,
+        ch_salmon_index,
+        ch_bbsplit_index,
+        ch_sortmerna_fastas,
+        ch_sortmerna_index,
+        params.run_bbsplit,
+        params.run_sortmerna,
+        params.stranded_threshold,
+        params.unstranded_threshold,
+        outdir
+    )
+    def ch_reads_final     = FASTQ_PREPROCESS.out.reads        // [ meta, fastq(s) ]; strandedness resolved; dropped samples absent
+    def ch_reads_trimmed   = FASTQ_PREPROCESS.out.trimmed      // [ meta, fastq(s) ]; fastp output; declared strandedness (may be 'auto')
+    def ch_strand_table    = FASTQ_PREPROCESS.out.strand_table // path: pipeline_info/strandedness_summary.tsv
+    def ch_failed_samples  = FASTQ_PREPROCESS.out.failed       // path: pipeline_info/failed_samples.tsv (header only when none dropped)
+    ch_multiqc_files = ch_multiqc_files.mix(FASTQ_PREPROCESS.out.multiqc_files)
+
+    //
+    // SUBWORKFLOW: STAR alignment and Salmon quantification in alignment mode
+    //
+    ALIGN_QUANT (
+        ch_reads_final,
+        ch_star_index,
+        ch_gtf,
+        ch_transcript_fasta
+    )
+    def ch_genome_bam        = ALIGN_QUANT.out.genome_bam        // [ meta, bam ], unsorted
+    def ch_transcriptome_bam = ALIGN_QUANT.out.transcriptome_bam // [ meta, bam ]
+    def ch_unmapped_fastq    = ALIGN_QUANT.out.unmapped_fastq    // [ meta, fastq(s) ]; empty unless kraken_input 'unmapped' and Kraken runs
+    def ch_salmon_results    = ALIGN_QUANT.out.salmon_results    // [ meta, dir ], dir named meta.id
+    ch_multiqc_files = ch_multiqc_files.mix(ALIGN_QUANT.out.multiqc_files)
+
     // === TASK 09 END ===
 
     // === TASK 10 BEGIN: BAM_PROCESSING_QC, BIGWIG, CONTAMINANT_SCREEN ===

@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "align_quant"
+description: |
+  STAR alignment (unsorted genome BAM, transcriptome BAM, unmapped reads when requested) and
+  Salmon 2.x quantification of the STAR transcriptome BAM in alignment mode, with the library type
+  taken from meta.single_end and the resolved meta.strandedness. A sample whose strandedness is
+  not forward, reverse or unstranded stops the run with its name.
+keywords:
+  - alignment
+  - star
+  - salmon
+  - quantification
+components:
+  - star/align
+  - salmon/quant
+input:
+  - ch_reads:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ], meta = [ id, single_end, strandedness ], strandedness resolved
+  - ch_star_index:
+      description: Value channel, [ [:], STAR index directory ]
+  - ch_gtf:
+      description: Value channel, GTF (uncompressed)
+  - ch_transcript_fasta:
+      description: Value channel, transcript FASTA
+output:
+  - genome_bam:
+      description: Channel [ meta, bam ], unsorted genome alignments
+  - transcriptome_bam:
+      description: Channel [ meta, bam ], STAR transcriptome alignments
+  - unmapped_fastq:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ]; empty unless STAR writes unmapped reads (--outReadsUnmapped Fastx)
+  - salmon_results:
+      description: Channel [ meta, dir ], Salmon quant directory named meta.id
+  - multiqc_files:
+      description: Channel of bare paths (STAR Log.final.out files, Salmon directories)
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

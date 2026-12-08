@@ -1,0 +1,325 @@
+//
+// ALIGN_QUANT (task 09 brief, tests C1 to C5). The STAR index, the uncompressed GTF and the
+// transcript FASTA are built in `setup` with PREPARE_REFERENCE from the parameters
+// conf/test.config defines. Reads are the public FASTQs with strandedness already resolved.
+//
+// Input order: ch_reads, ch_star_index, ch_gtf, ch_transcript_fasta.
+// PREPARE_REFERENCE input order: fasta, gtf, transcript_fasta, star_index, salmon_index, gene_bed,
+// kraken_db, bbsplit_fasta_list, bbsplit_index, sortmerna_fasta_list, sortmerna_index,
+// need_salmon_index, run_kraken, run_bbsplit, run_sortmerna, bracken_read_length.
+//
+// Assertions are on names, counts and parsed content only; nothing is snapshotted (BAMs and
+// Salmon directories are not byte-stable).
+//
+nextflow_workflow {
+
+    name "Test Subworkflow ALIGN_QUANT"
+    script "../main.nf"
+    workflow "ALIGN_QUANT"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "align_quant"
+
+    test("C1 - library types, six samples") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                def se = file(base + 'SRR6357073_1.fastq.gz')
+                def pe = [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ]
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_SF', single_end: true,  strandedness: 'forward' ],    se ],
+                    [ [ id: 'PRJ042_SR', single_end: true,  strandedness: 'reverse' ],    se ],
+                    [ [ id: 'PRJ042_SU', single_end: true,  strandedness: 'unstranded' ], se ],
+                    [ [ id: 'PRJ042_PF', single_end: false, strandedness: 'forward' ],    pe ],
+                    [ [ id: 'PRJ042_PR', single_end: false, strandedness: 'reverse' ],    pe ],
+                    [ [ id: 'PRJ042_PU', single_end: false, strandedness: 'unstranded' ], pe ]
+                )
+                input[1] = PREPARE_REFERENCE.out.star_index
+                input[2] = PREPARE_REFERENCE.out.gtf
+                input[3] = PREPARE_REFERENCE.out.transcript_fasta
+                """
+            }
+        }
+
+        then {
+            def ids = [ 'PRJ042_PF', 'PRJ042_PR', 'PRJ042_PU', 'PRJ042_SF', 'PRJ042_SR', 'PRJ042_SU' ]
+            def expected_lib = [ PRJ042_SF: 'SF', PRJ042_SR: 'SR', PRJ042_SU: 'U', PRJ042_PF: 'ISF', PRJ042_PR: 'ISR', PRJ042_PU: 'IU' ]
+            def salmon = workflow.out.salmon_results.collectEntries { item -> [ (item[0].id): new File(item[1].toString()) ] }
+            def lib_type = { id -> new groovy.json.JsonSlurper().parse(new File(salmon[id], 'cmd_info.json')).libType }
+            def star_cmd = { id ->
+                def lines = new File("${params.outdir}/star/${id}.Log.out").readLines()
+                lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
+            }
+            def name = { item -> new File(item.toString()).name }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.genome_bam.collect { item -> item[0].id }.sort() == ids },
+                { assert workflow.out.transcriptome_bam.collect { item -> item[0].id }.sort() == ids },
+                { assert workflow.out.salmon_results.collect { item -> item[0].id }.sort() == ids },
+                { assert workflow.out.genome_bam.every { item -> name(item[1]) == "${item[0].id}.Aligned.out.bam" } },
+                { assert workflow.out.transcriptome_bam.every { item -> name(item[1]) == "${item[0].id}.Aligned.toTranscriptome.out.bam" } },
+                // Each quant directory is named by its sample ID and holds data rows
+                { assert ids.every { id -> salmon[id].name == id } },
+                { assert ids.every { id -> new File(salmon[id], 'quant.sf').readLines().size() > 1 } },
+                // The library type Salmon recorded equals the brief's table (cmd_info.json, libType)
+                { assert ids.collectEntries { id -> [ (id): lib_type(id) ] } == expected_lib },
+                // Unmapped reads under default parameters (kraken_input 'unmapped', Kraken on)
+                { assert workflow.out.unmapped_fastq.collect { item -> item[0].id }.sort() == ids },
+                { assert workflow.out.unmapped_fastq.find { item -> item[0].id == 'PRJ042_SF' }[1] instanceof String },
+                { assert workflow.out.unmapped_fastq.find { item -> item[0].id == 'PRJ042_PF' }[1].collect { f -> name(f) } == [ 'PRJ042_PF.unmapped_1.fastq.gz', 'PRJ042_PF.unmapped_2.fastq.gz' ] },
+                // STAR command line
+                { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') } },
+                { assert ids.every { id -> star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
+                { assert ids.every { id -> star_cmd(id).contains('--outReadsUnmapped Fastx') } },
+                { assert ids.every { id -> star_cmd(id).contains('--quantMode TranscriptomeSAM') && star_cmd(id).contains('--quantTranscriptomeSAMoutput BanSingleEnd') } },
+                // multiqc_files: six Log.final.out files and six Salmon directories, bare paths
+                { assert workflow.out.multiqc_files.size() == 12 },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } },
+                { assert workflow.out.multiqc_files.collect { item -> name(item) }.sort() == (ids + ids.collect { id -> "${id}.Log.final.out".toString() }).sort() },
+                // Published: STAR logs and junctions only; Salmon quant directories only
+                { assert new File("${params.outdir}/star").list().findAll { n -> n.endsWith('.bam') || n.endsWith('.fastq.gz') }.isEmpty() },
+                { assert new File("${params.outdir}/star").list().sort() == ids.collectMany { id -> [ "${id}.Log.final.out", "${id}.Log.out", "${id}.Log.progress.out", "${id}.SJ.out.tab" ].collect { n -> n.toString() } }.sort() },
+                { assert new File("${params.outdir}/quant/salmon").list().sort() == ids },
+                { assert new File("${params.outdir}/quant/salmon/PRJ042_PR/quant.sf").exists() }
+            )
+        }
+    }
+
+    test("C2 - no unmapped reads when Kraken is skipped") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+                skip_kraken = true
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ]
+                )
+                input[1] = PREPARE_REFERENCE.out.star_index
+                input[2] = PREPARE_REFERENCE.out.gtf
+                input[3] = PREPARE_REFERENCE.out.transcript_fasta
+                """
+            }
+        }
+
+        then {
+            def lines = new File("${params.outdir}/star/PRJ042_S01.Log.out").readLines()
+            def star_cmd = lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.unmapped_fastq.size() == 0 },
+                { assert workflow.out.genome_bam.size() == 1 },
+                { assert workflow.out.transcriptome_bam.size() == 1 },
+                { assert workflow.out.salmon_results.size() == 1 },
+                { assert !star_cmd.contains('--outReadsUnmapped') },
+                { assert star_cmd.contains('--outFilterMultimapNmax 20') },
+                { assert star_cmd.contains('--alignSJDBoverhangMin 1') }
+            )
+        }
+    }
+
+    test("C3 - no unmapped reads for the trimmed Kraken input") {
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+                kraken_input = 'trimmed'
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: true, strandedness: 'reverse' ], file(base + 'SRR6357073_1.fastq.gz') ]
+                )
+                input[1] = PREPARE_REFERENCE.out.star_index
+                input[2] = PREPARE_REFERENCE.out.gtf
+                input[3] = PREPARE_REFERENCE.out.transcript_fasta
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.unmapped_fastq.size() == 0 },
+                { assert workflow.out.salmon_results.size() == 1 },
+                { assert !new File("${params.outdir}/star/PRJ042_S01.Log.out").text.contains('--outReadsUnmapped') }
+            )
+        }
+    }
+
+    test("C4 - unresolved strandedness fails and names the sample") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S09', single_end: true, strandedness: 'auto' ], file(base + 'SRR6357073_1.fastq.gz') ]
+                )
+                input[1] = channel.value([ [:], file(params.magic_testdata_base + '/rnaseq/pipeline/reference') ])
+                input[2] = channel.value(file(params.gtf))
+                input[3] = channel.value(file(params.gtf))
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assertAll(
+                { assert (workflow.stdout + workflow.stderr).join('\n').contains("Sample 'PRJ042_S09' reached ALIGN_QUANT with strandedness 'auto'") },
+                { assert !workflow.trace.tasks().any { t -> t.name.contains('STAR_ALIGN') } }
+            )
+        }
+    }
+
+    test("C5 - two samples - stub") {
+
+        options "-stub"
+
+        setup {
+            run("PREPARE_REFERENCE") {
+                script "../../prepare_reference/main.nf"
+                workflow {
+                    """
+                    input[0]  = params.fasta
+                    input[1]  = params.gtf
+                    input[2]  = null
+                    input[3]  = null
+                    input[4]  = null
+                    input[5]  = null
+                    input[6]  = null
+                    input[7]  = null
+                    input[8]  = null
+                    input[9]  = null
+                    input[10] = null
+                    input[11] = false
+                    input[12] = false
+                    input[13] = false
+                    input[14] = false
+                    input[15] = 100
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], [ file(base + 'SRR6357072_1.fastq.gz'), file(base + 'SRR6357072_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_S02', single_end: true,  strandedness: 'forward' ], file(base + 'SRR6357073_1.fastq.gz') ]
+                )
+                input[1] = PREPARE_REFERENCE.out.star_index
+                input[2] = PREPARE_REFERENCE.out.gtf
+                input[3] = PREPARE_REFERENCE.out.transcript_fasta
+                """
+            }
+        }
+
+        then {
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.genome_bam.size() == 2 },
+                { assert workflow.out.transcriptome_bam.size() == 2 },
+                { assert workflow.out.unmapped_fastq.size() == 2 },
+                { assert workflow.out.salmon_results.size() == 2 },
+                { assert workflow.out.multiqc_files.size() > 0 },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } }
+            )
+        }
+    }
+}
