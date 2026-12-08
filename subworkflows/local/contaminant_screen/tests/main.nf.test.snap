@@ -1,0 +1,104 @@
+{
+    "trimmed branch - empty sample": {
+        "content": [
+            [
+                "PRJ042_T01.kraken2.report_bracken.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T18:19:03.313942016",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unmapped branch - empty FASTQ": {
+        "content": [
+            [
+                "PRJ042_K01.kraken2.report_bracken.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:12:52.079289619",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unmapped branch - below the Bracken threshold": {
+        "content": [
+            [
+                "PRJ042_K03.kraken2.report.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:12:47.455363238",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unmapped branch - Bracken runs": {
+        "content": [
+            [
+                "PRJ042_K01.kraken2.report.txt"
+            ],
+            [
+                "PRJ042_K01.tsv:md5,d34b88d421e741ce5a064faa81df01db"
+            ],
+            [
+                "PRJ042_K01.kraken2.report_bracken.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:12:38.350434428",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "trimmed branch - subsampled reads": {
+        "content": [
+            [
+                "PRJ042_T01.kraken2.report.txt"
+            ],
+            [
+                "PRJ042_T01.kraken2.report_bracken.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:12:56.382594541",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "two samples - stub": {
+        "content": [
+            [
+                "PRJ042_K01.kraken2.report.txt",
+                "PRJ042_K02.kraken2.report.txt"
+            ],
+            [
+                "PRJ042_K01.tsv",
+                "PRJ042_K02.tsv"
+            ],
+            [
+                "PRJ042_K01.kraken2.report_bracken.txt",
+                "PRJ042_K02.kraken2.report_bracken.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:13:04.101485118",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unmapped branch - zero classified reads": {
+        "content": [
+            [
+                "PRJ042_K02.kraken2.report.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:12:43.061170767",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

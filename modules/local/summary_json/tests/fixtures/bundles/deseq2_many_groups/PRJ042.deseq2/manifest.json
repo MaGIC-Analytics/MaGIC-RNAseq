@@ -1,0 +1,289 @@
+{
+  "schema_version": "1.0",
+  "module": "deseq2",
+  "analysis_id": "PRJ042",
+  "status": "ok",
+  "status_reason": null,
+  "params": {},
+  "artifacts": [],
+  "metrics": {
+    "n_samples": 6,
+    "n_genes": 30,
+    "contrasts": [
+      {
+        "contrast_id": "treatedA_vs_control",
+        "n_tested": 30,
+        "n_up": 4,
+        "n_down": 3,
+        "alpha": 0.05,
+        "lfc_threshold": 1.0
+      },
+      {
+        "contrast_id": "treatedB_vs_control",
+        "n_tested": 30,
+        "n_up": 4,
+        "n_down": 2,
+        "alpha": 0.05,
+        "lfc_threshold": 1.0
+      }
+    ],
+    "replicate_correlation": [
+      {
+        "group": "g01",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g02",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g03",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g04",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g05",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g06",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g07",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g08",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g09",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g10",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g11",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g12",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g13",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g14",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g15",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g16",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g17",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g18",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g19",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g20",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g21",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g22",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g23",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g24",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g25",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g26",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g27",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g28",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g29",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g30",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g31",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g32",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g33",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g34",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g35",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g36",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g37",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g38",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g39",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g40",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g41",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g42",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g43",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g44",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g45",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g46",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g47",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g48",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g49",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g50",
+        "n": 2,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "g51",
+        "n": 2,
+        "min_spearman": 0.5
+      }
+    ]
+  },
+  "warnings": []
+}

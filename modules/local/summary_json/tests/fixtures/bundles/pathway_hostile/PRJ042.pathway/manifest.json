@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "module": "pathway",
+  "analysis_id": "PRJ042",
+  "status": "ok",
+  "status_reason": null,
+  "params": {},
+  "artifacts": [],
+  "metrics": {
+    "mapped_fraction": 0.9,
+    "contrasts": [
+      {
+        "contrast_id": "treatedA_vs_control",
+        "top_pathways": [
+          {
+            "db": "hallmark",
+            "gs_name": "line one\nsay \"two\" and 'three'",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 2.0,
+            "padj": 0.001
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 1.9,
+            "padj": 0.002
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "/home/user/secret.txt",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 1.8,
+            "padj": 0.003
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "http://host/x",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 1.7,
+            "padj": 0.004
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "[Clostridium] scindens (strain A:1/2+)",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 1.6,
+            "padj": 0.005
+          }
+        ]
+      },
+      {
+        "contrast_id": "treatedB_vs_control",
+        "top_pathways": [
+          {
+            "db": "c2",
+            "gs_name": "<script>alert(1)</script>",
+            "method": "ora",
+            "direction": "down",
+            "nes": null,
+            "padj": 0.01
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": []
+}

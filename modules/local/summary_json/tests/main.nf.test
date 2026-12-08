@@ -1,0 +1,1100 @@
+nextflow_process {
+
+    name "Test Process SUMMARY_JSON"
+    script "../main.nf"
+    process "SUMMARY_JSON"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "summary_json"
+
+    // ---------------------------------------------------------------------------------------
+    // Inputs. Shared fixtures come from magic-testdata (params.magic_testdata_base); module-local
+    // ones from tests/fixtures (README.md there). Every input is built as Nextflow code text.
+    // ---------------------------------------------------------------------------------------
+    def shared = { String rel -> "file(params.magic_testdata_base + '/rnaseq/de/${rel}', checkIfExists: true)".toString() }
+    def local = { Object dir, String rel -> "file('${dir}/fixtures/${rel}', checkIfExists: true)".toString() }
+    def inputs = { String id, String mqc, List bundles, String status ->
+        def b = bundles ? '[ ' + bundles.join(', ') + ' ]' : '[]'
+        "input[0] = [ [ id:'${id}' ], ${mqc}, ${b}, ${status ?: '[]'} ]".toString()
+    }
+    def MQC = shared('fixtures/multiqc_data')
+    def OK_KEYS = ['deseq2', 'de_plots', 'pathway', 'gsva', 'wgcna', 'string_ppi']
+    def OK_BUNDLES = OK_KEYS.collect { k -> shared('fixtures/bundles_synthetic/ok/PRJ042.' + k) }
+    def okBundle = { String k -> shared('fixtures/bundles_synthetic/ok/PRJ042.' + k) }
+    def MAGIC = System.getenv('MAGIC_TESTDATA_BASE') + '/rnaseq/de'
+
+    // ---------------------------------------------------------------------------------------
+    // Readers
+    // ---------------------------------------------------------------------------------------
+    def jsonFile = { proc -> new File(proc.out.json[0][1].toString()) }
+    def summaryOf = { proc -> new groovy.json.JsonSlurper().parse(jsonFile(proc)) }
+    def manifestOf = { String rel -> new groovy.json.JsonSlurper().parse(new File(MAGIC + '/' + rel + '/manifest.json')) }
+    def failureText = { proc -> (proc.stdout + proc.stderr + [proc.errorReport ?: '']).join('\n') }
+    def sampleOf = { Map s, String id -> s.samples.find { it.id == id } }
+    def md5 = { String t -> java.security.MessageDigest.getInstance('MD5').digest(t.getBytes('UTF-8')).encodeHex().toString() }
+
+    // ---------------------------------------------------------------------------------------
+    // The reusable checker (brief 5 item 11): exact key set and order at every level, every
+    // string against its vocabulary or pattern, every number finite, counters summing to
+    // sample_count; plus the leak scan of section 6 (no path-like or file-like strings).
+    // ---------------------------------------------------------------------------------------
+    def ID = ~/[A-Za-z0-9_.-]{1,64}/
+    def NAME = ~/[A-Za-z0-9 _.:()\[\]\/+-]{1,120}/
+    def VERSION = ~/[0-9A-Za-z._+-]{1,32}/
+    def WARN = ~/[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?/
+    def DB = ~/[a-z0-9_]{1,64}/
+    def FLAGS = ['pass', 'warn', 'fail', 'na']
+    def THRESHOLD_KEYS = ['pass_uniquely_mapped_pct', 'warn_uniquely_mapped_pct', 'pass_aligned_reads', 'warn_aligned_reads',
+                          'pass_salmon_mapped_pct', 'warn_salmon_mapped_pct', 'pass_replicate_spearman', 'warn_replicate_spearman']
+    def DEFAULT_THRESHOLDS = [pass_uniquely_mapped_pct: 80.0, warn_uniquely_mapped_pct: 50.0, pass_aligned_reads: 30000000,
+                              warn_aligned_reads: 5000000, pass_salmon_mapped_pct: 75.0, warn_salmon_mapped_pct: 50.0,
+                              pass_replicate_spearman: 0.9, warn_replicate_spearman: 0.8]
+    def keysAre = { Object m, List expected, String where ->
+        assert (m instanceof Map) : "${where} is not an object"
+        assert (m.keySet() as List) == expected : "${where}: keys ${m.keySet() as List}"
+    }
+    def isNum = { Object v -> v == null || (v instanceof Number && Double.isFinite(v as double)) }
+    def isCount = { Object v -> (v instanceof Integer || v instanceof Long || v instanceof BigInteger) && v >= 0 }
+    def isName = { Object v ->
+        v instanceof String && (v ==~ NAME) && !v.startsWith('/') && !v.startsWith('.') && !v.startsWith('~') &&
+            !v.contains('..') && !v.contains('//') && !v.contains(':/')
+    }
+    def leakScan = { Object root ->
+        def ws = System.getenv('MAGIC_WS')
+        def walk
+        walk = { Object v, String where ->
+            if (v instanceof Map) { v.each { k, x -> walk(x, where + '.' + k) } }
+            else if (v instanceof List) { v.eachWithIndex { x, i -> walk(x, where + '[' + i + ']') } }
+            else if (v instanceof String) {
+                assert !(v.startsWith('/') || v.startsWith('.') || v.startsWith('~')) : "${where}: ${v}"
+                ['multiqc_data', 'bundles', 'failed_samples', '.json', '.tsv', '\t', '\n'].each { bad -> assert !v.contains(bad) : "${where} contains ${bad}" }
+                if (ws) { assert !v.contains(ws) : "${where} contains MAGIC_WS" }
+            }
+        }
+        walk(root, '')
+        true
+    }
+    def checkSummary = { Map s ->
+        keysAre(s, ['schema_version', 'pipeline', 'pipeline_version', 'analysis_id', 'sample_count', 'qc', 'samples', 'de', 'optional_modules', 'omitted'], 'top')
+        assert s.schema_version == '1.0'
+        assert s.pipeline == null || s.pipeline ==~ ID
+        assert s.pipeline_version == null || s.pipeline_version ==~ VERSION
+        assert s.analysis_id == null || s.analysis_id ==~ ID
+        assert isCount(s.sample_count)
+        keysAre(s.qc, ['n_pass', 'n_warn', 'n_fail', 'n_na', 'n_dropped', 'thresholds'], 'qc')
+        ['n_pass', 'n_warn', 'n_fail', 'n_na', 'n_dropped'].each { k -> assert isCount(s.qc[k]) : "qc.${k}" }
+        assert s.qc.n_pass + s.qc.n_warn + s.qc.n_fail + s.qc.n_na == s.sample_count
+        assert s.qc.n_dropped <= s.qc.n_fail
+        keysAre(s.qc.thresholds, THRESHOLD_KEYS, 'qc.thresholds')
+        s.qc.thresholds.each { k, v -> assert v instanceof Number && isNum(v) : "qc.thresholds.${k}" }
+        assert isCount(s.qc.thresholds.pass_aligned_reads) && isCount(s.qc.thresholds.warn_aligned_reads)
+        assert s.samples instanceof List && s.samples.size() <= 1000 && s.samples.size() == Math.min(1000, s.sample_count)
+        assert (s.samples.collect { it.id }) == (s.samples.collect { it.id }).sort(false)
+        s.samples.each { x ->
+            keysAre(x, ['id', 'pipeline_status', 'qc_status', 'flags', 'uniquely_mapped_pct', 'aligned_reads', 'salmon_mapped_pct', 'duplication_pct', 'kraken'], "sample ${x.id}")
+            assert x.id ==~ ID
+            assert x.pipeline_status in ['ok', 'dropped_no_reads']
+            keysAre(x.flags, ['alignment', 'read_depth', 'quantification'], "flags ${x.id}")
+            x.flags.values().each { f -> assert f in FLAGS }
+            def worst = ['fail', 'warn', 'na', 'pass'].find { f -> f in x.flags.values() }
+            if (x.pipeline_status == 'dropped_no_reads') {
+                assert x.qc_status == 'fail' && x.flags.values().every { it == 'na' }
+                assert x.uniquely_mapped_pct == null && x.aligned_reads == null && x.salmon_mapped_pct == null && x.duplication_pct == null
+            } else {
+                assert x.qc_status == worst
+            }
+            ['uniquely_mapped_pct', 'salmon_mapped_pct', 'duplication_pct'].each { k -> assert isNum(x[k]) : "${x.id}.${k}" }
+            assert x.aligned_reads == null || isCount(x.aligned_reads)
+            keysAre(x.kraken, ['status', 'unclassified_pct', 'top_hits'], "kraken ${x.id}")
+            assert x.kraken.status in ['ok', 'no_data', 'not_run']
+            assert isNum(x.kraken.unclassified_pct)
+            assert x.kraken.top_hits.size() <= 5
+            x.kraken.top_hits.each { h ->
+                keysAre(h, ['name', 'rank', 'pct'], "top_hits ${x.id}")
+                assert isName(h.name) && h.rank in ['S', 'G', 'F', 'O', 'C', 'P', 'K', 'D'] && isNum(h.pct)
+            }
+        }
+        ['pass', 'warn', 'fail', 'na'].each { f ->
+            if (s.sample_count <= 1000) { assert s.samples.count { it.qc_status == f } == s.qc['n_' + f] }
+        }
+        keysAre(s.de, ['status', 'status_reason', 'contrasts', 'skipped_contrasts', 'warnings', 'replicate_correlation'], 'de')
+        assert s.de.status in ['ok', 'empty', 'not_run']
+        assert s.de.status_reason in ['no_genes_pass_filter', 'no_contrasts_testable', null]
+        assert s.de.status_reason == null || s.de.status == 'empty'
+        assert s.de.contrasts.size() <= 200
+        s.de.contrasts.each { c ->
+            keysAre(c, ['contrast_id', 'n_up', 'n_down', 'alpha', 'lfc_threshold', 'top_pathways'], 'contrast')
+            assert c.contrast_id ==~ ID
+            assert (c.n_up == null || isCount(c.n_up)) && (c.n_down == null || isCount(c.n_down))
+            assert isNum(c.alpha) && isNum(c.lfc_threshold)
+            assert c.top_pathways.size() <= 5
+            c.top_pathways.each { p ->
+                keysAre(p, ['db', 'name', 'method', 'direction', 'nes', 'padj'], 'top_pathways')
+                assert p.db == null || p.db ==~ DB
+                assert isName(p.name) && p.method in ['gsea', 'ora', null] && p.direction in ['up', 'down', null]
+                assert isNum(p.nes) && isNum(p.padj)
+            }
+        }
+        assert s.de.skipped_contrasts.size() <= 200 && s.de.skipped_contrasts.every { it ==~ ID }
+        assert s.de.warnings.size() <= 1000 && s.de.warnings.every { it ==~ WARN }
+        keysAre(s.de.replicate_correlation, ['min_spearman', 'flag', 'groups'], 'replicate_correlation')
+        assert isNum(s.de.replicate_correlation.min_spearman) && s.de.replicate_correlation.flag in FLAGS
+        assert s.de.replicate_correlation.groups.size() <= 50
+        s.de.replicate_correlation.groups.each { g ->
+            keysAre(g, ['group', 'n', 'min_spearman'], 'group')
+            assert g.group ==~ ID && isCount(g.n) && isNum(g.min_spearman)
+        }
+        if (s.de.status == 'not_run') {
+            assert s.de == [status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
+                            replicate_correlation: [min_spearman: null, flag: 'na', groups: []]]
+        }
+        keysAre(s.optional_modules, ['gsva', 'wgcna', 'string_ppi'], 'optional_modules')
+        s.optional_modules.values().each { v -> assert v in ['ok', 'empty', 'skipped', 'not_run'] }
+        keysAre(s.omitted, ['sample_ids', 'contrast_ids', 'names_replaced'], 'omitted')
+        s.omitted.values().each { v -> assert isCount(v) }
+        leakScan(s)
+        true
+    }
+
+    // Expected per-sample values of the shared main MultiQC fixture at the default thresholds
+    // (task 02's fixtures/multiqc_data/README.md; depth = STAR uniquely_mapped + multimapped).
+    def MAIN = [
+        PRJ042_S01: [uniquely_mapped_pct: 88.2, aligned_reads: 36880000, salmon_mapped_pct: 81.4, duplication_pct: 42.0, flags: ['pass', 'pass', 'pass'], qc_status: 'pass'],
+        PRJ042_S02: [uniquely_mapped_pct: 79.5, aligned_reads: 29700000, salmon_mapped_pct: 84.0, duplication_pct: 35.0, flags: ['warn', 'warn', 'pass'], qc_status: 'warn'],
+        PRJ042_S03: [uniquely_mapped_pct: 45.0, aligned_reads: 5000000, salmon_mapped_pct: 50.0, duplication_pct: 50.0, flags: ['fail', 'warn', 'warn'], qc_status: 'fail'],
+        PRJ042_S04: [uniquely_mapped_pct: 85.0, aligned_reads: 4895000, salmon_mapped_pct: 75.0, duplication_pct: 61.0, flags: ['pass', 'fail', 'pass'], qc_status: 'fail'],
+        PRJ042_S05: [uniquely_mapped_pct: 91.0, aligned_reads: null, salmon_mapped_pct: null, duplication_pct: null, flags: ['pass', 'na', 'na'], qc_status: 'na'],
+        PRJ042_S06: [uniquely_mapped_pct: 80.0, aligned_reads: 30000000, salmon_mapped_pct: 45.0, duplication_pct: 28.0, flags: ['pass', 'pass', 'fail'], qc_status: 'fail'],
+    ]
+    def KRAKEN_MAIN = [
+        PRJ042_S01: [status: 'ok', unclassified_pct: 71.3, top_hits: [['Homo sapiens', 'S', 12.4], ['Escherichia coli', 'S', 4.0], ['Cutibacterium acnes', 'S', 2.5], ['Staphylococcus epidermidis', 'S', 1.2], ['Saccharomyces cerevisiae', 'S', 0.6]]],
+        PRJ042_S02: [status: 'ok', unclassified_pct: 82.0, top_hits: [['Homo sapiens', 'S', 6.0], ['name_1', 'S', 3.0], ['[Clostridium] scindens', 'S', 1.5], ['Cutibacterium acnes', 'S', 0.9], ['Staphylococcus epidermidis', 'S', 0.5]]],
+        PRJ042_S03: [status: 'ok', unclassified_pct: null, top_hits: [['Homo sapiens', 'S', 80.0], ['Escherichia coli', 'S', 10.0], ['Cutibacterium acnes', 'S', 4.0]]],
+        PRJ042_S04: [status: 'ok', unclassified_pct: 65.0, top_hits: [['Homo sapiens', 'S', 21.0], ['Escherichia coli', 'S', 6.0], ['Staphylococcus epidermidis', 'S', 3.0]]],
+        PRJ042_S05: [status: 'ok', unclassified_pct: 90.0, top_hits: [['Homo sapiens', 'S', 7.0], ['Cutibacterium acnes', 'S', 1.2], ['Escherichia coli', 'S', 0.8]]],
+        PRJ042_S06: [status: 'no_data', unclassified_pct: null, top_hits: []],
+    ]
+    def hitsOf = { Map x -> x.kraken.top_hits.collect { h -> [h.name, h.rank, h.pct] } }
+    def assertMainSamples = { Map s ->
+        MAIN.each { id, e ->
+            def x = sampleOf(s, id)
+            assert x != null : id
+            assert x.pipeline_status == 'ok'
+            assert x.uniquely_mapped_pct == e.uniquely_mapped_pct : id
+            assert x.aligned_reads == e.aligned_reads : id
+            assert x.salmon_mapped_pct == e.salmon_mapped_pct : id
+            assert x.duplication_pct == e.duplication_pct : id
+            assert [x.flags.alignment, x.flags.read_depth, x.flags.quantification] == e.flags : id
+            assert x.qc_status == e.qc_status : id
+            assert x.kraken.status == KRAKEN_MAIN[id].status : id
+            assert x.kraken.unclassified_pct == KRAKEN_MAIN[id].unclassified_pct : id
+            assert hitsOf(x) == KRAKEN_MAIN[id].top_hits : id
+        }
+        true
+    }
+    // md5 of the QC-only summary text; the header-only sample_status test must give the same bytes
+    def QC_ONLY_MD5 = '5aaed60d56b01e7736ebf32f8d7b577c'
+    def NOT_RUN_DE = [status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
+                      replicate_correlation: [min_spearman: null, flag: 'na', groups: []]]
+
+    // ---------------------------------------------------------------------------------------
+    // Happy paths
+    // ---------------------------------------------------------------------------------------
+
+    test("QC and DE - synthetic ok bundles") {
+        when {
+            params { module_args = '--pipeline_version 1.0.0' }
+            process { inputs('PRJ042', MQC, OK_BUNDLES, null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def text = jsonFile(process).text
+            def deseq2 = manifestOf('fixtures/bundles_synthetic/ok/PRJ042.deseq2')
+            def pathway = manifestOf('fixtures/bundles_synthetic/ok/PRJ042.pathway')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.pipeline == 'magic-rnaseq' && s.pipeline_version == '1.0.0' && s.analysis_id == 'PRJ042' },
+                { assert s.sample_count == 6 && !s.samples.any { it.id == 'PRJ042_S07' } },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [1, 1, 3, 1, 0] },
+                { assert s.samples.every { it.pipeline_status == 'ok' } },
+                { assert assertMainSamples(s) },
+                { assert s.qc.thresholds == DEFAULT_THRESHOLDS },
+                { assert s.de.status == 'ok' && s.de.status_reason == null },
+                { assert s.de.contrasts.collect { [it.contrast_id, it.n_up, it.n_down, it.alpha, it.lfc_threshold] } ==
+                         deseq2.metrics.contrasts.collect { [it.contrast_id, it.n_up, it.n_down, it.alpha, it.lfc_threshold] } },
+                { assert s.de.contrasts.collect { c -> c.top_pathways.collect { [it.db, it.name, it.method, it.direction, it.nes, it.padj] } } ==
+                         pathway.metrics.contrasts.collect { c -> c.top_pathways.collect { [it.db, it.gs_name, it.method, it.direction, it.nes, it.padj] } } },
+                { assert s.de.skipped_contrasts == [] },
+                { assert s.de.warnings == deseq2.warnings },
+                { assert s.de.replicate_correlation.min_spearman == 0.91 && s.de.replicate_correlation.flag == 'pass' },
+                { assert s.de.replicate_correlation.groups == deseq2.metrics.replicate_correlation },
+                { assert s.optional_modules == [gsva: 'ok', wgcna: 'ok', string_ppi: 'ok'] },
+                { assert s.omitted == [sample_ids: 0, contrast_ids: 0, names_replaced: 1] },
+                { assert !text.contains('<img') && !text.contains('reads_after_trimming') },
+                { assert snapshot(s, process.out.versions).match() }
+            )
+        }
+    }
+
+    test("QC only - no bundles") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de == NOT_RUN_DE },
+                { assert s.optional_modules == [gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run'] },
+                { assert s.sample_count == 6 && assertMainSamples(s) },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [1, 1, 3, 1, 0] },
+                { assert md5(jsonFile(process).text) == QC_ONLY_MD5 },
+                { assert snapshot(s, process.out.versions).match() }
+            )
+        }
+    }
+
+    test("sample_status header only - identical to QC only") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/none_dropped/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de == NOT_RUN_DE && s.sample_count == 6 && s.qc.n_dropped == 0 },
+                { assert md5(jsonFile(process).text) == QC_ONLY_MD5 },
+                // the same snapshot content as "QC only - no bundles"
+                { assert snapshot(s, process.out.versions).match() }
+            )
+        }
+    }
+
+    test("golden DESEQ2 bundle only") {
+        when {
+            params { module_args = '' }
+            process { inputs('SRP254919', MQC, [shared('golden/SRP254919.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def golden = manifestOf('golden/SRP254919.deseq2')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.analysis_id == 'SRP254919' },
+                { assert s.de.status == 'ok' && s.de.status_reason == null },
+                { assert s.de.contrasts.collect { it.contrast_id } == ['hND6_vs_mCherry', 'hND6_vs_mCherry_unadjusted', 'batch_effect'] },
+                { assert s.de.contrasts.collect { [it.contrast_id, it.n_up, it.n_down, it.alpha, it.lfc_threshold] } ==
+                         golden.metrics.contrasts.collect { [it.contrast_id, it.n_up, it.n_down, it.alpha, it.lfc_threshold] } },
+                { assert s.de.contrasts.every { it.top_pathways == [] } },
+                { assert s.de.replicate_correlation.groups == golden.metrics.replicate_correlation },
+                { assert s.de.replicate_correlation.flag == 'fail' },
+                { assert s.de.warnings == ['vst_small_matrix_fallback'] && s.de.skipped_contrasts == [] },
+                { assert s.optional_modules == [gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run'] },
+                { assert snapshot(s, process.out.versions).match() }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Dropped samples
+    // ---------------------------------------------------------------------------------------
+
+    test("dropped samples - one_dropped") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/one_dropped/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            def x = sampleOf(s, 'PRJ042_S07')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.collect { it.id } == (1..7).collect { i -> 'PRJ042_S0' + i } },
+                { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' },
+                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] },
+                { assert x.flags == [alignment: 'na', read_depth: 'na', quantification: 'na'] },
+                { assert x.kraken == [status: 'no_data', unclassified_pct: null, top_hits: []] },
+                { assert s.sample_count == 7 && s.qc.n_fail == 4 && s.qc.n_dropped == 1 },
+                { assert s.qc.n_pass + s.qc.n_warn + s.qc.n_fail + s.qc.n_na == 7 },
+                { assert assertMainSamples(s) },
+                { assert s.omitted.sample_ids == 0 }
+            )
+        }
+    }
+
+    test("dropped samples - hostile_id") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/hostile_id/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            def x = sampleOf(s, 'PRJ042_S07')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' && x.kraken.status == 'no_data' },
+                { assert s.sample_count == 7 && s.qc.n_fail == 4 && s.qc.n_dropped == 1 },
+                { assert !s.samples.any { it.id.contains('DROP') } && !jsonFile(process).text.contains('DROP') },
+                { assert s.omitted.sample_ids == 1 }
+            )
+        }
+    }
+
+    test("dropped samples - both stages") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/two_stages/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.collect { it.id } == (1..8).collect { i -> 'PRJ042_S0' + i } },
+                { assert ['PRJ042_S07', 'PRJ042_S08'].every { id ->
+                    def x = sampleOf(s, id)
+                    x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' &&
+                        [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] &&
+                        x.flags.values() as List == ['na', 'na', 'na'] && x.kraken.status == 'no_data'
+                } },
+                { assert s.sample_count == 8 && s.qc.n_dropped == 2 && s.qc.n_fail == 5 },
+                { assert s.qc.n_pass + s.qc.n_warn + s.qc.n_fail + s.qc.n_na == 8 }
+            )
+        }
+    }
+
+    test("dropped at filtering - still screened by Kraken") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/s02_filtering/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            def x = sampleOf(s, 'PRJ042_S02')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' },
+                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] },
+                { assert x.flags.values() as List == ['na', 'na', 'na'] },
+                // the same Kraken block as without sample_status (hostile taxon still replaced)
+                { assert x.kraken.status == 'ok' && x.kraken.unclassified_pct == 82.0 && hitsOf(x) == KRAKEN_MAIN.PRJ042_S02.top_hits },
+                { assert s.qc.n_dropped == 1 && s.sample_count == 6 && s.omitted.names_replaced == 1 }
+            )
+        }
+    }
+
+    test("malformed sample_status - wrong header") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/bad_header/failed_samples.tsv')) }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert failureText(process).contains('sample_status header must be exactly') }
+            )
+        }
+    }
+
+    test("malformed sample_status - unknown reason") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/bad_reason/failed_samples.tsv')) }
+        }
+        then {
+            def out = failureText(process)
+            assertAll(
+                { assert process.failed },
+                { assert out.contains('reason must be no_reads') },
+                { assert !out.contains('low_quality') }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Thresholds and metric lookup
+    // ---------------------------------------------------------------------------------------
+
+    test("thresholds - two tiers") {
+        when {
+            params {
+                module_args = '--pass_uniquely_mapped_pct 70 --warn_uniquely_mapped_pct 60 --pass_aligned_reads 20000000 --warn_aligned_reads 10000000 --pass_salmon_mapped_pct 75 --warn_salmon_mapped_pct 65 --pass_replicate_spearman 0.95 --warn_replicate_spearman 0.85'
+            }
+            process { inputs('PRJ044', local(moduleTestDir, 'multiqc/thresholds'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def flags = s.samples.collectEntries { x -> [(x.id): [x.flags.alignment, x.flags.read_depth, x.flags.quantification, x.qc_status]] }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert flags == [
+                    PRJ044_S01: ['pass', 'pass', 'pass', 'pass'],   // above the pass values
+                    PRJ044_S02: ['pass', 'pass', 'pass', 'pass'],   // equal to the pass values
+                    PRJ044_S03: ['warn', 'warn', 'warn', 'warn'],   // between
+                    PRJ044_S04: ['warn', 'warn', 'warn', 'warn'],   // equal to the warn values
+                    PRJ044_S05: ['fail', 'pass', 'pass', 'fail'],   // 59.99 just below 60
+                    PRJ044_S06: ['pass', 'fail', 'fail', 'fail'],   // 9999999 and 64.99 just below
+                ] },
+                { assert s.samples.collect { it.aligned_reads } == [25000000, 20000000, 15000000, 10000000, 25000000, 9999999] },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [2, 2, 2, 0] },
+                { assert s.qc.thresholds == [pass_uniquely_mapped_pct: 70.0, warn_uniquely_mapped_pct: 60.0, pass_aligned_reads: 20000000,
+                                             warn_aligned_reads: 10000000, pass_salmon_mapped_pct: 75.0, warn_salmon_mapped_pct: 65.0,
+                                             pass_replicate_spearman: 0.95, warn_replicate_spearman: 0.85] },
+                { assert s.samples.every { it.kraken.status == 'not_run' } }
+            )
+        }
+    }
+
+    test("invalid thresholds - warn above pass") {
+        when {
+            params { module_args = '--warn_salmon_mapped_pct 80 --pass_salmon_mapped_pct 70' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--warn_salmon_mapped_pct') })
+        }
+    }
+
+    test("invalid thresholds - percentage above 100") {
+        when {
+            params { module_args = '--pass_uniquely_mapped_pct 120' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--pass_uniquely_mapped_pct') })
+        }
+    }
+
+    test("invalid thresholds - depth warn above default pass") {
+        when {
+            params { module_args = '--warn_aligned_reads 40000000' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--warn_aligned_reads') })
+        }
+    }
+
+    test("invalid thresholds - negative read count") {
+        when {
+            params { module_args = '--warn_aligned_reads -1' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--warn_aligned_reads') })
+        }
+    }
+
+    test("read depth after STAR") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def mqc = new groovy.json.JsonSlurper().parse(new File(MAGIC + '/fixtures/multiqc_data/multiqc_data.json'))
+            def star = mqc.report_saved_raw_data.multiqc_star
+            def fastp = mqc.report_saved_raw_data.multiqc_fastp
+            def flag = { Object v -> v == null ? 'na' : (v >= 30000000 ? 'pass' : (v >= 5000000 ? 'warn' : 'fail')) }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.every { x ->
+                    def r = star[x.id]
+                    def expected = (r.uniquely_mapped != null && r.multimapped != null) ? (r.uniquely_mapped + r.multimapped).setScale(0, java.math.RoundingMode.HALF_UP).longValue() : null
+                    x.aligned_reads == expected && x.aligned_reads != r.total_reads && x.aligned_reads != fastp[x.id].filtering_result_passed_filter_reads &&
+                        x.flags.read_depth == flag(x.aligned_reads)
+                } },
+                // PRJ042_S02 and PRJ042_S04: total_reads and the fastp count would both give another flag
+                { assert sampleOf(s, 'PRJ042_S02').flags.read_depth == 'warn' && flag(star.PRJ042_S02.total_reads) == 'pass' && flag(fastp.PRJ042_S02.filtering_result_passed_filter_reads) == 'pass' },
+                { assert sampleOf(s, 'PRJ042_S04').flags.read_depth == 'fail' && flag(star.PRJ042_S04.total_reads) == 'warn' && flag(fastp.PRJ042_S04.filtering_result_passed_filter_reads) == 'warn' },
+                { assert s.qc.thresholds.pass_aligned_reads == 30000000 && s.qc.thresholds.warn_aligned_reads == 5000000 },
+                { assert !jsonFile(process).text.contains('reads_after_trimming') }
+            )
+        }
+    }
+
+    test("one STAR count missing") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/star_missing'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def x = { String id -> sampleOf(s, id) }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                // S01 no multimapped, S02 no uniquely_mapped, S03 multimapped NaN: null and na, no fallback
+                { assert ['PRJ042_S01', 'PRJ042_S02', 'PRJ042_S03'].every { id -> x(id).aligned_reads == null && x(id).flags.read_depth == 'na' } },
+                { assert [x('PRJ042_S01').flags.alignment, x('PRJ042_S02').flags.alignment, x('PRJ042_S03').flags.alignment] == ['pass', 'warn', 'fail'] },
+                { assert [x('PRJ042_S01').qc_status, x('PRJ042_S02').qc_status, x('PRJ042_S03').qc_status] == ['na', 'warn', 'fail'] },
+                // S04: both counts only in the raw multiqc_star table
+                { assert x('PRJ042_S04').aligned_reads == 4895000 && x('PRJ042_S04').flags.read_depth == 'fail' },
+                // S05: no STAR key at all (and no Salmon or Picard data)
+                { assert x('PRJ042_S05').uniquely_mapped_pct == null && x('PRJ042_S05').flags.values() as List == ['na', 'na', 'na'] && x('PRJ042_S05').qc_status == 'na' },
+                { assert s.sample_count == 6 && s.qc.n_na == 2 }
+            )
+        }
+    }
+
+    test("percent normalisation") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def mqc = new groovy.json.JsonSlurper().parse(new File(MAGIC + '/fixtures/multiqc_data/multiqc_data.json'))
+            def g = mqc.report_general_stats_data
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.every { x ->
+                    def dup = g.picard[x.id]?.PERCENT_DUPLICATION
+                    x.duplication_pct == (dup == null ? null : (dup * 100 as BigDecimal).setScale(2, java.math.RoundingMode.HALF_EVEN))
+                } },
+                { assert s.samples.every { x -> x.uniquely_mapped_pct == g.star[x.id]?.uniquely_mapped_percent } },
+                { assert s.samples.every { x -> x.salmon_mapped_pct == g.salmon[x.id]?.percent_mapped } }
+            )
+        }
+    }
+
+    test("lookup across sections - custom section names") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/custom_sections'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 6 && assertMainSamples(s) },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [1, 1, 3, 1] }
+            )
+        }
+    }
+
+    test("lookup across sections - list shape") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/list_shape'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 6 && assertMainSamples(s) }
+            )
+        }
+    }
+
+    test("missing metrics - shared fixture") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def s05 = sampleOf(s, 'PRJ042_S05')
+            def s06 = sampleOf(s, 'PRJ042_S06')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s05.salmon_mapped_pct == null && s05.duplication_pct == null && s05.flags.quantification == 'na' },
+                { assert s05.qc_status == 'na' && s.qc.n_na == 1 },
+                { assert s06.kraken.status == 'no_data' && s06.kraken.top_hits == [] }
+            )
+        }
+    }
+
+    test("missing metrics - no raw data") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', shared('fixtures/multiqc_data_no_raw'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.every { it.kraken.top_hits == [] } },
+                // Kraken general statistics remain: pct_unclassified below 100 gives ok
+                { assert s.samples.collect { it.kraken.status } == ['ok', 'ok', 'no_data', 'ok', 'ok', 'no_data'] },
+                { assert s.samples.collect { it.kraken.unclassified_pct } == [71.3, 82.0, null, 65.0, 90.0, null] },
+                { assert s.sample_count == 6 && [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [1, 1, 3, 1] }
+            )
+        }
+    }
+
+    test("Kraken not run") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', shared('fixtures/multiqc_data_no_kraken'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 6 },
+                { assert s.samples.every { it.kraken == [status: 'not_run', unclassified_pct: null, top_hits: []] } }
+            )
+        }
+    }
+
+    test("Bracken-style sample") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def x = sampleOf(summaryOf(process), 'PRJ042_S03')
+            assertAll(
+                { assert process.success },
+                { assert x.kraken.status == 'ok' && x.kraken.unclassified_pct == null },
+                // pct = count / (unclassified + root) * 100 with the missing unclassified count as 0
+                { assert hitsOf(x) == [['Homo sapiens', 'S', 80.0], ['Escherichia coli', 'S', 10.0], ['Cutibacterium acnes', 'S', 4.0]] }
+            )
+        }
+    }
+
+    test("non-finite and mistyped values") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/nonfinite'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def text = jsonFile(process).text
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert sampleOf(s, 'PRJ042_S01').uniquely_mapped_pct == null && sampleOf(s, 'PRJ042_S01').flags.alignment == 'na' },  // NaN
+                { assert sampleOf(s, 'PRJ042_S02').salmon_mapped_pct == null },                                                          // Infinity
+                { assert sampleOf(s, 'PRJ042_S03').duplication_pct == null },                                                            // a string
+                { assert sampleOf(s, 'PRJ042_S04').kraken.unclassified_pct == null && sampleOf(s, 'PRJ042_S04').kraken.status == 'ok' }, // a boolean
+                { assert sampleOf(s, 'PRJ042_S06').aligned_reads == null },                                                              // -Infinity
+                { assert !text.contains('NaN') && !text.contains('Infinity') }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // DE block
+    // ---------------------------------------------------------------------------------------
+
+    test("DE warnings and replication - shared") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [shared('fixtures/bundles_synthetic/de_warnings/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def m = manifestOf('fixtures/bundles_synthetic/de_warnings/PRJ042.deseq2')
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.status == 'ok' && s.de.status_reason == null },
+                { assert s.de.contrasts.collect { it.contrast_id } == ['treatedA_vs_control'] },
+                { assert s.de.skipped_contrasts == ['treatedB_vs_control'] },
+                { assert s.de.warnings == m.warnings },
+                { assert s.de.replicate_correlation.groups == m.metrics.replicate_correlation },
+                { assert s.de.replicate_correlation.groups[2] == [group: 'treatedB', n: 1, min_spearman: null] },
+                { assert s.de.replicate_correlation.min_spearman == 0.88 && s.de.replicate_correlation.flag == 'warn' }
+            )
+        }
+    }
+
+    test("DE warnings and replication - edge cases") {
+        when {
+            params { module_args = '--pass_replicate_spearman 0.9 --warn_replicate_spearman 0.8' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/deseq2_edge/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def raw = new groovy.json.JsonSlurper().parse(new File("${moduleTestDir}/fixtures/bundles/deseq2_edge/PRJ042.deseq2/manifest.json"))
+            def dropped = raw.warnings.findAll { !(it ==~ WARN) }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.skipped_contrasts == ['treatedB_vs_control', 'batch_effect'] },
+                { assert dropped == ['Bad Code', 'code:bad id;x'] },
+                { assert s.de.warnings == raw.warnings - dropped && s.de.warnings.size() == 9 },
+                { assert s.de.replicate_correlation.groups.collect { it.group } == ['control', 'treatedA', 'treatedB', 'treatedC', 'treatedD'] },
+                { assert s.de.replicate_correlation.groups[3] == [group: 'treatedC', n: 0, min_spearman: null] },
+                { assert s.de.replicate_correlation.groups[4] == [group: 'treatedD', n: 3, min_spearman: null] },
+                { assert s.de.replicate_correlation.min_spearman == 0.5 && s.de.replicate_correlation.flag == 'fail' },
+                { assert snapshot(s.de, process.out.versions).match() }
+            )
+        }
+    }
+
+    test("DE warnings and replication - edge cases without the bad group") {
+        when {
+            params { module_args = '--pass_replicate_spearman 0.9 --warn_replicate_spearman 0.8' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/deseq2_edge_no_bad_group/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.replicate_correlation.groups.size() == 5 },
+                { assert s.de.replicate_correlation.min_spearman == 0.85 && s.de.replicate_correlation.flag == 'warn' }
+            )
+        }
+    }
+
+    test("no testable contrast") {
+        when {
+            params { module_args = '' }
+            process {
+                inputs('PRJ042', MQC, ['deseq2', 'de_plots', 'pathway', 'string_ppi'].collect { k -> shared('fixtures/bundles_synthetic/no_contrasts/PRJ042.' + k) }, null)
+            }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.status == 'empty' && s.de.status_reason == 'no_contrasts_testable' },
+                { assert s.de.contrasts == [] },
+                { assert s.de.skipped_contrasts == ['treatedA_vs_control', 'treatedB_vs_control'] },
+                { assert s.de.replicate_correlation.min_spearman == 0.72 && s.de.replicate_correlation.flag == 'fail' },
+                { assert s.optional_modules == [gsva: 'not_run', wgcna: 'not_run', string_ppi: 'skipped'] },
+                { assert snapshot(s.de, s.optional_modules, process.out.versions).match() }
+            )
+        }
+    }
+
+    test("no genes pass filter") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/deseq2_no_genes/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.status == 'empty' && s.de.status_reason == 'no_genes_pass_filter' },
+                { assert s.de.contrasts == [] && s.de.skipped_contrasts == [] && s.de.warnings == [] },
+                { assert s.de.replicate_correlation.min_spearman == null && s.de.replicate_correlation.flag == 'na' }
+            )
+        }
+    }
+
+    test("many replicate groups") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/deseq2_many_groups/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.replicate_correlation.groups.size() == 50 && s.de.replicate_correlation.groups[-1].group == 'g50' },
+                // g51 (dropped by the cap) holds the lowest value: the minimum covers all 51
+                { assert s.de.replicate_correlation.min_spearman == 0.5 && s.de.replicate_correlation.flag == 'fail' }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Sanitization
+    // ---------------------------------------------------------------------------------------
+
+    test("hostile taxon names") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/hostile_taxa'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def text = jsonFile(process).text
+            def names = s.samples.collectMany { x -> x.kraken.top_hits.collect { it.name } }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                // five hostile names here plus the <img> taxon of PRJ042_S02, numbered in output order
+                { assert names.findAll { it.startsWith('name_') } == (1..6).collect { i -> 'name_' + i } },
+                { assert s.omitted.names_replaced == 6 },
+                { assert '[Clostridium] scindens (strain A:1/2+)' in names },
+                { assert sampleOf(s, 'PRJ042_S01').kraken.top_hits[1].name == 'name_1' },
+                { assert ['<script', 'alert(', 'line one', 'say', 'bbbbbbbbbb', 'secret', 'http', '/home', '<img'].every { !text.contains(it) } }
+            )
+        }
+    }
+
+    test("hostile gene-set names - hostile_valid") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, ['deseq2', 'pathway'].collect { k -> shared('fixtures/bundles_synthetic/hostile_valid/PRJ042.' + k) }, null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def text = jsonFile(process).text
+            def a = s.de.contrasts.find { it.contrast_id == 'treatedA_vs_control' }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                // the <img> taxon is name_1; then the <script> set and the 130-character set
+                { assert a.top_pathways.collect { it.name }.findAll { it.startsWith('name_') } == ['name_2', 'name_3'] },
+                { assert s.omitted.names_replaced == 3 },
+                { assert s.de.replicate_correlation.groups.size() == 50 && !s.de.replicate_correlation.groups.any { it.group.contains('grp') } },
+                { assert !text.contains('<b>') && !text.contains('<script') && !text.contains('backtick') }
+            )
+        }
+    }
+
+    test("hostile gene-set names - module-local pathway") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [okBundle('deseq2'), local(moduleTestDir, 'bundles/pathway_hostile/PRJ042.pathway')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def text = jsonFile(process).text
+            def a = s.de.contrasts[0].top_pathways.collect { it.name }
+            def b = s.de.contrasts[1].top_pathways.collect { it.name }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert a == ['name_2', 'name_3', 'name_4', 'name_5', '[Clostridium] scindens (strain A:1/2+)'] },
+                { assert b == ['name_6'] },
+                { assert s.omitted.names_replaced == 6 },
+                { assert ['<script', 'line one', 'CCCCCCCCCC', 'secret', 'http'].every { !text.contains(it) } }
+            )
+        }
+    }
+
+    test("failing sample IDs - hostile_ids fixture") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', shared('fixtures/multiqc_data_hostile_ids'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 6 && !jsonFile(process).text.contains('DROP') },
+                { assert s.omitted == [sample_ids: 1, contrast_ids: 0, names_replaced: 1] }
+            )
+        }
+    }
+
+    test("failing sample IDs - space, slash and 65 characters") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/bad_ids'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 6 && s.samples.collect { it.id } == MAIN.keySet() as List },
+                { assert s.omitted.sample_ids == 3 }
+            )
+        }
+    }
+
+    test("failing contrast ID") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [shared('fixtures/bundles_synthetic/hostile_invalid/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.contrasts.collect { it.contrast_id } == ['treatedA_vs_control'] },
+                { assert s.omitted.contrast_ids == 1 && !jsonFile(process).text.contains('rm -rf') }
+            )
+        }
+    }
+
+    test("list caps - pathways and taxa") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [okBundle('deseq2'), shared('fixtures/bundles_synthetic/hostile_invalid/PRJ042.pathway')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.contrasts[0].top_pathways.collect { it.name } == (1..5).collect { i -> 'HALLMARK_SET_' + i } },
+                // PRJ042_S02 has seven species in the shared fixture
+                { assert sampleOf(s, 'PRJ042_S02').kraken.top_hits.size() == 5 }
+            )
+        }
+    }
+
+    test("list caps - 1001 samples") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ045', local(moduleTestDir, 'multiqc/many_samples'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.sample_count == 1001 && s.samples.size() == 1000 },
+                { assert s.qc.n_na == 1001 && s.samples[-1].id == 'PRJ045_S1000' }
+            )
+        }
+    }
+
+    test("list caps - 201 contrasts") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/deseq2_many_contrasts/PRJ042.deseq2')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.contrasts.size() == 200 && s.de.contrasts[-1].contrast_id == 'c200_vs_control' },
+                { assert s.omitted.contrast_ids == 0 }
+            )
+        }
+    }
+
+    test("vocabulary") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [okBundle('deseq2'), local(moduleTestDir, 'bundles/pathway_vocab/PRJ042.pathway')], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def tp = s.de.contrasts[0].top_pathways
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert tp.collect { it.db } == [null, 'my_sets_v2', 'hallmark', 'hallmark'] },
+                { assert tp.collect { it.method } == ['gsea', 'gsea', null, 'ora'] },
+                { assert tp.collect { it.direction } == ['up', 'down', 'up', null] },
+                { assert s.de.contrasts[1].top_pathways == [] }
+            )
+        }
+    }
+
+    test("pipeline identity - name and version") {
+        when {
+            params { module_args = "--pipeline_name other-pipe --pipeline_version 'bad version!'" }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.pipeline == 'other-pipe' && s.pipeline_version == null }
+            )
+        }
+    }
+
+    test("pipeline identity - failing analysis ID") {
+        when {
+            params { module_args = '' }
+            process { inputs('bad id', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.analysis_id == null && s.pipeline_version == null && s.pipeline == 'magic-rnaseq' }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Failures
+    // ---------------------------------------------------------------------------------------
+
+    test("structural failure - no multiqc_data.json") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/no_json'), [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('multiqc_data.json not found') })
+        }
+    }
+
+    test("structural failure - manifest is not JSON") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [local(moduleTestDir, 'bundles/not_json/PRJ042.deseq2')], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('bundle PRJ042.deseq2: manifest.json is not valid JSON') })
+        }
+    }
+
+    test("structural failure - two pathway bundles") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [okBundle('pathway'), local(moduleTestDir, 'bundles/second_pathway/PRJ042b.pathway')], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('a second bundle for module pathway') })
+        }
+    }
+
+    test("unknown option") {
+        when {
+            params { module_args = '--no_such_option 1' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--no_such_option') })
+        }
+    }
+
+    test("retired option name") {
+        when {
+            params { module_args = '--pass_reads_after_trimming 30000000' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--pass_reads_after_trimming') })
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, OK_BUNDLES, shared('fixtures/sample_status/one_dropped/failed_samples.tsv')) }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

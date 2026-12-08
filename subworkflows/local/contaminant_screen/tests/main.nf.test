@@ -1,0 +1,387 @@
+//
+// CONTAMINANT_SCREEN (task 10 brief, section 6). Public fixtures from nf-core/test-datasets,
+// modules branch, pinned to commit b875f9779b20a29b824bc4c28c6f6bde6635f110: the sarscov2
+// Kraken2 + Bracken test database (unpacked in `setup` with the installed untar module), the
+// sarscov2 paired FASTQs, and a human RNA-seq FASTQ that classifies against nothing in that
+// database. Local fixtures: tests/fixtures/task_10/ (see its README.md). The pipeline's
+// conf/modules.config and the test profile (bracken_read_length = 100) are in force.
+//
+// Input order: ch_unmapped_fastq, ch_trimmed_reads, ch_kraken_db, kraken_input, bracken_level.
+//
+// Kraken2 report columns: percentage, clade reads, direct reads, rank code, taxid, name.
+//
+nextflow_workflow {
+
+    name "Test Subworkflow CONTAMINANT_SCREEN"
+    script "../main.nf"
+    workflow "CONTAMINANT_SCREEN"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "contaminant_screen"
+
+    test("unmapped branch - Bracken runs") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_K01', single_end: false, strandedness: 'reverse' ], [ file(base + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz'), file(base + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz') ] ]
+                )
+                input[1] = channel.empty()
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'unmapped'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            def kraken = rows(workflow.out.kraken_report[0][1])
+            assert workflow.success
+            assertAll(
+                // Precondition of the case: at least 10 reads at rank S under the pipeline's Kraken2 arguments
+                { assert kraken.any { row -> row[3] == 'S' && (row[1] as long) >= 10 } },
+                { assert new File(workflow.out.kraken_report[0][1].toString()).parentFile.listFiles().find { f -> f.name == '.command.sh' }.text.contains('--confidence 0.05 --minimum-hit-groups 3') },
+                { assert tasks.any { t -> t.contains('KRAKEN2_KRAKEN2') } },
+                { assert tasks.any { t -> t.contains('BRACKEN_BRACKEN') } },
+                { assert !tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN') } },
+                { assert workflow.out.bracken_report.collect { item -> name(item[1]) } == [ 'PRJ042_K01.tsv' ] },
+                // Exactly one MultiQC file for the sample: the Bracken kraken-style report
+                { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K01.kraken2.report_bracken.txt' ] },
+                { assert new File("${params.outdir}/kraken2").list().sort() == [ 'PRJ042_K01.kraken2.report.txt' ] },
+                { assert new File("${params.outdir}/bracken").list().sort() == [ 'PRJ042_K01.kraken2.report_bracken.txt', 'PRJ042_K01.tsv' ] },
+                { assert snapshot(
+                    workflow.out.kraken_report.collect { item -> name(item[1]) },
+                    workflow.out.bracken_report.collect { item -> item[1] },
+                    workflow.out.multiqc_files.collect { item -> name(item) }
+                ).match() }
+            )
+        }
+    }
+
+    test("unmapped branch - zero classified reads") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_K02', single_end: true, strandedness: 'reverse' ], file(base + 'genomics/homo_sapiens/illumina/fastq/test_rnaseq_1.fastq.gz') ]
+                )
+                input[1] = channel.empty()
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'unmapped'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            def kraken = rows(workflow.out.kraken_report[0][1])
+            assert workflow.success
+            assertAll(
+                // Nothing classified: only the unclassified line carries reads
+                { assert kraken.findAll { row -> row[3] != 'U' }.every { row -> (row[1] as long) == 0 } },
+                { assert kraken.any { row -> row[3] == 'U' && (row[1] as long) > 0 } },
+                { assert tasks.any { t -> t.contains('KRAKEN2_KRAKEN2') } },
+                { assert !tasks.any { t -> t.contains('BRACKEN_BRACKEN') } },
+                { assert workflow.out.bracken_report.size() == 0 },
+                { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K02.kraken2.report.txt' ] },
+                { assert new File("${metaDir}/nextflow.log").text.contains("Sample 'PRJ042_K02': no taxon at rank 'S' with at least 10 reads in the Kraken2 report; Bracken is skipped for this sample") },
+                { assert !new File("${params.outdir}/bracken").exists() },
+                { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
+            )
+        }
+    }
+
+    test("unmapped branch - below the Bracken threshold") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_K03', single_end: true, strandedness: 'reverse' ], file("${baseDir}/tests/fixtures/task_10/few_reads_1.fastq.gz") ]
+                )
+                input[1] = channel.empty()
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'unmapped'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            def kraken = rows(workflow.out.kraken_report[0][1])
+            def at_s = kraken.findAll { row -> row[3] == 'S' }.collect { row -> row[1] as long }
+            assert workflow.success
+            assertAll(
+                // The case: reads classify at rank S, but fewer than Bracken's threshold of 10
+                { assert at_s.size() > 0 && at_s.max() > 0 && at_s.max() < 10 },
+                { assert !tasks.any { t -> t.contains('BRACKEN_BRACKEN') } },
+                { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K03.kraken2.report.txt' ] },
+                { assert new File("${metaDir}/nextflow.log").text.contains("Sample 'PRJ042_K03': no taxon at rank 'S' with at least 10 reads") },
+                { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
+            )
+        }
+    }
+
+    test("unmapped branch - empty FASTQ") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_K01', single_end: false, strandedness: 'reverse' ], [ file(base + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz'), file(base + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_E01', single_end: true,  strandedness: 'reverse' ], file("${baseDir}/tests/fixtures/task_10/empty_1.fastq.gz") ]
+                )
+                input[1] = channel.empty()
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'unmapped'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            assert workflow.success
+            assertAll(
+                { assert tasks.count { t -> t.contains('KRAKEN2_KRAKEN2') } == 1 },
+                { assert workflow.out.kraken_report.collect { item -> item[0].id } == [ 'PRJ042_K01' ] },
+                { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K01.kraken2.report_bracken.txt' ] },
+                { assert !workflow.out.multiqc_files.any { item -> name(item).contains('PRJ042_E01') } },
+                { assert new File("${metaDir}/nextflow.log").text.contains("Sample 'PRJ042_E01': no reads to screen for contaminants (unmapped reads are empty)") },
+                { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
+            )
+        }
+    }
+
+    test("trimmed branch - subsampled reads") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+                kraken_subsample_n = 50
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                // This sample would be screened if the unmapped channel were read
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_UNMAPPED', single_end: true, strandedness: 'reverse' ], file(base + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz') ]
+                )
+                input[1] = channel.of(
+                    [ [ id: 'PRJ042_T01', single_end: false, strandedness: 'auto' ], [ file(base + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz'), file(base + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz') ] ]
+                )
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'trimmed'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            def kraken = rows(workflow.out.kraken_report[0][1])
+            def total = kraken.findAll { row -> row[3] == 'U' || (row[3] == 'R' && row[5].trim() == 'root') }.sum(0L) { row -> row[1] as long }
+            assert workflow.success
+            assertAll(
+                { assert tasks.count { t -> t.contains('FQ_SUBSAMPLE_KRAKEN') } == 1 },
+                { assert workflow.out.kraken_report.collect { item -> item[0].id } == [ 'PRJ042_T01' ] },
+                // 50 read pairs after subsampling: unclassified plus root
+                { assert total == 50 },
+                { assert workflow.out.multiqc_files.size() == 1 },
+                { assert !workflow.out.multiqc_files.any { item -> name(item).contains('PRJ042_UNMAPPED') } },
+                { assert !new File("${params.outdir}/fq").exists() },
+                { assert snapshot(
+                    workflow.out.kraken_report.collect { item -> name(item[1]) },
+                    workflow.out.multiqc_files.collect { item -> name(item) }
+                ).match() }
+            )
+        }
+    }
+
+    test("trimmed branch - empty sample") {
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.empty()
+                input[1] = channel.of(
+                    [ [ id: 'PRJ042_T01', single_end: false, strandedness: 'reverse' ], [ file(base + 'genomics/sarscov2/illumina/fastq/test_1.fastq.gz'), file(base + 'genomics/sarscov2/illumina/fastq/test_2.fastq.gz') ] ],
+                    [ [ id: 'PRJ042_E02', single_end: true,  strandedness: 'reverse' ], file("${baseDir}/tests/fixtures/task_10/empty_1.fastq.gz") ]
+                )
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'trimmed'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            assert workflow.success
+            assertAll(
+                // The guard before FQ_SUBSAMPLE_KRAKEN (PLAN.md 14.14 item 4; fq 0.12.0 fails on an
+                // empty FASTQ): the empty sample is neither subsampled nor screened, the other one is
+                { assert tasks.count { t -> t.contains('FQ_SUBSAMPLE_KRAKEN') } == 1 },
+                { assert tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN (PRJ042_T01)') } },
+                { assert !tasks.any { t -> t.contains('PRJ042_E02') } },
+                { assert tasks.count { t -> t.contains('KRAKEN2_KRAKEN2') } == 1 },
+                { assert workflow.out.kraken_report.collect { item -> item[0].id } == [ 'PRJ042_T01' ] },
+                { assert !workflow.out.multiqc_files.any { item -> name(item).contains('PRJ042_E02') } },
+                { assert workflow.out.multiqc_files.size() == 1 },
+                // Exactly one warning line for the empty sample
+                { assert new File("${metaDir}/nextflow.log").readLines().count { line -> line.contains("Sample 'PRJ042_E02': no reads to screen for contaminants (trimmed reads are empty)") } == 1 },
+                { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
+            )
+        }
+    }
+
+    test("two samples - stub") {
+
+        options "-stub"
+
+        setup {
+            run("UNTAR") {
+                script "../../../../modules/nf-core/untar/main.nf"
+                process {
+                    """
+                    input[0] = [ [ id: 'kraken2_bracken' ], file('https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/sarscov2/genome/db/kraken2_bracken.tar.gz') ]
+                    """
+                }
+            }
+        }
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_K01', single_end: true, strandedness: 'reverse' ], file("${baseDir}/tests/fixtures/task_10/empty_1.fastq.gz") ],
+                    [ [ id: 'PRJ042_K02', single_end: true, strandedness: 'forward' ], file("${baseDir}/tests/fixtures/task_10/few_reads_1.fastq.gz") ]
+                )
+                input[1] = channel.empty()
+                input[2] = UNTAR.out.untar.collect()
+                input[3] = 'unmapped'
+                input[4] = 'S'
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            assert workflow.success
+            assertAll(
+                // Both guards are bypassed in stub runs, even for the empty FASTQ
+                { assert tasks.count { t -> t.contains('KRAKEN2_KRAKEN2') } == 2 },
+                { assert tasks.count { t -> t.contains('BRACKEN_BRACKEN') } == 2 },
+                { assert snapshot(
+                    workflow.out.kraken_report.collect { item -> name(item[1]) }.sort(),
+                    workflow.out.bracken_report.collect { item -> name(item[1]) }.sort(),
+                    workflow.out.multiqc_files.collect { item -> name(item) }.sort()
+                ).match() }
+            )
+        }
+    }
+}

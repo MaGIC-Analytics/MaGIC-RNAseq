@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "module": "pathway",
+  "analysis_id": "PRJ042",
+  "status": "ok",
+  "status_reason": null,
+  "params": {},
+  "artifacts": [],
+  "metrics": {
+    "mapped_fraction": 0.9,
+    "contrasts": [
+      {
+        "contrast_id": "treatedA_vs_control",
+        "top_pathways": [
+          {
+            "db": "Bad-DB",
+            "gs_name": "SET_BAD_DB",
+            "method": "gsea",
+            "direction": "up",
+            "nes": 2.0,
+            "padj": 0.001
+          },
+          {
+            "db": "my_sets_v2",
+            "gs_name": "SET_CUSTOM_DB",
+            "method": "gsea",
+            "direction": "down",
+            "nes": -1.9,
+            "padj": 0.002
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "SET_BAD_METHOD",
+            "method": "fisher",
+            "direction": "up",
+            "nes": null,
+            "padj": 0.003
+          },
+          {
+            "db": "hallmark",
+            "gs_name": "SET_BAD_DIRECTION",
+            "method": "ora",
+            "direction": "all",
+            "nes": null,
+            "padj": 0.004
+          }
+        ]
+      }
+    ]
+  },
+  "warnings": []
+}

@@ -1,0 +1,79 @@
+{
+    "reverse - three tracks, strands swapped against a forward library": {
+        "content": [
+            [
+                "PRJ042_F02.bigWig",
+                "PRJ042_F02.forward.bigWig",
+                "PRJ042_F02.reverse.bigWig",
+                "PRJ042_R01.bigWig",
+                "PRJ042_R01.forward.bigWig",
+                "PRJ042_R01.reverse.bigWig"
+            ],
+            [
+                "PRJ042_F02.bedGraph:md5,6003eb2c8ba8de8f06e912ea8fe24f90",
+                "PRJ042_F02.forward.bedGraph:md5,9fab464c1b9681b13c68f07950592492",
+                "PRJ042_F02.reverse.bedGraph:md5,6393bc51d7fa1730dbaf2ff479558566",
+                "PRJ042_R01.bedGraph:md5,6003eb2c8ba8de8f06e912ea8fe24f90",
+                "PRJ042_R01.forward.bedGraph:md5,6393bc51d7fa1730dbaf2ff479558566",
+                "PRJ042_R01.reverse.bedGraph:md5,9fab464c1b9681b13c68f07950592492"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:08:44.470565199",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "forward - three tracks": {
+        "content": [
+            [
+                "PRJ042_F01.bigWig",
+                "PRJ042_F01.forward.bigWig",
+                "PRJ042_F01.reverse.bigWig"
+            ],
+            [
+                "PRJ042_F01.bedGraph:md5,6003eb2c8ba8de8f06e912ea8fe24f90",
+                "PRJ042_F01.forward.bedGraph:md5,9fab464c1b9681b13c68f07950592492",
+                "PRJ042_F01.reverse.bedGraph:md5,6393bc51d7fa1730dbaf2ff479558566"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:08:39.449152431",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "three libraries - stub": {
+        "content": [
+            [
+                "PRJ042_F01.bigWig",
+                "PRJ042_F01.forward.bigWig",
+                "PRJ042_F01.reverse.bigWig",
+                "PRJ042_R01.bigWig",
+                "PRJ042_R01.forward.bigWig",
+                "PRJ042_R01.reverse.bigWig",
+                "PRJ042_U01.bigWig"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:08:49.297761526",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unstranded - one track": {
+        "content": [
+            [
+                "PRJ042_U01.bigWig"
+            ],
+            [
+                "PRJ042_U01.bedGraph:md5,6003eb2c8ba8de8f06e912ea8fe24f90"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:08:35.056145084",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

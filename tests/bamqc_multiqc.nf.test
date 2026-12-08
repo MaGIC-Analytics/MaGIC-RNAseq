@@ -1,0 +1,349 @@
+// Pipeline tests from the genome BAM to MultiQC (task 10 brief, section 6). Every assertion is on a
+// specific path or value. Nothing here snapshots the output tree, a directory listing, the versions
+// file or the task list (PLAN.md 14.11 item 10): task 12 adds directories and files to the same
+// output.
+//
+// Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
+// params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
+// The MULTIQC task directory is found through the task hash in meta/trace.csv.
+nextflow_pipeline {
+
+    name "Test pipeline BAM processing, bigWig, contaminant screen and MultiQC"
+    script "../main.nf"
+    tag "pipeline"
+    tag "bamqc_multiqc"
+
+    test("E1 - test profile through MultiQC") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def ids     = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def exists  = { rel -> new File(outdir, rel).exists() }
+            def json    = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def gsd     = json.report_general_stats_data
+            def raw     = json.report_saved_raw_data
+            def html    = new File(outdir, 'multiqc/multiqc_report.html').text
+            def section = { anchor -> html.indexOf("id=\"mqc-module-section-${anchor}\"") }
+            def resolved = new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines().drop(1)
+                .collect { line -> line.split('\t', -1) as List }.collectEntries { row -> [ (row[0]): row[2] ] }
+            def tracks  = { id -> resolved[id] in [ 'forward', 'reverse' ] ? [ "${id}.bigWig", "${id}.forward.bigWig", "${id}.reverse.bigWig" ] : [ "${id}.bigWig" ] }
+            // versions: top-level key -> indented lines below it
+            def yaml_blocks = { f ->
+                def blocks = [:]
+                def current = null
+                new File(f).readLines().each { line ->
+                    if (line ==~ /^[^\s].*:\s*$/) { current = line.replaceAll(/:\s*$/, ''); blocks[current] = [] }
+                    else if (current != null && line.trim()) { blocks[current] << line.trim() }
+                }
+                blocks
+            }
+            def versions = yaml_blocks("${outdir}/pipeline_info/software_versions.yml")
+            def mqc_versions = new File(outdir, 'pipeline_info').listFiles().find { f -> f.name.endsWith('_mqc_versions.yml') }
+            // The MULTIQC task directory and the files staged into it
+            def trace = new File("${metaDir}/trace.csv").readLines().collect { line -> line.split('\t', -1) as List }
+            def mqc_hash = trace.find { row -> row[3] ==~ /.*:MULTIQC \(.*\)/ }[1]
+            def mqc_dir = new File(new File(metaDir.toString()).parentFile, "work/${mqc_hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(mqc_hash.split('/')[1]) }
+            def staged = []
+            mqc_dir.eachFileRecurse { f -> if (f.parentFile.parentFile == mqc_dir) { staged << f } }
+            def staged_kraken = staged.findAll { f -> f.name.endsWith('.kraken2.report.txt') || f.name.endsWith('.kraken2.report_bracken.txt') }
+            // STAR counts by exact key across every section of both data blocks
+            def other_values = { key, id ->
+                (gsd.findAll { sec, v -> sec != 'star' } + raw.findAll { sec, v -> sec != 'multiqc_star' })
+                    .findAll { sec, v -> v instanceof Map && v[id] instanceof Map && v[id].containsKey(key) }
+                    .collect { sec, v -> v[id][key] }
+            }
+            def kraken_report = { id -> new File(outdir, "kraken2/${id}.kraken2.report.txt").readLines().collect { line -> line.split('\t', -1) as List } }
+            assert workflow.success
+            assertAll(
+                // Published paths of the brief's section 4.3, per sample (presence only)
+                { assert ids.every { id -> [ "markduplicates/${id}.markdup.sorted.bam", "markduplicates/${id}.markdup.sorted.bam.bai", "markduplicates/${id}.markdup.sorted.metrics.txt" ].every { p -> exists(p) } } },
+                { assert ids.every { id -> [ 'stats', 'flagstat', 'idxstats' ].every { ext -> exists("markduplicates/samtools_stats/${id}.markdup.sorted.bam.${ext}") } } },
+                { assert ids.every { id -> [ 'bam_stat.txt', 'infer_experiment.txt', 'junction_annotation.log', 'junctionSaturation_plot.r', 'read_distribution.txt', 'pos.DupRate.xls' ].every { s -> exists("rseqc/${id}.${s}") } } },
+                // inner_distance reports paired-end data only (S03 and S04 are single end)
+                { assert [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S05' ].every { id -> exists("rseqc/${id}.inner_distance_freq.txt") } },
+                { assert ids.every { id -> new File(outdir, "qualimap/${id}").isDirectory() && exists("qualimap/${id}/rnaseq_qc_results.txt") } },
+                { assert ids.every { id -> [ '_dupMatrix.txt', '_intercept_slope.txt', '_duprateExpDens.pdf' ].every { s -> exists("dupradar/${id}${s}") } } },
+                { assert ids.every { id -> exists("kraken2/${id}.kraken2.report.txt") } },
+                { assert [ 'multiqc/multiqc_report.html', 'multiqc/multiqc_data/multiqc_data.json', 'pipeline_info/software_versions.yml' ].every { p -> exists(p) } },
+                // No versions.yml is published by the processes of this stage
+                { assert [ 'markduplicates', 'rseqc', 'qualimap', 'dupradar', 'bigwig', 'kraken2' ].every { d ->
+                    def found = []
+                    new File(outdir, d).eachFileRecurse { f -> if (f.name == 'versions.yml') { found << f } }
+                    found.isEmpty()
+                } },
+                // bigWig tracks follow PLAN.md 5.7 for the resolved strandedness
+                { assert ids.every { id -> resolved.containsKey(id) } },
+                { assert ids.every { id -> new File(outdir, 'bigwig').list().findAll { n -> n.startsWith("${id}.") }.sort() == tracks(id).collect { n -> n.toString() }.sort() } },
+                // Collated versions: both shapes, the Workflow block, no MULTIQC; the MultiQC copy is identical
+                { assert versions['PICARD_MARKDUPLICATES']?.any { line -> line.startsWith('picard:') } },
+                { assert versions['DUPRADAR']?.any { line -> line.startsWith('bioconductor-dupradar:') } },
+                { assert versions.containsKey('Workflow') },
+                { assert !versions.containsKey('MULTIQC') },
+                { assert mqc_versions != null && mqc_versions.text == new File(outdir, 'pipeline_info/software_versions.yml').text },
+                // PLAN.md 6.10 / 14.10 item 4 metrics, sample keys equal to the sample IDs
+                { assert ids.every { id -> gsd.star[id]?.uniquely_mapped_percent != null } },
+                { assert ids.every { id -> gsd.salmon[id]?.percent_mapped != null } },
+                { assert ids.every { id -> gsd.picard[id]?.PERCENT_DUPLICATION != null } },
+                { assert ids.every { id -> gsd.kraken[id]?.pct_unclassified != null } },
+                // Depth counts (PLAN.md 14.12 item 1): both STAR counts, whole and non-negative, sum within total_reads,
+                // and no other section carries either key with another value for the same sample
+                { assert ids.every { id -> gsd.star[id]?.uniquely_mapped != null && gsd.star[id]?.multimapped != null } },
+                { assert ids.every { id -> [ 'uniquely_mapped', 'multimapped' ].every { key -> def v = gsd.star[id][key] as double; v >= 0 && v == Math.floor(v) } } },
+                { assert ids.every { id -> !gsd.star[id].containsKey('total_reads') || (gsd.star[id].uniquely_mapped as double) + (gsd.star[id].multimapped as double) <= (gsd.star[id].total_reads as double) } },
+                { assert ids.every { id -> [ 'uniquely_mapped', 'multimapped' ].every { key -> other_values(key, id).every { v -> (v as double) == (gsd.star[id][key] as double) } } } },
+                // Kraken: one file per screened sample reached MultiQC; every sample here is a zero-classified one
+                { assert staged_kraken.size() == ids.size() },
+                { assert raw.multiqc_kraken.keySet().sort() == ids },
+                { assert ids.any { id -> kraken_report(id).every { row -> row[3] == 'U' || (row[1] as long) == 0 } && !new File(outdir, "bracken/${id}.tsv").exists() } },
+                // Section order (bbmap and sortmerna are off): failed_samples absent, then the fixed order
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'strandedness_summary' ].every { a -> section(a) > 0 } },
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'strandedness_summary', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                // The header-only failed_samples.tsv was staged unchanged and gave no section (PLAN.md 14.11 item 6)
+                { assert staged.find { f -> f.name == 'failed_samples.tsv' }?.text == "sample\tstage\treason\n" },
+                { assert section('failed_samples') < 0 },
+                { assert !html.contains('id="failed_samples_table"') }
+            )
+        }
+    }
+
+    test("E2 - Kraken positive control") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input  = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def kraken = json.report_saved_raw_data.multiqc_kraken
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'kraken2/PRJ001_KPOS.kraken2.report.txt').exists() },
+                { assert new File(outdir, 'bracken/PRJ001_KPOS.tsv').exists() },
+                { assert new File(outdir, 'bracken/PRJ001_KPOS.kraken2.report_bracken.txt').exists() },
+                { assert new File(outdir, 'kraken2/PRJ001_S02.kraken2.report.txt').exists() },
+                { assert !new File(outdir, 'bracken').list().any { n -> n.startsWith('PRJ001_S02') } },
+                { assert kraken.keySet().sort() == [ 'PRJ001_KPOS', 'PRJ001_S02' ] },
+                { assert kraken.PRJ001_KPOS.S instanceof Map && kraken.PRJ001_KPOS.S.values().any { n -> (n as long) > 0 } },
+                // No versions.yml is published under bracken/
+                { assert !new File(outdir, 'bracken').list().contains('versions.yml') }
+            )
+        }
+    }
+
+    test("E3 - the run continues after a sample is dropped") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                def sheet = new File("${outputDir}/input/samplesheet_drop.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = [
+                    'sample,fastq_1,fastq_2,strandedness',
+                    "PRJ001_DROP,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse",
+                    'PRJ001_S03,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/SRR6357073_1.fastq.gz,,reverse'
+                ].join('\n') + '\n'
+                outdir = "$outputDir"
+                input  = sheet.toString()
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def json    = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def html    = new File(outdir, 'multiqc/multiqc_report.html').text
+            def section = { anchor -> html.indexOf("id=\"mqc-module-section-${anchor}\"") }
+            def failed  = json.report_saved_raw_data.find { key, v -> key.contains('failed_samples') }?.value
+            def listing = { d -> new File(outdir, d).exists() ? new File(outdir, d).list().toList() : [] }
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_DROP\ttrimming\tno_reads\n" },
+                // The failed_samples section opens the report and names the dropped sample
+                { assert section('failed_samples') > 0 },
+                { assert section('failed_samples') < section('fastqc_raw') },
+                { assert html.indexOf('id="mqc-module-section-') == section('failed_samples') },
+                { assert failed instanceof Map && failed.keySet() == [ 'PRJ001_DROP' ] as Set },
+                // The dropped sample has no BAM QC, track or screen, and no STAR or Picard entry
+                { assert ![ 'markduplicates', 'bigwig', 'kraken2' ].any { d -> listing(d).any { n -> n.startsWith('PRJ001_DROP') } } },
+                { assert listing('markduplicates').any { n -> n.startsWith('PRJ001_S03') } },
+                { assert !json.report_general_stats_data.star.containsKey('PRJ001_DROP') },
+                { assert !json.report_general_stats_data.picard.containsKey('PRJ001_DROP') },
+                { assert json.report_general_stats_data.star.containsKey('PRJ001_S03') },
+                // No versions.yml is published under markduplicates/
+                { assert !listing('markduplicates').contains('versions.yml') }
+            )
+        }
+    }
+
+    test("E4 - filtering drop on the trimmed branch is still screened") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                def sheet = new File("${outputDir}/input/samplesheet_filtering_drop.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = [
+                    'sample,fastq_1,fastq_2,strandedness',
+                    "PRJ001_DROP,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse",
+                    "PRJ001_FDROP,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_bbsplit.fastq.gz,,reverse",
+                    'PRJ001_S03,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/SRR6357073_1.fastq.gz,,reverse'
+                ].join('\n') + '\n'
+                outdir             = "$outputDir"
+                input              = sheet.toString()
+                kraken_input       = 'trimmed'
+                run_bbsplit        = true
+                bbsplit_fasta_list = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/bbsplit_fasta_list.txt"
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def json    = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def failed  = json.report_saved_raw_data.find { key, v -> key.contains('failed_samples') }?.value
+            def tasks   = workflow.trace.tasks().collect { t -> t.name }
+            def listing = { d -> new File(outdir, d).exists() ? new File(outdir, d).list().toList() : [] }
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_DROP\ttrimming\tno_reads\nPRJ001_FDROP\tfiltering\tno_reads\n" },
+                // A 'filtering' drop stays on FASTQ_PREPROCESS.out.trimmed and is screened (PLAN.md 14.11 item 3)
+                { assert new File(outdir, 'kraken2/PRJ001_FDROP.kraken2.report.txt').exists() },
+                { assert new File(outdir, 'kraken2/PRJ001_S03.kraken2.report.txt').exists() },
+                { assert tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN (PRJ001_FDROP)') } },
+                // A 'trimming' drop is not on trimmed: no subsample, no report
+                { assert !listing('kraken2').any { n -> n.startsWith('PRJ001_DROP') } },
+                { assert !tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN (PRJ001_DROP)') } },
+                // Neither dropped sample reaches the BAM steps
+                { assert ![ 'markduplicates', 'bigwig' ].any { d -> listing(d).any { n -> n.startsWith('PRJ001_DROP') || n.startsWith('PRJ001_FDROP') } } },
+                { assert failed instanceof Map && failed.keySet() == [ 'PRJ001_DROP', 'PRJ001_FDROP' ] as Set },
+                // No versions.yml is published under kraken2/
+                { assert !listing('kraken2').contains('versions.yml') }
+            )
+        }
+    }
+
+    test("E5 - MultiQC output names with a title") {
+
+        when {
+            params {
+                outdir        = "$outputDir"
+                multiqc_title = 'PRJ042 QC'
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
+                { assert new File(outdir, 'multiqc/multiqc_data/multiqc_data.json').exists() },
+                { assert new File(outdir, 'multiqc').list().findAll { n -> n.endsWith('.html') } == [ 'multiqc_report.html' ] },
+                { assert json.config_title == 'PRJ042 QC' },
+                // No versions.yml is published under multiqc/
+                { assert !new File(outdir, 'multiqc').list().contains('versions.yml') }
+            )
+        }
+    }
+
+    test("E6 - kraken_input trimmed") {
+
+        when {
+            params {
+                outdir       = "$outputDir"
+                kraken_input = 'trimmed'
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def ids    = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def tasks  = workflow.trace.tasks().collect { t -> t.name }
+            def trace  = new File("${metaDir}/trace.csv").readLines().collect { line -> line.split('\t', -1) as List }
+            def mqc_hash = trace.find { row -> row[3] ==~ /.*:MULTIQC \(.*\)/ }[1]
+            def mqc_dir = new File(new File(metaDir.toString()).parentFile, "work/${mqc_hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(mqc_hash.split('/')[1]) }
+            def staged_kraken = []
+            mqc_dir.eachFileRecurse { f -> if (f.parentFile.parentFile == mqc_dir && (f.name.endsWith('.kraken2.report.txt') || f.name.endsWith('.kraken2.report_bracken.txt'))) { staged_kraken << f.name } }
+            assert workflow.success
+            assertAll(
+                { assert ids.every { id -> tasks.any { t -> t.contains("FQ_SUBSAMPLE_KRAKEN (${id})") } } },
+                { assert ids.every { id -> new File(outdir, "kraken2/${id}.kraken2.report.txt").exists() } },
+                // One Kraken-type file per sample
+                { assert staged_kraken.size() == ids.size() },
+                { assert staged_kraken.collect { n -> n.tokenize('.')[0] }.sort() == ids },
+                { assert json.report_saved_raw_data.multiqc_kraken.keySet().sort() == ids },
+                // STAR wrote no unmapped reads for this input
+                { assert !new File(outdir, 'star/PRJ001_S02.Log.out').text.contains('--outReadsUnmapped') },
+                // No versions.yml is published under kraken2/
+                { assert !new File(outdir, 'kraken2').list().contains('versions.yml') }
+            )
+        }
+    }
+
+    test("E7 - test profile - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def keys = new File(outdir, 'pipeline_info/software_versions.yml').readLines().findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert workflow.success
+            assertAll(
+                { assert keys.contains('KRAKEN2_KRAKEN2') },
+                { assert keys.contains('BRACKEN_BRACKEN') },
+                { assert keys.contains('PICARD_MARKDUPLICATES') && keys.contains('DUPRADAR') },
+                { assert !keys.contains('MULTIQC') },
+                { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
+                // No versions.yml is published anywhere under the BAM QC and screen directories
+                { assert ![ 'markduplicates', 'kraken2', 'bracken' ].any { d -> new File(outdir, d).exists() && new File(outdir, d).list().contains('versions.yml') } }
+            )
+        }
+    }
+
+    test("E8 - Kraken skipped - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir      = "$outputDir"
+                skip_kraken = true
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def keys = new File(outdir, 'pipeline_info/software_versions.yml').readLines().findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert workflow.success
+            assertAll(
+                { assert !keys.contains('KRAKEN2_KRAKEN2') },
+                { assert !keys.contains('BRACKEN_BRACKEN') },
+                { assert !keys.contains('FQ_SUBSAMPLE_KRAKEN') },
+                { assert keys.contains('PICARD_MARKDUPLICATES') },
+                { assert !new File(outdir, 'kraken2').exists() && !new File(outdir, 'bracken').exists() },
+                { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
+                // pipeline_info/software_versions.yml is the collated file, not a per-process versions.yml
+                { assert !new File(outdir, 'pipeline_info/versions.yml').exists() }
+            )
+        }
+    }
+}

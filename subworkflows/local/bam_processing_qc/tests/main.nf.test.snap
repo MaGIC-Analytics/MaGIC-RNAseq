@@ -1,0 +1,82 @@
+{
+    "paired end, reverse": {
+        "content": [
+            [
+                "PRJ042_S01",
+                "PRJ042_S01.bam_stat.txt",
+                "PRJ042_S01.infer_experiment.txt",
+                "PRJ042_S01.inner_distance_freq.txt",
+                "PRJ042_S01.junctionSaturation_plot.r",
+                "PRJ042_S01.junction_annotation.log",
+                "PRJ042_S01.markdup.sorted.bam.flagstat",
+                "PRJ042_S01.markdup.sorted.bam.idxstats",
+                "PRJ042_S01.markdup.sorted.bam.stats",
+                "PRJ042_S01.markdup.sorted.metrics.txt",
+                "PRJ042_S01.pos.DupRate.xls",
+                "PRJ042_S01.read_distribution.txt",
+                "PRJ042_S01_dup_intercept_mqc.txt",
+                "PRJ042_S01_duprateExpDensCurve_mqc.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:10:41.457981876",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "single end, unstranded": {
+        "content": [
+            [
+                "PRJ042_S02",
+                "PRJ042_S02.bam_stat.txt",
+                "PRJ042_S02.infer_experiment.txt",
+                "PRJ042_S02.junctionSaturation_plot.r",
+                "PRJ042_S02.junction_annotation.log",
+                "PRJ042_S02.markdup.sorted.bam.flagstat",
+                "PRJ042_S02.markdup.sorted.bam.idxstats",
+                "PRJ042_S02.markdup.sorted.bam.stats",
+                "PRJ042_S02.markdup.sorted.metrics.txt",
+                "PRJ042_S02.pos.DupRate.xls",
+                "PRJ042_S02.read_distribution.txt",
+                "PRJ042_S02_dup_intercept_mqc.txt",
+                "PRJ042_S02_duprateExpDensCurve_mqc.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:10:50.290219556",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "paired end, reverse - stub": {
+        "content": [
+            [
+                "PRJ042_S01.markdup.sorted.bam"
+            ],
+            [
+                "PRJ042_S01.markdup.sorted.bam.bai"
+            ],
+            [
+                "PRJ042_S01",
+                "PRJ042_S01.bam_stat.txt",
+                "PRJ042_S01.infer_experiment.txt",
+                "PRJ042_S01.inner_distance_freq.txt",
+                "PRJ042_S01.junctionSaturation_plot.r",
+                "PRJ042_S01.junction_annotation.log",
+                "PRJ042_S01.markdup.sorted.bam.flagstat",
+                "PRJ042_S01.markdup.sorted.bam.idxstats",
+                "PRJ042_S01.markdup.sorted.bam.stats",
+                "PRJ042_S01.markdup.sorted.metrics.txt",
+                "PRJ042_S01.pos.DupRate.xls",
+                "PRJ042_S01.read_distribution.txt",
+                "PRJ042_S01_dup_intercept_mqc.txt",
+                "PRJ042_S01_duprateExpDensCurve_mqc.txt"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:11:00.479159805",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

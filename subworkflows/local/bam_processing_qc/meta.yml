@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "bam_processing_qc"
+description: |
+  Coordinate sort and index of the STAR genome BAM, Picard MarkDuplicates (duplicates flagged,
+  never removed), samtools stats, flagstat and idxstats of the marked BAM, seven RSeQC tools
+  (bam_stat, inner_distance, infer_experiment, junction_annotation, junction_saturation,
+  read_distribution, read_duplication; never tin), Qualimap RNA-seq on a name-sorted copy and
+  dupRadar. Every step after Picard reads the duplicate-marked BAM. A sample whose strandedness
+  is not forward, reverse or unstranded stops the run with its name.
+keywords:
+  - bam
+  - markduplicates
+  - rseqc
+  - qualimap
+  - dupradar
+components:
+  - samtools/sort
+  - qualimap/rnaseq
+  - dupradar
+  - bam_sort_stats_samtools
+  - bam_markduplicates_picard
+  - bam_rseqc
+input:
+  - ch_genome_bam:
+      description: Channel [ meta, bam ], STAR genome BAM (unsorted), meta = [ id, single_end, strandedness ], strandedness resolved
+  - ch_fasta_fai:
+      description: Value channel, [ [:], genome FASTA, FASTA index ]
+  - ch_gene_bed:
+      description: Value channel, gene annotation in BED12 format
+  - ch_gtf:
+      description: Value channel, [ [:], GTF ]
+output:
+  - bam:
+      description: Channel [ meta, bam ], coordinate-sorted BAM with duplicates marked (<id>.markdup.sorted.bam)
+  - bai:
+      description: Channel [ meta, bai ], index of the marked BAM
+  - bam_bai:
+      description: Channel [ meta, bam, bai ]
+  - multiqc_files:
+      description: Channel of bare paths (Picard metrics, samtools stats/flagstat/idxstats of the marked BAM, seven RSeQC outputs, Qualimap directory, dupRadar MultiQC files)
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

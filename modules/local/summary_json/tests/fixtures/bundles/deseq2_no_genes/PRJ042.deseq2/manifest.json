@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "module": "deseq2",
+  "analysis_id": "PRJ042",
+  "status": "empty",
+  "status_reason": "no_genes_pass_filter",
+  "params": {},
+  "artifacts": [],
+  "metrics": {
+    "n_samples": 6,
+    "n_genes": 30,
+    "contrasts": [],
+    "replicate_correlation": [
+      {
+        "group": "control",
+        "n": 2,
+        "min_spearman": null
+      },
+      {
+        "group": "treatedA",
+        "n": 2,
+        "min_spearman": null
+      },
+      {
+        "group": "treatedB",
+        "n": 2,
+        "min_spearman": null
+      }
+    ]
+  },
+  "warnings": []
+}

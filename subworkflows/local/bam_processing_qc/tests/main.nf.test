@@ -1,0 +1,182 @@
+//
+// BAM_PROCESSING_QC (task 10 brief, section 6). Public fixtures from nf-core/test-datasets,
+// modules branch, pinned to commit b875f9779b20a29b824bc4c28c6f6bde6635f110: yeast BAMs, the
+// yeast genome with its index, and the BED12 / GTF of the same genome with a GFP transgene. The
+// pipeline's conf/modules.config is in force (production prefixes and arguments).
+//
+// Input record counts of the two BAMs (samtools view -c on the pinned files): paired end 1872,
+// single end 1986.
+//
+// Input order: ch_genome_bam, ch_fasta_fai, ch_gene_bed, ch_gtf.
+//
+nextflow_workflow {
+
+    name "Test Subworkflow BAM_PROCESSING_QC"
+    script "../main.nf"
+    workflow "BAM_PROCESSING_QC"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bam_processing_qc"
+
+    test("paired end, reverse") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/eukaryotes/saccharomyces_cerevisiae/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], file(base + 'illumina/bam/test.paired_end.sorted.bam') ]
+                )
+                input[1] = channel.value([ [:], file(base + 'genome/genome.fa'), file(base + 'genome/genome.fa.fai') ])
+                input[2] = channel.value(file(base + 'genome_gfp.bed12'))
+                input[3] = channel.value([ [:], file(base + 'genome_gfp.gtf') ])
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def tasks = workflow.trace.tasks().collect { t -> t.name }
+            def outdir = new File(params.outdir)
+            def flagstat_total = { f -> (new File(f).readLines()[0] =~ /^(\d+) \+ (\d+) in total/).with { m -> m.find() ? (m.group(1) as long) + (m.group(2) as long) : -1L } }
+            def mqc = workflow.out.multiqc_files.collect { item -> name(item) }
+            def qualimap = new File(outdir, 'qualimap/PRJ042_S01/rnaseq_qc_results.txt').text
+            def rseqc_ran = [ 'RSEQC_BAMSTAT', 'RSEQC_INNERDISTANCE', 'RSEQC_INFEREXPERIMENT', 'RSEQC_JUNCTIONANNOTATION', 'RSEQC_JUNCTIONSATURATION', 'RSEQC_READDISTRIBUTION', 'RSEQC_READDUPLICATION' ]
+            assert workflow.success
+            assertAll(
+                // The marked BAM: coordinate-sorted, duplicates flagged, all input records kept
+                { assert workflow.out.bam.collect { item -> name(item[1]) } == [ 'PRJ042_S01.markdup.sorted.bam' ] },
+                { assert workflow.out.bai.collect { item -> name(item[1]) } == [ 'PRJ042_S01.markdup.sorted.bam.bai' ] },
+                { assert workflow.out.bam_bai.collect { item -> [ item[0].id, name(item[1]), name(item[2]) ] } == [ [ 'PRJ042_S01', 'PRJ042_S01.markdup.sorted.bam', 'PRJ042_S01.markdup.sorted.bam.bai' ] ] },
+                { assert flagstat_total("${outdir}/markduplicates/samtools_stats/PRJ042_S01.markdup.sorted.bam.flagstat") == 1872 },
+                { assert new File(outdir, 'markduplicates/PRJ042_S01.markdup.sorted.metrics.txt').text.contains('--REMOVE_DUPLICATES false') },
+                // Seven RSeQC tools, never TIN
+                { assert rseqc_ran.every { tool -> tasks.any { t -> t.contains(":${tool} ") || t.endsWith(":${tool}") } } },
+                { assert tasks.count { t -> t.contains('RSEQC_') } == 7 },
+                { assert !tasks.any { t -> t.contains('RSEQC_TIN') } },
+                // Qualimap on the name-sorted copy, reverse protocol
+                { assert tasks.any { t -> t.contains('SAMTOOLS_SORT_QUALIMAP') } },
+                { assert qualimap.contains('PRJ042_S01.namesorted.bam') },
+                { assert qualimap =~ /protocol = strand-specific-reverse/ },
+                // dupRadar
+                { assert [ 'PRJ042_S01_duprateExpDens.pdf', 'PRJ042_S01_duprateExpBoxplot.pdf', 'PRJ042_S01_expressionHist.pdf', 'PRJ042_S01_dupMatrix.txt', 'PRJ042_S01_intercept_slope.txt' ].every { f -> new File(outdir, "dupradar/${f}").exists() } },
+                { assert mqc.contains('PRJ042_S01_dup_intercept_mqc.txt') && mqc.contains('PRJ042_S01_duprateExpDensCurve_mqc.txt') },
+                // One samtools stats set per sample, of the marked BAM
+                { assert mqc.findAll { n -> n.endsWith('.stats') } == [ 'PRJ042_S01.markdup.sorted.bam.stats' ] },
+                { assert mqc.findAll { n -> n.endsWith('.flagstat') } == [ 'PRJ042_S01.markdup.sorted.bam.flagstat' ] },
+                { assert mqc.findAll { n -> n.endsWith('.idxstats') } == [ 'PRJ042_S01.markdup.sorted.bam.idxstats' ] },
+                { assert workflow.out.multiqc_files.every { item -> item instanceof String } },
+                // Published: the 4.3 table; intermediates are not
+                { assert new File(outdir, 'markduplicates').list().findAll { n -> new File(outdir, "markduplicates/${n}").isFile() }.sort() == [ 'PRJ042_S01.markdup.sorted.bam', 'PRJ042_S01.markdup.sorted.bam.bai', 'PRJ042_S01.markdup.sorted.metrics.txt' ] },
+                { assert new File(outdir, 'markduplicates/samtools_stats').list().sort() == [ 'PRJ042_S01.markdup.sorted.bam.flagstat', 'PRJ042_S01.markdup.sorted.bam.idxstats', 'PRJ042_S01.markdup.sorted.bam.stats' ] },
+                { assert !new File(outdir, 'samtools').exists() },
+                { assert !new File(outdir, 'dupradar').list().any { n -> n.endsWith('_mqc.txt') || n == 'versions.yml' } },
+                { assert snapshot(mqc.sort()).match() }
+            )
+        }
+    }
+
+    test("single end, unstranded") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/eukaryotes/saccharomyces_cerevisiae/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S02', single_end: true, strandedness: 'unstranded' ], file(base + 'illumina/bam/test.single_end.sorted.bam') ]
+                )
+                input[1] = channel.value([ [:], file(base + 'genome/genome.fa'), file(base + 'genome/genome.fa.fai') ])
+                input[2] = channel.value(file(base + 'genome_gfp.bed12'))
+                input[3] = channel.value([ [:], file(base + 'genome_gfp.gtf') ])
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def outdir = new File(params.outdir)
+            def flagstat_total = { f -> (new File(f).readLines()[0] =~ /^(\d+) \+ (\d+) in total/).with { m -> m.find() ? (m.group(1) as long) + (m.group(2) as long) : -1L } }
+            def qualimap = new File(outdir, 'qualimap/PRJ042_S02/rnaseq_qc_results.txt').text
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.bam.collect { item -> name(item[1]) } == [ 'PRJ042_S02.markdup.sorted.bam' ] },
+                { assert flagstat_total("${outdir}/markduplicates/samtools_stats/PRJ042_S02.markdup.sorted.bam.flagstat") == 1986 },
+                { assert qualimap =~ /protocol = non-strand-specific/ },
+                { assert new File(outdir, 'dupradar/PRJ042_S02_dupMatrix.txt').exists() },
+                { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }.sort()).match() }
+            )
+        }
+    }
+
+    test("unresolved strandedness fails") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/eukaryotes/saccharomyces_cerevisiae/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S03', single_end: false, strandedness: 'auto' ], file(base + 'illumina/bam/test.paired_end.sorted.bam') ]
+                )
+                input[1] = channel.value([ [:], file(base + 'genome/genome.fa'), file(base + 'genome/genome.fa.fai') ])
+                input[2] = channel.value(file(base + 'genome_gfp.bed12'))
+                input[3] = channel.value([ [:], file(base + 'genome_gfp.gtf') ])
+                """
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assertAll(
+                { assert (workflow.stdout + workflow.stderr).join('\n').contains("Sample 'PRJ042_S03' reached BAM_PROCESSING_QC with strandedness 'auto'") },
+                { assert !workflow.trace.tasks().any { t -> t.name.contains('SAMTOOLS_SORT') } }
+            )
+        }
+    }
+
+    test("paired end, reverse - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/genomics/eukaryotes/saccharomyces_cerevisiae/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_S01', single_end: false, strandedness: 'reverse' ], file(base + 'illumina/bam/test.paired_end.sorted.bam') ]
+                )
+                input[1] = channel.value([ [:], file(base + 'genome/genome.fa'), file(base + 'genome/genome.fa.fai') ])
+                input[2] = channel.value(file(base + 'genome_gfp.bed12'))
+                input[3] = channel.value([ [:], file(base + 'genome_gfp.gtf') ])
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.bam.size() == 1 },
+                { assert workflow.out.bai.size() == 1 },
+                { assert workflow.out.bam_bai.size() == 1 },
+                { assert workflow.out.multiqc_files.size() > 0 },
+                { assert snapshot(
+                    workflow.out.bam.collect { item -> name(item[1]) },
+                    workflow.out.bai.collect { item -> name(item[1]) },
+                    workflow.out.multiqc_files.collect { item -> name(item) }.sort()
+                ).match() }
+            )
+        }
+    }
+}

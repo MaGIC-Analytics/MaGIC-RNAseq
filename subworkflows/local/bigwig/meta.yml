@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "bigwig"
+description: |
+  bigWig coverage tracks from the duplicate-marked genome BAM (bedtools genomecov, bedClip,
+  bedGraphToBigWig). Every sample gets <id>.bigWig (-split -bg). Forward and reverse libraries
+  also get <id>.forward.bigWig and <id>.reverse.bigWig, where "forward" is always coverage from
+  transcripts on the + genomic strand (-split -du -strand + or -, chosen from the library type).
+  Unstranded and undetermined libraries get the combined track only.
+keywords:
+  - bigwig
+  - coverage
+  - bedtools
+components:
+  - bedtools/genomecov
+  - bedgraph_bedclip_bedgraphtobigwig
+input:
+  - ch_bam:
+      description: Channel [ meta, bam ], duplicate-marked genome BAM, meta = [ id, single_end, strandedness ]
+  - ch_chrom_sizes:
+      description: Value channel, chromosome sizes file (name, length)
+output:
+  - bigwig:
+      description: Channel [ meta, bigWig ], one item per track
+  - genomecov:
+      description: Channel [ meta, bedGraph ], the raw bedtools genomecov output, one item per track
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

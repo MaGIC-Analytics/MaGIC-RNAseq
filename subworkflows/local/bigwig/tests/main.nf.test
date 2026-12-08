@@ -1,0 +1,173 @@
+//
+// BIGWIG (task 10 brief, section 6). Public fixtures from nf-core/test-datasets, modules branch,
+// pinned to commit b875f9779b20a29b824bc4c28c6f6bde6635f110. The pipeline's conf/modules.config
+// is in force, so the production prefixes and genomecov arguments are what is tested.
+//
+// The genomecov command of a track is read from the .command.sh beside its raw bedGraph.
+//
+// Input order: ch_bam, ch_chrom_sizes.
+//
+nextflow_workflow {
+
+    name "Test Subworkflow BIGWIG"
+    script "../main.nf"
+    workflow "BIGWIG"
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "bigwig"
+
+    test("unstranded - one track") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_U01', single_end: false, strandedness: 'unstranded' ], file(base + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam') ]
+                )
+                input[1] = channel.value(file(base + 'genomics/sarscov2/genome/genome.sizes'))
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def command = { item -> new File(new File(item.toString()).parentFile, '.command.sh').text.replaceAll(/\s+/, ' ') }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.bigwig.collect { item -> name(item[1]) } == [ 'PRJ042_U01.bigWig' ] },
+                { assert workflow.out.genomecov.size() == 1 },
+                { assert command(workflow.out.genomecov[0][1]).contains('-split -bg') },
+                { assert !command(workflow.out.genomecov[0][1]).contains('-strand') },
+                { assert !command(workflow.out.genomecov[0][1]).contains('-du') },
+                { assert new File(workflow.out.genomecov[0][1].toString()).readLines().size() > 0 },
+                { assert new File("${params.outdir}/bigwig").list().sort() == [ 'PRJ042_U01.bigWig' ] },
+                { assert snapshot(
+                    workflow.out.bigwig.collect { item -> name(item[1]) },
+                    workflow.out.genomecov.collect { item -> item[1].toString() }
+                ).match() }
+            )
+        }
+    }
+
+    test("forward - three tracks") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_F01', single_end: false, strandedness: 'forward' ], file(base + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam') ]
+                )
+                input[1] = channel.value(file(base + 'genomics/sarscov2/genome/genome.sizes'))
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def command = { item -> new File(new File(item.toString()).parentFile, '.command.sh').text.replaceAll(/\s+/, ' ') }
+            def raw = workflow.out.genomecov.collectEntries { item -> [ (name(item[1])): item[1] ] }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.bigwig.collect { item -> name(item[1]) }.sort() == [ 'PRJ042_F01.bigWig', 'PRJ042_F01.forward.bigWig', 'PRJ042_F01.reverse.bigWig' ] },
+                { assert raw.keySet().sort() == [ 'PRJ042_F01.bedGraph', 'PRJ042_F01.forward.bedGraph', 'PRJ042_F01.reverse.bedGraph' ] },
+                { assert command(raw['PRJ042_F01.bedGraph']).contains('-split -bg') && !command(raw['PRJ042_F01.bedGraph']).contains('-strand') },
+                { assert command(raw['PRJ042_F01.forward.bedGraph']).contains('-split -du -strand + -bg') },
+                { assert command(raw['PRJ042_F01.reverse.bedGraph']).contains('-split -du -strand - -bg') },
+                { assert new File("${params.outdir}/bigwig").list().sort() == [ 'PRJ042_F01.bigWig', 'PRJ042_F01.forward.bigWig', 'PRJ042_F01.reverse.bigWig' ] },
+                { assert snapshot(
+                    workflow.out.bigwig.collect { item -> name(item[1]) }.sort(),
+                    raw.keySet().sort().collect { key -> raw[key].toString() }
+                ).match() }
+            )
+        }
+    }
+
+    test("reverse - three tracks, strands swapped against a forward library") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                def bam = file(base + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam')
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_R01', single_end: false, strandedness: 'reverse' ], bam ],
+                    [ [ id: 'PRJ042_F02', single_end: false, strandedness: 'forward' ], bam ]
+                )
+                input[1] = channel.value(file(base + 'genomics/sarscov2/genome/genome.sizes'))
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def command = { item -> new File(new File(item.toString()).parentFile, '.command.sh').text.replaceAll(/\s+/, ' ') }
+            def raw = workflow.out.genomecov.collectEntries { item -> [ (name(item[1])): new File(item[1].toString()) ] }
+            assert workflow.success
+            assertAll(
+                { assert workflow.out.bigwig.findAll { item -> item[0].id == 'PRJ042_R01' }.collect { item -> name(item[1]) }.sort() == [ 'PRJ042_R01.bigWig', 'PRJ042_R01.forward.bigWig', 'PRJ042_R01.reverse.bigWig' ] },
+                { assert command(raw['PRJ042_R01.bedGraph']).contains('-split -bg') && !command(raw['PRJ042_R01.bedGraph']).contains('-strand') },
+                { assert command(raw['PRJ042_R01.forward.bedGraph']).contains('-split -du -strand - -bg') },
+                { assert command(raw['PRJ042_R01.reverse.bedGraph']).contains('-split -du -strand + -bg') },
+                // "Forward" is the + genomic strand whatever the protocol: the reverse library's
+                // forward track equals the forward library's reverse track, and the other way round
+                { assert raw['PRJ042_R01.forward.bedGraph'].text == raw['PRJ042_F02.reverse.bedGraph'].text },
+                { assert raw['PRJ042_R01.reverse.bedGraph'].text == raw['PRJ042_F02.forward.bedGraph'].text },
+                { assert raw['PRJ042_R01.forward.bedGraph'].text != raw['PRJ042_R01.reverse.bedGraph'].text },
+                { assert raw['PRJ042_R01.forward.bedGraph'].text.trim() && raw['PRJ042_R01.reverse.bedGraph'].text.trim() },
+                // The combined track does not depend on the protocol
+                { assert raw['PRJ042_R01.bedGraph'].text == raw['PRJ042_F02.bedGraph'].text },
+                { assert snapshot(
+                    workflow.out.bigwig.collect { item -> name(item[1]) }.sort(),
+                    raw.keySet().sort().collect { key -> raw[key].toString() }
+                ).match() }
+            )
+        }
+    }
+
+    test("three libraries - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                def base = 'https://raw.githubusercontent.com/nf-core/test-datasets/b875f9779b20a29b824bc4c28c6f6bde6635f110/data/'
+                def bam = file(base + 'genomics/sarscov2/illumina/bam/test.paired_end.sorted.bam')
+                input[0] = channel.of(
+                    [ [ id: 'PRJ042_U01', single_end: false, strandedness: 'unstranded' ], bam ],
+                    [ [ id: 'PRJ042_F01', single_end: false, strandedness: 'forward' ],    bam ],
+                    [ [ id: 'PRJ042_R01', single_end: true,  strandedness: 'reverse' ],    bam ]
+                )
+                input[1] = channel.value(file(base + 'genomics/sarscov2/genome/genome.sizes'))
+                """
+            }
+        }
+
+        then {
+            def name = { item -> new File(item.toString()).name }
+            def tracks = { id -> workflow.out.bigwig.findAll { item -> item[0].id == id }.collect { item -> name(item[1]) }.sort() }
+            assert workflow.success
+            assertAll(
+                { assert tracks('PRJ042_U01') == [ 'PRJ042_U01.bigWig' ] },
+                { assert tracks('PRJ042_F01') == [ 'PRJ042_F01.bigWig', 'PRJ042_F01.forward.bigWig', 'PRJ042_F01.reverse.bigWig' ] },
+                { assert tracks('PRJ042_R01') == [ 'PRJ042_R01.bigWig', 'PRJ042_R01.forward.bigWig', 'PRJ042_R01.reverse.bigWig' ] },
+                { assert workflow.out.genomecov.size() == 7 },
+                { assert snapshot(workflow.out.bigwig.collect { item -> name(item[1]) }.sort()).match() }
+            )
+        }
+    }
+}

@@ -1,0 +1,56 @@
+{
+  "report_general_stats_data": {
+    "star": {
+      "PRJ044_S01": {
+        "uniquely_mapped_percent": 75.0,
+        "uniquely_mapped": 20000000.0,
+        "multimapped": 5000000.0
+      },
+      "PRJ044_S02": {
+        "uniquely_mapped_percent": 70.0,
+        "uniquely_mapped": 19000000.0,
+        "multimapped": 1000000.0
+      },
+      "PRJ044_S03": {
+        "uniquely_mapped_percent": 65.0,
+        "uniquely_mapped": 14000000.0,
+        "multimapped": 1000000.0
+      },
+      "PRJ044_S04": {
+        "uniquely_mapped_percent": 60.0,
+        "uniquely_mapped": 9000000.0,
+        "multimapped": 1000000.0
+      },
+      "PRJ044_S05": {
+        "uniquely_mapped_percent": 59.99,
+        "uniquely_mapped": 20000000.0,
+        "multimapped": 5000000.0
+      },
+      "PRJ044_S06": {
+        "uniquely_mapped_percent": 75.0,
+        "uniquely_mapped": 9999998.0,
+        "multimapped": 1.0
+      }
+    },
+    "salmon": {
+      "PRJ044_S01": {
+        "percent_mapped": 80.0
+      },
+      "PRJ044_S02": {
+        "percent_mapped": 75.0
+      },
+      "PRJ044_S03": {
+        "percent_mapped": 70.0
+      },
+      "PRJ044_S04": {
+        "percent_mapped": 65.0
+      },
+      "PRJ044_S05": {
+        "percent_mapped": 80.0
+      },
+      "PRJ044_S06": {
+        "percent_mapped": 64.99
+      }
+    }
+  }
+}

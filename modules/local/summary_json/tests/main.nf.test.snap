@@ -1,0 +1,1427 @@
+{
+    "QC only - no bundles": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": null,
+                "analysis_id": "PRJ042",
+                "sample_count": 6,
+                "qc": {
+                    "n_pass": 1,
+                    "n_warn": 1,
+                    "n_fail": 3,
+                    "n_na": 1,
+                    "n_dropped": 0,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_salmon_mapped_pct": 75.0,
+                        "warn_salmon_mapped_pct": 50.0,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S01",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 88.2,
+                        "aligned_reads": 36880000,
+                        "salmon_mapped_pct": 81.4,
+                        "duplication_pct": 42.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 71.3,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 12.4
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 2.5
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Saccharomyces cerevisiae",
+                                    "rank": "S",
+                                    "pct": 0.6
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S02",
+                        "pipeline_status": "ok",
+                        "qc_status": "warn",
+                        "flags": {
+                            "alignment": "warn",
+                            "read_depth": "warn",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 79.5,
+                        "aligned_reads": 29700000,
+                        "salmon_mapped_pct": 84.0,
+                        "duplication_pct": 35.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 82.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "name_1",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                },
+                                {
+                                    "name": "[Clostridium] scindens",
+                                    "rank": "S",
+                                    "pct": 1.5
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 0.9
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 0.5
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S03",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "fail",
+                            "read_depth": "warn",
+                            "quantification": "warn"
+                        },
+                        "uniquely_mapped_pct": 45.0,
+                        "aligned_reads": 5000000,
+                        "salmon_mapped_pct": 50.0,
+                        "duplication_pct": 50.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 80.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 10.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S04",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "fail",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 85.0,
+                        "aligned_reads": 4895000,
+                        "salmon_mapped_pct": 75.0,
+                        "duplication_pct": 61.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 65.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 21.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S05",
+                        "pipeline_status": "ok",
+                        "qc_status": "na",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "na",
+                            "quantification": "na"
+                        },
+                        "uniquely_mapped_pct": 91.0,
+                        "aligned_reads": null,
+                        "salmon_mapped_pct": null,
+                        "duplication_pct": null,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 90.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 7.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 0.8
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S06",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "fail"
+                        },
+                        "uniquely_mapped_pct": 80.0,
+                        "aligned_reads": 30000000,
+                        "salmon_mapped_pct": 45.0,
+                        "duplication_pct": 28.0,
+                        "kraken": {
+                            "status": "no_data",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "not_run",
+                    "status_reason": null,
+                    "contrasts": [
+                        
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": null,
+                        "flag": "na",
+                        "groups": [
+                            
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "not_run",
+                    "wgcna": "not_run",
+                    "string_ppi": "not_run"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 1
+                }
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:17:26.733559012",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "QC and DE - synthetic ok bundles": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": "1.0.0",
+                "analysis_id": "PRJ042",
+                "sample_count": 6,
+                "qc": {
+                    "n_pass": 1,
+                    "n_warn": 1,
+                    "n_fail": 3,
+                    "n_na": 1,
+                    "n_dropped": 0,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_salmon_mapped_pct": 75.0,
+                        "warn_salmon_mapped_pct": 50.0,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S01",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 88.2,
+                        "aligned_reads": 36880000,
+                        "salmon_mapped_pct": 81.4,
+                        "duplication_pct": 42.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 71.3,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 12.4
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 2.5
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Saccharomyces cerevisiae",
+                                    "rank": "S",
+                                    "pct": 0.6
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S02",
+                        "pipeline_status": "ok",
+                        "qc_status": "warn",
+                        "flags": {
+                            "alignment": "warn",
+                            "read_depth": "warn",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 79.5,
+                        "aligned_reads": 29700000,
+                        "salmon_mapped_pct": 84.0,
+                        "duplication_pct": 35.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 82.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "name_1",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                },
+                                {
+                                    "name": "[Clostridium] scindens",
+                                    "rank": "S",
+                                    "pct": 1.5
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 0.9
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 0.5
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S03",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "fail",
+                            "read_depth": "warn",
+                            "quantification": "warn"
+                        },
+                        "uniquely_mapped_pct": 45.0,
+                        "aligned_reads": 5000000,
+                        "salmon_mapped_pct": 50.0,
+                        "duplication_pct": 50.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 80.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 10.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S04",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "fail",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 85.0,
+                        "aligned_reads": 4895000,
+                        "salmon_mapped_pct": 75.0,
+                        "duplication_pct": 61.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 65.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 21.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S05",
+                        "pipeline_status": "ok",
+                        "qc_status": "na",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "na",
+                            "quantification": "na"
+                        },
+                        "uniquely_mapped_pct": 91.0,
+                        "aligned_reads": null,
+                        "salmon_mapped_pct": null,
+                        "duplication_pct": null,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 90.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 7.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 0.8
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S06",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "fail"
+                        },
+                        "uniquely_mapped_pct": 80.0,
+                        "aligned_reads": 30000000,
+                        "salmon_mapped_pct": 45.0,
+                        "duplication_pct": 28.0,
+                        "kraken": {
+                            "status": "no_data",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "ok",
+                    "status_reason": null,
+                    "contrasts": [
+                        {
+                            "contrast_id": "treatedA_vs_control",
+                            "n_up": 4,
+                            "n_down": 3,
+                            "alpha": 0.05,
+                            "lfc_threshold": 1.0,
+                            "top_pathways": [
+                                {
+                                    "db": "hallmark",
+                                    "name": "HALLMARK_E2F_TARGETS",
+                                    "method": "gsea",
+                                    "direction": "up",
+                                    "nes": 2.31,
+                                    "padj": 0.0008
+                                },
+                                {
+                                    "db": "hallmark",
+                                    "name": "HALLMARK_OXIDATIVE_PHOSPHORYLATION",
+                                    "method": "gsea",
+                                    "direction": "down",
+                                    "nes": -2.05,
+                                    "padj": 0.0024
+                                },
+                                {
+                                    "db": "c2",
+                                    "name": "FISCHER_DREAM_TARGETS",
+                                    "method": "gsea",
+                                    "direction": "up",
+                                    "nes": 1.91,
+                                    "padj": 0.0096
+                                },
+                                {
+                                    "db": "hallmark",
+                                    "name": "HALLMARK_FATTY_ACID_METABOLISM",
+                                    "method": "ora",
+                                    "direction": "down",
+                                    "nes": null,
+                                    "padj": 0.028
+                                },
+                                {
+                                    "db": "c2",
+                                    "name": "PID_E2F_PATHWAY",
+                                    "method": "ora",
+                                    "direction": "up",
+                                    "nes": null,
+                                    "padj": 0.037
+                                }
+                            ]
+                        },
+                        {
+                            "contrast_id": "treatedB_vs_control",
+                            "n_up": 4,
+                            "n_down": 2,
+                            "alpha": 0.05,
+                            "lfc_threshold": 1.0,
+                            "top_pathways": [
+                                {
+                                    "db": "hallmark",
+                                    "name": "HALLMARK_G2M_CHECKPOINT",
+                                    "method": "gsea",
+                                    "direction": "up",
+                                    "nes": 2.12,
+                                    "padj": 0.004
+                                },
+                                {
+                                    "db": "c2",
+                                    "name": "WP_CELL_CYCLE",
+                                    "method": "gsea",
+                                    "direction": "up",
+                                    "nes": 1.84,
+                                    "padj": 0.012
+                                }
+                            ]
+                        }
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        "low_replication:treatedA_vs_control",
+                        "low_replication:treatedB_vs_control",
+                        "vst_small_matrix_fallback"
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": 0.91,
+                        "flag": "pass",
+                        "groups": [
+                            {
+                                "group": "control",
+                                "n": 2,
+                                "min_spearman": 0.97
+                            },
+                            {
+                                "group": "treatedA",
+                                "n": 2,
+                                "min_spearman": 0.93
+                            },
+                            {
+                                "group": "treatedB",
+                                "n": 2,
+                                "min_spearman": 0.91
+                            }
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "ok",
+                    "wgcna": "ok",
+                    "string_ppi": "ok"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 1
+                }
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:17:24.050333645",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "golden DESEQ2 bundle only": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": null,
+                "analysis_id": "SRP254919",
+                "sample_count": 6,
+                "qc": {
+                    "n_pass": 1,
+                    "n_warn": 1,
+                    "n_fail": 3,
+                    "n_na": 1,
+                    "n_dropped": 0,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_salmon_mapped_pct": 75.0,
+                        "warn_salmon_mapped_pct": 50.0,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S01",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 88.2,
+                        "aligned_reads": 36880000,
+                        "salmon_mapped_pct": 81.4,
+                        "duplication_pct": 42.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 71.3,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 12.4
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 2.5
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Saccharomyces cerevisiae",
+                                    "rank": "S",
+                                    "pct": 0.6
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S02",
+                        "pipeline_status": "ok",
+                        "qc_status": "warn",
+                        "flags": {
+                            "alignment": "warn",
+                            "read_depth": "warn",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 79.5,
+                        "aligned_reads": 29700000,
+                        "salmon_mapped_pct": 84.0,
+                        "duplication_pct": 35.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 82.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "name_1",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                },
+                                {
+                                    "name": "[Clostridium] scindens",
+                                    "rank": "S",
+                                    "pct": 1.5
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 0.9
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 0.5
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S03",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "fail",
+                            "read_depth": "warn",
+                            "quantification": "warn"
+                        },
+                        "uniquely_mapped_pct": 45.0,
+                        "aligned_reads": 5000000,
+                        "salmon_mapped_pct": 50.0,
+                        "duplication_pct": 50.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 80.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 10.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S04",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "fail",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 85.0,
+                        "aligned_reads": 4895000,
+                        "salmon_mapped_pct": 75.0,
+                        "duplication_pct": 61.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 65.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 21.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S05",
+                        "pipeline_status": "ok",
+                        "qc_status": "na",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "na",
+                            "quantification": "na"
+                        },
+                        "uniquely_mapped_pct": 91.0,
+                        "aligned_reads": null,
+                        "salmon_mapped_pct": null,
+                        "duplication_pct": null,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 90.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 7.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 0.8
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S06",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "fail"
+                        },
+                        "uniquely_mapped_pct": 80.0,
+                        "aligned_reads": 30000000,
+                        "salmon_mapped_pct": 45.0,
+                        "duplication_pct": 28.0,
+                        "kraken": {
+                            "status": "no_data",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "ok",
+                    "status_reason": null,
+                    "contrasts": [
+                        {
+                            "contrast_id": "hND6_vs_mCherry",
+                            "n_up": 4,
+                            "n_down": 0,
+                            "alpha": 0.05,
+                            "lfc_threshold": 1,
+                            "top_pathways": [
+                                
+                            ]
+                        },
+                        {
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "n_up": 4,
+                            "n_down": 0,
+                            "alpha": 0.05,
+                            "lfc_threshold": 1,
+                            "top_pathways": [
+                                
+                            ]
+                        },
+                        {
+                            "contrast_id": "batch_effect",
+                            "n_up": 0,
+                            "n_down": 1,
+                            "alpha": 0.05,
+                            "lfc_threshold": 1,
+                            "top_pathways": [
+                                
+                            ]
+                        }
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        "vst_small_matrix_fallback"
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": 0.66005598164592,
+                        "flag": "fail",
+                        "groups": [
+                            {
+                                "group": "hND6",
+                                "n": 3,
+                                "min_spearman": 0.704045875375741
+                            },
+                            {
+                                "group": "mCherry",
+                                "n": 3,
+                                "min_spearman": 0.66005598164592
+                            }
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "not_run",
+                    "wgcna": "not_run",
+                    "string_ppi": "not_run"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 1
+                }
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:17:32.098336677",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "PRJ042"
+                        },
+                        "PRJ042.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+                ],
+                "json": [
+                    [
+                        {
+                            "id": "PRJ042"
+                        },
+                        "PRJ042.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-08T17:19:39.62908835",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "sample_status header only - identical to QC only": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": null,
+                "analysis_id": "PRJ042",
+                "sample_count": 6,
+                "qc": {
+                    "n_pass": 1,
+                    "n_warn": 1,
+                    "n_fail": 3,
+                    "n_na": 1,
+                    "n_dropped": 0,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_salmon_mapped_pct": 75.0,
+                        "warn_salmon_mapped_pct": 50.0,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S01",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 88.2,
+                        "aligned_reads": 36880000,
+                        "salmon_mapped_pct": 81.4,
+                        "duplication_pct": 42.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 71.3,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 12.4
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 2.5
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Saccharomyces cerevisiae",
+                                    "rank": "S",
+                                    "pct": 0.6
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S02",
+                        "pipeline_status": "ok",
+                        "qc_status": "warn",
+                        "flags": {
+                            "alignment": "warn",
+                            "read_depth": "warn",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 79.5,
+                        "aligned_reads": 29700000,
+                        "salmon_mapped_pct": 84.0,
+                        "duplication_pct": 35.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 82.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "name_1",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                },
+                                {
+                                    "name": "[Clostridium] scindens",
+                                    "rank": "S",
+                                    "pct": 1.5
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 0.9
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 0.5
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S03",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "fail",
+                            "read_depth": "warn",
+                            "quantification": "warn"
+                        },
+                        "uniquely_mapped_pct": 45.0,
+                        "aligned_reads": 5000000,
+                        "salmon_mapped_pct": 50.0,
+                        "duplication_pct": 50.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 80.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 10.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 4.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S04",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "fail",
+                            "quantification": "pass"
+                        },
+                        "uniquely_mapped_pct": 85.0,
+                        "aligned_reads": 4895000,
+                        "salmon_mapped_pct": 75.0,
+                        "duplication_pct": 61.0,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 65.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 21.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 6.0
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct": 3.0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S05",
+                        "pipeline_status": "ok",
+                        "qc_status": "na",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "na",
+                            "quantification": "na"
+                        },
+                        "uniquely_mapped_pct": 91.0,
+                        "aligned_reads": null,
+                        "salmon_mapped_pct": null,
+                        "duplication_pct": null,
+                        "kraken": {
+                            "status": "ok",
+                            "unclassified_pct": 90.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct": 7.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct": 1.2
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct": 0.8
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S06",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass",
+                            "quantification": "fail"
+                        },
+                        "uniquely_mapped_pct": 80.0,
+                        "aligned_reads": 30000000,
+                        "salmon_mapped_pct": 45.0,
+                        "duplication_pct": 28.0,
+                        "kraken": {
+                            "status": "no_data",
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "not_run",
+                    "status_reason": null,
+                    "contrasts": [
+                        
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": null,
+                        "flag": "na",
+                        "groups": [
+                            
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "not_run",
+                    "wgcna": "not_run",
+                    "string_ppi": "not_run"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 1
+                }
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:17:29.399985383",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "DE warnings and replication - edge cases": {
+        "content": [
+            {
+                "status": "ok",
+                "status_reason": null,
+                "contrasts": [
+                    {
+                        "contrast_id": "treatedA_vs_control",
+                        "n_up": 4,
+                        "n_down": 3,
+                        "alpha": 0.05,
+                        "lfc_threshold": 1.0,
+                        "top_pathways": [
+                            
+                        ]
+                    }
+                ],
+                "skipped_contrasts": [
+                    "treatedB_vs_control",
+                    "batch_effect"
+                ],
+                "warnings": [
+                    "samples_missing_from_matrix:3",
+                    "design_unfittable_after_drop",
+                    "low_replication:treatedA_vs_control",
+                    "contrast_skipped_low_replicates:treatedB_vs_control",
+                    "contrast_skipped_unfittable_design:batch_effect",
+                    "dispersion_fit_fallback",
+                    "vst_small_matrix_fallback",
+                    "vst_log2_fallback",
+                    "apeglm_fallback_ashr:treatedA_vs_control"
+                ],
+                "replicate_correlation": {
+                    "min_spearman": 0.5,
+                    "flag": "fail",
+                    "groups": [
+                        {
+                            "group": "control",
+                            "n": 3,
+                            "min_spearman": 0.95
+                        },
+                        {
+                            "group": "treatedA",
+                            "n": 3,
+                            "min_spearman": 0.85
+                        },
+                        {
+                            "group": "treatedB",
+                            "n": 1,
+                            "min_spearman": null
+                        },
+                        {
+                            "group": "treatedC",
+                            "n": 0,
+                            "min_spearman": null
+                        },
+                        {
+                            "group": "treatedD",
+                            "n": 3,
+                            "min_spearman": null
+                        }
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:18:36.74658959",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "no testable contrast": {
+        "content": [
+            {
+                "status": "empty",
+                "status_reason": "no_contrasts_testable",
+                "contrasts": [
+                    
+                ],
+                "skipped_contrasts": [
+                    "treatedA_vs_control",
+                    "treatedB_vs_control"
+                ],
+                "warnings": [
+                    "samples_missing_from_matrix:2",
+                    "contrast_skipped_low_replicates:treatedA_vs_control",
+                    "contrast_skipped_low_replicates:treatedB_vs_control",
+                    "vst_small_matrix_fallback"
+                ],
+                "replicate_correlation": {
+                    "min_spearman": 0.72,
+                    "flag": "fail",
+                    "groups": [
+                        {
+                            "group": "control",
+                            "n": 2,
+                            "min_spearman": 0.72
+                        },
+                        {
+                            "group": "treatedA",
+                            "n": 1,
+                            "min_spearman": null
+                        },
+                        {
+                            "group": "treatedB",
+                            "n": 1,
+                            "min_spearman": null
+                        }
+                    ]
+                }
+            },
+            {
+                "gsva": "not_run",
+                "wgcna": "not_run",
+                "string_ppi": "skipped"
+            },
+            [
+                "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
+            ]
+        ],
+        "timestamp": "2026-12-08T17:18:42.614976919",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

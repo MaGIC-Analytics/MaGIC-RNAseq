@@ -12,6 +12,9 @@ include { optionalModuleFlags    } from '../subworkflows/local/utils_nfcore_rnas
 include { PREPARE_REFERENCE      } from '../subworkflows/local/prepare_reference'
 include { FASTQ_PREPROCESS       } from '../subworkflows/local/fastq_preprocess'
 include { ALIGN_QUANT            } from '../subworkflows/local/align_quant'
+include { BAM_PROCESSING_QC      } from '../subworkflows/local/bam_processing_qc'
+include { BIGWIG                 } from '../subworkflows/local/bigwig'
+include { CONTAMINANT_SCREEN     } from '../subworkflows/local/contaminant_screen'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -128,6 +131,42 @@ workflow RNASEQ {
     // === TASK 09 END ===
 
     // === TASK 10 BEGIN: BAM_PROCESSING_QC, BIGWIG, CONTAMINANT_SCREEN ===
+
+    //
+    // SUBWORKFLOW: Coordinate sort, Picard duplicate marking (flagged, never removed), samtools
+    // statistics, seven RSeQC tools, Qualimap and dupRadar, all on the marked genome BAM
+    //
+    BAM_PROCESSING_QC (
+        ch_genome_bam,
+        ch_fasta_fai,
+        ch_gene_bed,
+        ch_gtf.map { gtf -> [ [:], gtf ] }
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(BAM_PROCESSING_QC.out.multiqc_files)
+
+    //
+    // SUBWORKFLOW: bigWig coverage tracks from the marked BAM (PLAN.md 5.7)
+    //
+    BIGWIG (
+        BAM_PROCESSING_QC.out.bam,
+        ch_chrom_sizes
+    )
+
+    //
+    // SUBWORKFLOW: Kraken2 and Bracken on the STAR unmapped reads or on the subsampled fastp
+    // output (FASTQ_PREPROCESS.out.trimmed, never the filtered reads; PLAN.md 14.5 item 5)
+    //
+    if (!params.skip_kraken) {
+        CONTAMINANT_SCREEN (
+            ch_unmapped_fastq,
+            ch_reads_trimmed,
+            ch_kraken_db,
+            params.kraken_input,
+            params.bracken_level
+        )
+        ch_multiqc_files = ch_multiqc_files.mix(CONTAMINANT_SCREEN.out.multiqc_files)
+    }
+
     // === TASK 10 END ===
 
     // === TASK 12 BEGIN: quantification merge, DIFFERENTIAL_ANALYSIS ===
@@ -155,36 +194,55 @@ workflow RNASEQ {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+    def ch_versions_yaml = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
+
+    // The same content twice: the copy MultiQC reads (*_mqc_versions.yml) and
+    // pipeline_info/software_versions.yml (PLAN.md 4.3, 5.10). MULTIQC's own version is not on
+    // the topic: the collated file is one of its inputs.
+    def ch_collated_versions = ch_versions_yaml
         .collectFile(
             storeDir: "${outdir}/pipeline_info",
             name:  'rnaseq_software_'  + 'mqc_'  + 'versions.yml',
             sort: true,
             newLine: true
         )
+    ch_versions_yaml
+        .collectFile(
+            storeDir: "${outdir}/pipeline_info",
+            name: 'software_versions.yml',
+            sort: true,
+            newLine: true
+        )
 
     //
-    // MODULE: MultiQC
+    // MODULE: MultiQC. Files: every multiqc_files emit, the strandedness table, failed_samples.tsv
+    // (in every run, header-only or not; MultiQC writes its section only when it holds a row),
+    // the collated versions and the workflow summary. Configs: the pipeline's, then
+    // --multiqc_config, so the user's file overrides the pipeline's.
     //
-    ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
+    ch_multiqc_files = ch_multiqc_files
+        .mix(ch_strand_table)
+        .mix(ch_failed_samples)
+        .mix(ch_collated_versions)
     def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
     def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
     ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
+    def multiqc_configs = [ file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true) ] +
+        (multiqc_config ? [ file(multiqc_config, checkIfExists: true) ] : [])
     MULTIQC(
         ch_multiqc_files.flatten().collect().map { files ->
             [
-                [id: 'rnaseq'],
+                [id: 'multiqc'],
                 files,
-                multiqc_config
-                    ? file(multiqc_config, checkIfExists: true)
-                    : file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true),
+                multiqc_configs,
                 multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
                 [],
                 [],
             ]
         }
     )
+    def ch_multiqc_data = MULTIQC.out.data // [ [id: 'multiqc'], multiqc_data dir ]; SUMMARY_JSON input (task 12)
     // === TASK 10 END ===
 
     // === TASK 12 BEGIN: SUMMARY_JSON ===

@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "contaminant_screen"
+description: |
+  Kraken2 and Bracken contaminant screening on the STAR unmapped reads (kraken_input 'unmapped')
+  or on a fixed-seed subsample of the fastp output (kraken_input 'trimmed'). A sample whose FASTQ
+  holds no record never reaches Kraken2 (on the 'trimmed' input this guard also runs before
+  the subsample, because fq 0.12.0 fails on an empty FASTQ); a Kraken2 report goes to Bracken only if a taxon at
+  exactly the requested rank has at least 10 reads (Bracken's default threshold). Each skipped
+  sample gets a log warning. Both guards pass every sample in stub runs. MultiQC gets one file
+  per screened sample: the Bracken kraken-style report when Bracken ran, otherwise the Kraken2
+  report.
+keywords:
+  - kraken2
+  - bracken
+  - contamination
+components:
+  - fq/subsample
+  - kraken2/kraken2
+  - bracken/bracken
+input:
+  - ch_unmapped_fastq:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ], STAR unmapped reads
+  - ch_trimmed_reads:
+      description: Channel [ meta, fastq | [ fastq, fastq ] ], fastp output before BBSplit and SortMeRNA
+  - ch_kraken_db:
+      description: Value channel, [ [:], Kraken2 database directory with the Bracken kmer distributions ]
+  - kraken_input:
+      description: String, 'unmapped' or 'trimmed'
+  - bracken_level:
+      description: String, Bracken rank code (e.g. 'S')
+output:
+  - kraken_report:
+      description: Channel [ meta, <id>.kraken2.report.txt ]
+  - bracken_report:
+      description: Channel [ meta, <id>.tsv ]
+  - multiqc_files:
+      description: Channel of bare paths, one Kraken-type report per screened sample
+authors:
+  - "MAGIC Bioinformatics Core"
+maintainers:
+  - "MAGIC Bioinformatics Core"

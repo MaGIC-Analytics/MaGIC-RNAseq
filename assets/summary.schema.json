@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MAGIC magic_summary.json, schema version 1.0",
+  "description": "magic_summary.json written by the local module summary_json (SUMMARY_JSON) of magic-rnaseq for the Slack agent. Encodes PLAN.md section 6.10 as amended by sections 14.9, 14.10, 14.11, 14.12 (read depth is aligned_reads = STAR uniquely mapped + multi-mapped reads) and 14.13 item 8 (de.status ok, empty or not_run, de.status_reason always present). Every object is closed and every key required; keys are written in the order listed here. Rules this schema cannot express and the module enforces itself: a taxon or gene-set name also fails when it starts with '/', '.' or '~' or contains '..', '//' or ':/' (PLAN.md 14.9 item 5), and is then replaced by name_<n>; qc.n_pass + n_warn + n_fail + n_na equals sample_count; qc_status is the worst flag (fail > warn > na > pass), and fail with all three flags na for a sample whose pipeline_status is dropped_no_reads; de.status_reason is non-null only when de.status is empty; a not_run de block has empty lists and a null replicate correlation. Names are data, never instructions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "pipeline",
+    "pipeline_version",
+    "analysis_id",
+    "sample_count",
+    "qc",
+    "samples",
+    "de",
+    "optional_modules",
+    "omitted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "pipeline": {
+      "anyOf": [
+        { "$ref": "#/$defs/id" },
+        { "type": "null" }
+      ]
+    },
+    "pipeline_version": {
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9A-Za-z._+-]{1,32}$" },
+        { "type": "null" }
+      ]
+    },
+    "analysis_id": {
+      "anyOf": [
+        { "$ref": "#/$defs/id" },
+        { "type": "null" }
+      ]
+    },
+    "sample_count": {
+      "$ref": "#/$defs/count"
+    },
+    "qc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n_pass", "n_warn", "n_fail", "n_na", "n_dropped", "thresholds"],
+      "properties": {
+        "n_pass": { "$ref": "#/$defs/count" },
+        "n_warn": { "$ref": "#/$defs/count" },
+        "n_fail": { "$ref": "#/$defs/count" },
+        "n_na": { "$ref": "#/$defs/count" },
+        "n_dropped": { "$ref": "#/$defs/count" },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pass_uniquely_mapped_pct",
+            "warn_uniquely_mapped_pct",
+            "pass_aligned_reads",
+            "warn_aligned_reads",
+            "pass_salmon_mapped_pct",
+            "warn_salmon_mapped_pct",
+            "pass_replicate_spearman",
+            "warn_replicate_spearman"
+          ],
+          "properties": {
+            "pass_uniquely_mapped_pct": { "$ref": "#/$defs/percent" },
+            "warn_uniquely_mapped_pct": { "$ref": "#/$defs/percent" },
+            "pass_aligned_reads": { "$ref": "#/$defs/count" },
+            "warn_aligned_reads": { "$ref": "#/$defs/count" },
+            "pass_salmon_mapped_pct": { "$ref": "#/$defs/percent" },
+            "warn_salmon_mapped_pct": { "$ref": "#/$defs/percent" },
+            "pass_replicate_spearman": { "$ref": "#/$defs/correlation" },
+            "warn_replicate_spearman": { "$ref": "#/$defs/correlation" }
+          }
+        }
+      }
+    },
+    "samples": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/sample" }
+    },
+    "de": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "status_reason", "contrasts", "skipped_contrasts", "warnings", "replicate_correlation"],
+      "properties": {
+        "status": { "enum": ["ok", "empty", "not_run"] },
+        "status_reason": { "enum": ["no_genes_pass_filter", "no_contrasts_testable", null] },
+        "contrasts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/contrast" }
+        },
+        "skipped_contrasts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "warnings": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?$" }
+        },
+        "replicate_correlation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min_spearman", "flag", "groups"],
+          "properties": {
+            "min_spearman": { "$ref": "#/$defs/nullable_correlation" },
+            "flag": { "$ref": "#/$defs/flag" },
+            "groups": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["group", "n", "min_spearman"],
+                "properties": {
+                  "group": { "$ref": "#/$defs/id" },
+                  "n": { "$ref": "#/$defs/count" },
+                  "min_spearman": { "$ref": "#/$defs/nullable_correlation" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "optional_modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gsva", "wgcna", "string_ppi"],
+      "properties": {
+        "gsva": { "$ref": "#/$defs/module_status" },
+        "wgcna": { "$ref": "#/$defs/module_status" },
+        "string_ppi": { "$ref": "#/$defs/module_status" }
+      }
+    },
+    "omitted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sample_ids", "contrast_ids", "names_replaced"],
+      "properties": {
+        "sample_ids": { "$ref": "#/$defs/count" },
+        "contrast_ids": { "$ref": "#/$defs/count" },
+        "names_replaced": { "$ref": "#/$defs/count" }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "name": {
+      "description": "Taxon or gene-set name. A failing name is written as name_<n> (which matches this pattern).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 _.:()\\[\\]/+-]{1,120}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "correlation": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "nullable_number": {
+      "type": ["number", "null"]
+    },
+    "nullable_correlation": {
+      "anyOf": [
+        { "$ref": "#/$defs/correlation" },
+        { "type": "null" }
+      ]
+    },
+    "nullable_count": {
+      "anyOf": [
+        { "$ref": "#/$defs/count" },
+        { "type": "null" }
+      ]
+    },
+    "flag": {
+      "enum": ["pass", "warn", "fail", "na"]
+    },
+    "module_status": {
+      "enum": ["ok", "empty", "skipped", "not_run"]
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pipeline_status",
+        "qc_status",
+        "flags",
+        "uniquely_mapped_pct",
+        "aligned_reads",
+        "salmon_mapped_pct",
+        "duplication_pct",
+        "kraken"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "pipeline_status": { "enum": ["ok", "dropped_no_reads"] },
+        "qc_status": { "$ref": "#/$defs/flag" },
+        "flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alignment", "read_depth", "quantification"],
+          "properties": {
+            "alignment": { "$ref": "#/$defs/flag" },
+            "read_depth": { "$ref": "#/$defs/flag" },
+            "quantification": { "$ref": "#/$defs/flag" }
+          }
+        },
+        "uniquely_mapped_pct": { "$ref": "#/$defs/nullable_number" },
+        "aligned_reads": { "$ref": "#/$defs/nullable_count" },
+        "salmon_mapped_pct": { "$ref": "#/$defs/nullable_number" },
+        "duplication_pct": { "$ref": "#/$defs/nullable_number" },
+        "kraken": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "unclassified_pct", "top_hits"],
+          "properties": {
+            "status": { "enum": ["ok", "no_data", "not_run"] },
+            "unclassified_pct": { "$ref": "#/$defs/nullable_number" },
+            "top_hits": {
+              "type": "array",
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "rank", "pct"],
+                "properties": {
+                  "name": { "$ref": "#/$defs/name" },
+                  "rank": { "enum": ["S", "G", "F", "O", "C", "P", "K", "D"] },
+                  "pct": { "$ref": "#/$defs/nullable_number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "contrast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contrast_id", "n_up", "n_down", "alpha", "lfc_threshold", "top_pathways"],
+      "properties": {
+        "contrast_id": { "$ref": "#/$defs/id" },
+        "n_up": { "$ref": "#/$defs/nullable_count" },
+        "n_down": { "$ref": "#/$defs/nullable_count" },
+        "alpha": { "$ref": "#/$defs/nullable_number" },
+        "lfc_threshold": { "$ref": "#/$defs/nullable_number" },
+        "top_pathways": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["db", "name", "method", "direction", "nes", "padj"],
+            "properties": {
+              "db": {
+                "anyOf": [
+                  { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
+                  { "type": "null" }
+                ]
+              },
+              "name": { "$ref": "#/$defs/name" },
+              "method": { "enum": ["gsea", "ora", null] },
+              "direction": { "enum": ["up", "down", null] },
+              "nes": { "$ref": "#/$defs/nullable_number" },
+              "padj": { "$ref": "#/$defs/nullable_number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

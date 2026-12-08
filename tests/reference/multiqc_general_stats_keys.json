@@ -1,0 +1,1695 @@
+{
+  "_about": "Real MultiQC keys recorded by task 10 (PLAN.md 14.5 item 15) from the magic-rnaseq test profile run (5 yeast samples, paired and single end, Kraken2 on, no BBSplit/SortMeRNA) and, for bracken_probe, the positive-control run on magic-testdata/rnaseq/pipeline/samplesheet_kraken_positive.csv. Sample keys equal the sample IDs except FastQC, which reports paired samples per mate (<id>_1, <id>_2).",
+  "multiqc_version": "1.35",
+  "report_general_stats_data": {
+    "custom_content": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "dupRadar_intercept"
+      ]
+    },
+    "fastqc_raw": {
+      "samples": [
+        "PRJ001_S01_1",
+        "PRJ001_S01_2",
+        "PRJ001_S02_1",
+        "PRJ001_S02_2",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05_1",
+        "PRJ001_S05_2"
+      ],
+      "metrics": [
+        "avg_sequence_length",
+        "median_sequence_length",
+        "percent_duplicates",
+        "percent_fails",
+        "percent_gc",
+        "total_sequences"
+      ]
+    },
+    "fastp": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "adapter_cutting_adapter_trimmed_bases",
+        "adapter_cutting_adapter_trimmed_reads",
+        "after_filtering_gc_content",
+        "after_filtering_q20_bases",
+        "after_filtering_q20_rate",
+        "after_filtering_q30_bases",
+        "after_filtering_q30_rate",
+        "after_filtering_read1_mean_length",
+        "after_filtering_read2_mean_length",
+        "after_filtering_total_bases",
+        "after_filtering_total_reads",
+        "before_filtering_gc_content",
+        "before_filtering_q20_bases",
+        "before_filtering_q20_rate",
+        "before_filtering_q30_bases",
+        "before_filtering_q30_rate",
+        "before_filtering_read1_mean_length",
+        "before_filtering_read2_mean_length",
+        "before_filtering_total_bases",
+        "before_filtering_total_reads",
+        "filtering_result_adapter_dimer_reads",
+        "filtering_result_low_quality_reads",
+        "filtering_result_passed_filter_reads",
+        "filtering_result_too_long_reads",
+        "filtering_result_too_many_N_reads",
+        "filtering_result_too_short_reads",
+        "pct_adapter",
+        "pct_duplication",
+        "pct_surviving_bases",
+        "pct_surviving_reads"
+      ]
+    },
+    "fastqc_trimmed": {
+      "samples": [
+        "PRJ001_S01_1",
+        "PRJ001_S01_2",
+        "PRJ001_S02_1",
+        "PRJ001_S02_2",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05_1",
+        "PRJ001_S05_2"
+      ],
+      "metrics": [
+        "avg_sequence_length",
+        "median_sequence_length",
+        "percent_duplicates",
+        "percent_fails",
+        "percent_gc",
+        "total_sequences"
+      ]
+    },
+    "star": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "avg_input_read_length",
+        "avg_mapped_read_length",
+        "deletion_length",
+        "deletion_rate",
+        "insertion_length",
+        "insertion_rate",
+        "mapped",
+        "mapped_percent",
+        "mismatch_rate",
+        "multimapped",
+        "multimapped_percent",
+        "multimapped_toomany",
+        "multimapped_toomany_percent",
+        "num_ATAC_splices",
+        "num_GCAG_splices",
+        "num_GTAG_splices",
+        "num_annotated_splices",
+        "num_noncanonical_splices",
+        "num_splices",
+        "total_reads",
+        "uniquely_mapped",
+        "uniquely_mapped_percent",
+        "unmapped_mismatches",
+        "unmapped_mismatches_percent",
+        "unmapped_other",
+        "unmapped_other_percent",
+        "unmapped_tooshort",
+        "unmapped_tooshort_percent"
+      ]
+    },
+    "salmon": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "call",
+        "detected_library_type",
+        "em_converged",
+        "end_time",
+        "frag_dist_length",
+        "frag_length_mean",
+        "frag_length_sd",
+        "frag_length_source",
+        "gc_bias_correct",
+        "index_decoy_name_hash",
+        "index_decoy_seq_hash",
+        "index_name_hash",
+        "index_name_hash512",
+        "index_seq_hash",
+        "index_seq_hash512",
+        "inference_path",
+        "inference_truncated_mass",
+        "library_types",
+        "mapping_type",
+        "meta_info_complete",
+        "num_alignments_below_threshold_for_mapped_fragments_vm",
+        "num_bias_bins",
+        "num_bootstraps",
+        "num_decoy_fragments",
+        "num_decoy_targets",
+        "num_dovetail_fragments",
+        "num_em_iterations",
+        "num_eq_classes",
+        "num_fragments_filtered_vm",
+        "num_libraries",
+        "num_mapped",
+        "num_orphan",
+        "num_processed",
+        "num_valid_targets",
+        "opt_type",
+        "peak_rss_kb",
+        "percent_mapped",
+        "pos_bias_correct",
+        "range_factorization_bins",
+        "salmon_version",
+        "samp_type",
+        "seq_bias_correct",
+        "serialized_eq_classes",
+        "start_time",
+        "total_time_seconds"
+      ]
+    },
+    "salmon_3": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "ISF",
+        "ISR",
+        "IU",
+        "MSF",
+        "MSR",
+        "MU",
+        "OSF",
+        "OSR",
+        "OU",
+        "SF",
+        "SR",
+        "U",
+        "compatible_fragment_ratio",
+        "expected_format",
+        "num_assigned_fragments",
+        "num_compatible_fragments",
+        "num_frags_with_concordant_consistent_mappings",
+        "num_frags_with_inconsistent_or_orphan_mappings",
+        "num_incompatible_fragments",
+        "strand_mapping_bias"
+      ]
+    },
+    "samtools": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "1st_fragments",
+        "average_first_fragment_length",
+        "average_last_fragment_length",
+        "average_length",
+        "average_quality",
+        "bases_duplicated",
+        "bases_mapped",
+        "bases_mapped_(cigar)",
+        "bases_trimmed",
+        "error_rate",
+        "filtered_sequences",
+        "insert_size_average",
+        "insert_size_standard_deviation",
+        "inward_oriented_pairs",
+        "is_sorted",
+        "last_fragments",
+        "maximum_first_fragment_length",
+        "maximum_last_fragment_length",
+        "maximum_length",
+        "mismatches",
+        "non-primary_alignments",
+        "outward_oriented_pairs",
+        "pairs_on_different_chromosomes",
+        "pairs_with_other_orientation",
+        "percentage_of_properly_paired_reads_(%)",
+        "raw_total_sequences",
+        "reads_MQ0",
+        "reads_MQ0_percent",
+        "reads_QC_failed",
+        "reads_QC_failed_percent",
+        "reads_duplicated",
+        "reads_duplicated_percent",
+        "reads_mapped",
+        "reads_mapped_and_paired",
+        "reads_mapped_and_paired_percent",
+        "reads_mapped_percent",
+        "reads_paired",
+        "reads_paired_percent",
+        "reads_properly_paired",
+        "reads_properly_paired_percent",
+        "reads_unmapped",
+        "reads_unmapped_percent",
+        "sequences",
+        "supplementary_alignments",
+        "total_first_fragment_length",
+        "total_last_fragment_length",
+        "total_length"
+      ]
+    },
+    "samtools_3": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "duplicates_failed",
+        "duplicates_passed",
+        "flagstat_total",
+        "mapped_failed",
+        "mapped_failed_pct",
+        "mapped_passed",
+        "mapped_passed_pct",
+        "paired in sequencing_failed",
+        "paired in sequencing_passed",
+        "properly paired_failed",
+        "properly paired_failed_pct",
+        "properly paired_passed",
+        "properly paired_passed_pct",
+        "read1_failed",
+        "read1_passed",
+        "read2_failed",
+        "read2_passed",
+        "secondary_failed",
+        "secondary_passed",
+        "singletons_failed",
+        "singletons_failed_pct",
+        "singletons_passed",
+        "singletons_passed_pct",
+        "supplementary_failed",
+        "supplementary_passed",
+        "total_failed",
+        "total_passed",
+        "with itself and mate mapped_failed",
+        "with itself and mate mapped_passed",
+        "with mate mapped to a different chr (mapQ >= 5)_failed",
+        "with mate mapped to a different chr (mapQ >= 5)_passed",
+        "with mate mapped to a different chr_failed",
+        "with mate mapped to a different chr_passed"
+      ]
+    },
+    "picard": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "ESTIMATED_LIBRARY_SIZE",
+        "LIBRARY",
+        "PERCENT_DUPLICATION",
+        "READ_PAIRS_EXAMINED",
+        "READ_PAIR_DUPLICATES",
+        "READ_PAIR_OPTICAL_DUPLICATES",
+        "SECONDARY_OR_SUPPLEMENTARY_RDS",
+        "UNMAPPED_READS",
+        "UNPAIRED_READS_EXAMINED",
+        "UNPAIRED_READ_DUPLICATES"
+      ]
+    },
+    "rseqc": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "mapq_gte_mapq_cut_unique",
+        "mapq_lt_mapq_cut_non-unique",
+        "non-splice_reads",
+        "non_primary_hits",
+        "optical_pcr_duplicate",
+        "proper-paired_reads_map_to_different_chrom",
+        "proper_pairs_percent",
+        "qc_failed",
+        "read_1",
+        "read_2",
+        "reads_map_to_antisense",
+        "reads_map_to_sense",
+        "reads_mapped_in_proper_pairs",
+        "splice_reads",
+        "total_records",
+        "unique_percent",
+        "unmapped_reads"
+      ]
+    },
+    "qualimap": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "3_bias",
+        "5_3_bias",
+        "5_bias",
+        "ambiguous_alignments",
+        "non_unique_alignments",
+        "not_aligned",
+        "reads_aligned",
+        "reads_aligned_exonic",
+        "reads_aligned_genes",
+        "reads_aligned_intergenic",
+        "reads_aligned_intronic",
+        "reads_aligned_overlapping_exon",
+        "total_alignments"
+      ]
+    },
+    "kraken": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "metrics": [
+        "pct_top_n",
+        "pct_top_one",
+        "pct_unclassified"
+      ]
+    }
+  },
+  "report_saved_raw_data": {
+    "junction_saturation_known": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "10.0",
+          "100.0",
+          "15.0",
+          "20.0",
+          "25.0",
+          "30.0",
+          "35.0",
+          "40.0",
+          "45.0",
+          "5.0",
+          "50.0",
+          "55.0",
+          "60.0",
+          "65.0",
+          "70.0",
+          "75.0",
+          "80.0",
+          "85.0",
+          "90.0",
+          "95.0"
+        ]
+      }
+    },
+    "junction_saturation_novel": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "10.0",
+          "100.0",
+          "15.0",
+          "20.0",
+          "25.0",
+          "30.0",
+          "35.0",
+          "40.0",
+          "45.0",
+          "5.0",
+          "50.0",
+          "55.0",
+          "60.0",
+          "65.0",
+          "70.0",
+          "75.0",
+          "80.0",
+          "85.0",
+          "90.0",
+          "95.0"
+        ]
+      }
+    },
+    "multiqc_dupradar": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "1.00781053162006",
+          "12.569130216189",
+          "128.654970760234",
+          "18.4254606365159",
+          "26.4850548618993",
+          "3.7037037037037",
+          "38.0281690140845",
+          "55.7341907824223",
+          "7161.67664670659",
+          "8.51063829787234"
+        ]
+      }
+    },
+    "multiqc_fastp": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "adapter_cutting",
+          "command",
+          "duplication",
+          "filtering_result",
+          "insert_size",
+          "read1_after_filtering",
+          "read1_before_filtering",
+          "read2_after_filtering",
+          "read2_before_filtering",
+          "summary"
+        ]
+      }
+    },
+    "multiqc_fastqc_fastqc_raw": {
+      "samples": [
+        "PRJ001_S01_1",
+        "PRJ001_S01_2",
+        "PRJ001_S02_1",
+        "PRJ001_S02_2",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05_1",
+        "PRJ001_S05_2"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "%GC",
+          "Encoding",
+          "File type",
+          "Filename",
+          "Mean Length",
+          "Median Length",
+          "Sequence length",
+          "Total Bases",
+          "Total Sequences",
+          "adapter_content",
+          "avg_sequence_length",
+          "basic_statistics",
+          "median_sequence_length",
+          "overrepresented_sequences",
+          "per_base_n_content",
+          "per_base_sequence_content",
+          "per_base_sequence_quality",
+          "per_sequence_gc_content",
+          "per_sequence_quality_scores",
+          "sequence_duplication_levels",
+          "sequence_length_distribution",
+          "total_deduplicated_percentage"
+        ]
+      }
+    },
+    "multiqc_fastqc_fastqc_trimmed": {
+      "samples": [
+        "PRJ001_S01_1",
+        "PRJ001_S01_2",
+        "PRJ001_S02_1",
+        "PRJ001_S02_2",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05_1",
+        "PRJ001_S05_2"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "%GC",
+          "Encoding",
+          "File type",
+          "Filename",
+          "Mean Length",
+          "Median Length",
+          "Sequence length",
+          "Total Bases",
+          "Total Sequences",
+          "adapter_content",
+          "avg_sequence_length",
+          "basic_statistics",
+          "median_sequence_length",
+          "overrepresented_sequences",
+          "per_base_n_content",
+          "per_base_sequence_content",
+          "per_base_sequence_quality",
+          "per_sequence_gc_content",
+          "per_sequence_quality_scores",
+          "sequence_duplication_levels",
+          "sequence_length_distribution",
+          "total_deduplicated_percentage"
+        ]
+      }
+    },
+    "multiqc_general_stats": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S01_1",
+        "PRJ001_S01_2",
+        "PRJ001_S02",
+        "PRJ001_S02_1",
+        "PRJ001_S02_2",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05",
+        "PRJ001_S05_1",
+        "PRJ001_S05_2"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "custom_content_dupradar-dupRadar_intercept",
+          "fastp-after_filtering_gc_content",
+          "fastp-after_filtering_q30_bases",
+          "fastp-after_filtering_q30_rate",
+          "fastp-before_filtering_read1_mean_length",
+          "fastp-before_filtering_read2_mean_length",
+          "fastp-filtering_result_passed_filter_reads",
+          "fastp-pct_adapter",
+          "fastp-pct_duplication",
+          "fastp-pct_surviving_bases",
+          "fastp-pct_surviving_reads",
+          "kraken-pct_top_n",
+          "kraken-pct_top_one",
+          "kraken-pct_unclassified",
+          "picard_mark_duplicates-PERCENT_DUPLICATION",
+          "qualimap_rnaseq-5_3_bias",
+          "qualimap_rnaseq-reads_aligned",
+          "qualimap_rnaseq-reads_aligned_exonic",
+          "qualimap_rnaseq-reads_aligned_intergenic",
+          "qualimap_rnaseq-reads_aligned_intronic",
+          "qualimap_rnaseq-reads_aligned_overlapping_exon",
+          "rseqc_bam_stat-proper_pairs_percent",
+          "salmon-compatible_fragment_ratio",
+          "salmon-library_types",
+          "salmon-num_mapped",
+          "salmon-percent_mapped",
+          "salmon-strand_mapping_bias",
+          "samtools_flagstat-flagstat_total",
+          "samtools_flagstat-mapped_passed",
+          "samtools_flagstat-mapped_passed_pct",
+          "samtools_stats-error_rate",
+          "samtools_stats-insert_size_average",
+          "samtools_stats-non_primary_alignments",
+          "samtools_stats-raw_total_sequences",
+          "samtools_stats-reads_MQ0_percent",
+          "samtools_stats-reads_mapped",
+          "samtools_stats-reads_mapped_percent",
+          "samtools_stats-reads_properly_paired_percent",
+          "star-mapped",
+          "star-mapped_percent",
+          "star-multimapped",
+          "star-total_reads",
+          "star-uniquely_mapped",
+          "star-uniquely_mapped_percent"
+        ]
+      }
+    },
+    "multiqc_kraken": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object of objects",
+        "keys": [
+          "R",
+          "U"
+        ]
+      }
+    },
+    "multiqc_picard_dups": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "ESTIMATED_LIBRARY_SIZE",
+          "LIBRARY",
+          "PERCENT_DUPLICATION",
+          "READ_PAIRS_EXAMINED",
+          "READ_PAIR_DUPLICATES",
+          "READ_PAIR_OPTICAL_DUPLICATES",
+          "SECONDARY_OR_SUPPLEMENTARY_RDS",
+          "UNMAPPED_READS",
+          "UNPAIRED_READS_EXAMINED",
+          "UNPAIRED_READ_DUPLICATES"
+        ]
+      }
+    },
+    "multiqc_rseqc_bam_stat": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "mapq_gte_mapq_cut_unique",
+          "mapq_lt_mapq_cut_non-unique",
+          "non-splice_reads",
+          "non_primary_hits",
+          "optical_pcr_duplicate",
+          "proper-paired_reads_map_to_different_chrom",
+          "proper_pairs_percent",
+          "qc_failed",
+          "read_1",
+          "read_2",
+          "reads_map_to_antisense",
+          "reads_map_to_sense",
+          "reads_mapped_in_proper_pairs",
+          "splice_reads",
+          "total_records",
+          "unique_percent",
+          "unmapped_reads"
+        ]
+      }
+    },
+    "multiqc_rseqc_infer_experiment": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "failed",
+          "pe_antisense",
+          "pe_sense"
+        ]
+      }
+    },
+    "multiqc_rseqc_junction_annotation": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "known_splicing_events",
+          "known_splicing_events_pct",
+          "known_splicing_junctions",
+          "known_splicing_junctions_pct",
+          "novel_splicing_events",
+          "novel_splicing_events_pct",
+          "novel_splicing_junctions",
+          "novel_splicing_junctions_pct",
+          "partial_novel_splicing_events",
+          "partial_novel_splicing_events_pct",
+          "partial_novel_splicing_junctions",
+          "partial_novel_splicing_junctions_pct",
+          "total_splicing_events",
+          "total_splicing_junctions"
+        ]
+      }
+    },
+    "multiqc_rseqc_read_distribution": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "3_utr_exons_tag_count",
+          "3_utr_exons_tag_pct",
+          "3_utr_exons_tags_kb",
+          "3_utr_exons_total_bases",
+          "5_utr_exons_tag_count",
+          "5_utr_exons_tag_pct",
+          "5_utr_exons_tags_kb",
+          "5_utr_exons_total_bases",
+          "cds_exons_tag_count",
+          "cds_exons_tag_pct",
+          "cds_exons_tags_kb",
+          "cds_exons_total_bases",
+          "introns_tag_count",
+          "introns_tag_pct",
+          "introns_tags_kb",
+          "introns_total_bases",
+          "other_intergenic_tag_count",
+          "other_intergenic_tag_pct",
+          "tes_down_10kb_tag_pct",
+          "tes_down_10kb_tags_kb",
+          "tes_down_1kb-5kb_tag_count",
+          "tes_down_1kb-5kb_total_bases",
+          "tes_down_1kb_tag_count",
+          "tes_down_1kb_tag_pct",
+          "tes_down_1kb_tags_kb",
+          "tes_down_1kb_total_bases",
+          "tes_down_5kb-10kb_tag_count",
+          "tes_down_5kb-10kb_total_bases",
+          "tes_down_5kb_tag_pct",
+          "tes_down_5kb_tags_kb",
+          "total_assigned_tags",
+          "total_reads",
+          "total_tags",
+          "tss_up_10kb_tag_pct",
+          "tss_up_10kb_tags_kb",
+          "tss_up_1kb-5kb_tag_count",
+          "tss_up_1kb-5kb_total_bases",
+          "tss_up_1kb_tag_count",
+          "tss_up_1kb_tag_pct",
+          "tss_up_1kb_tags_kb",
+          "tss_up_1kb_total_bases",
+          "tss_up_5kb-10kb_tag_count",
+          "tss_up_5kb-10kb_total_bases",
+          "tss_up_5kb_tag_pct",
+          "tss_up_5kb_tags_kb"
+        ]
+      }
+    },
+    "multiqc_salmon": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "call",
+          "detected_library_type",
+          "diagnostics",
+          "em_converged",
+          "end_time",
+          "eq_class_properties",
+          "frag_dist_length",
+          "frag_length_mean",
+          "frag_length_sd",
+          "frag_length_source",
+          "gc_bias_correct",
+          "incomplete_meta_info_fields",
+          "index_decoy_name_hash",
+          "index_decoy_seq_hash",
+          "index_name_hash",
+          "index_name_hash512",
+          "index_seq_hash",
+          "index_seq_hash512",
+          "inference_path",
+          "inference_truncated_mass",
+          "length_classes",
+          "library_types",
+          "mapping_type",
+          "meta_info_complete",
+          "num_alignments_below_threshold_for_mapped_fragments_vm",
+          "num_bias_bins",
+          "num_bootstraps",
+          "num_decoy_fragments",
+          "num_decoy_targets",
+          "num_dovetail_fragments",
+          "num_em_iterations",
+          "num_eq_classes",
+          "num_fragments_filtered_vm",
+          "num_libraries",
+          "num_mapped",
+          "num_orphan",
+          "num_processed",
+          "num_valid_targets",
+          "opt_type",
+          "peak_rss_kb",
+          "percent_mapped",
+          "pos_bias_correct",
+          "quant_errors",
+          "range_factorization_bins",
+          "salmon_version",
+          "samp_type",
+          "seq_bias_correct",
+          "serialized_eq_classes",
+          "start_time",
+          "total_time_seconds"
+        ]
+      }
+    },
+    "multiqc_samtools_flagstat": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "duplicates_failed",
+          "duplicates_passed",
+          "flagstat_total",
+          "mapped_failed",
+          "mapped_failed_pct",
+          "mapped_passed",
+          "mapped_passed_pct",
+          "paired in sequencing_failed",
+          "paired in sequencing_passed",
+          "properly paired_failed",
+          "properly paired_failed_pct",
+          "properly paired_passed",
+          "properly paired_passed_pct",
+          "read1_failed",
+          "read1_passed",
+          "read2_failed",
+          "read2_passed",
+          "secondary_failed",
+          "secondary_passed",
+          "singletons_failed",
+          "singletons_failed_pct",
+          "singletons_passed",
+          "singletons_passed_pct",
+          "supplementary_failed",
+          "supplementary_passed",
+          "total_failed",
+          "total_passed",
+          "with itself and mate mapped_failed",
+          "with itself and mate mapped_passed",
+          "with mate mapped to a different chr (mapQ >= 5)_failed",
+          "with mate mapped to a different chr (mapQ >= 5)_passed",
+          "with mate mapped to a different chr_failed",
+          "with mate mapped to a different chr_passed"
+        ]
+      }
+    },
+    "multiqc_samtools_idxstats": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "*",
+          "I"
+        ]
+      }
+    },
+    "multiqc_samtools_stats": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "1st_fragments",
+          "average_first_fragment_length",
+          "average_last_fragment_length",
+          "average_length",
+          "average_quality",
+          "bases_duplicated",
+          "bases_mapped",
+          "bases_mapped_(cigar)",
+          "bases_trimmed",
+          "error_rate",
+          "filtered_sequences",
+          "insert_size_average",
+          "insert_size_standard_deviation",
+          "inward_oriented_pairs",
+          "is_sorted",
+          "last_fragments",
+          "maximum_first_fragment_length",
+          "maximum_last_fragment_length",
+          "maximum_length",
+          "mismatches",
+          "non-primary_alignments",
+          "outward_oriented_pairs",
+          "pairs_on_different_chromosomes",
+          "pairs_with_other_orientation",
+          "percentage_of_properly_paired_reads_(%)",
+          "raw_total_sequences",
+          "reads_MQ0",
+          "reads_MQ0_percent",
+          "reads_QC_failed",
+          "reads_QC_failed_percent",
+          "reads_duplicated",
+          "reads_duplicated_percent",
+          "reads_mapped",
+          "reads_mapped_MQ1",
+          "reads_mapped_and_paired",
+          "reads_mapped_and_paired_percent",
+          "reads_mapped_percent",
+          "reads_paired",
+          "reads_paired_percent",
+          "reads_properly_paired",
+          "reads_properly_paired_percent",
+          "reads_unmapped",
+          "reads_unmapped_percent",
+          "sequences",
+          "supplementary_alignments",
+          "total_first_fragment_length",
+          "total_last_fragment_length",
+          "total_length"
+        ]
+      }
+    },
+    "multiqc_star": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "avg_input_read_length",
+          "avg_mapped_read_length",
+          "deletion_length",
+          "deletion_rate",
+          "insertion_length",
+          "insertion_rate",
+          "mapped",
+          "mapped_percent",
+          "mismatch_rate",
+          "multimapped",
+          "multimapped_percent",
+          "multimapped_toomany",
+          "multimapped_toomany_percent",
+          "num_ATAC_splices",
+          "num_GCAG_splices",
+          "num_GTAG_splices",
+          "num_annotated_splices",
+          "num_noncanonical_splices",
+          "num_splices",
+          "total_reads",
+          "uniquely_mapped",
+          "uniquely_mapped_percent",
+          "unmapped_mismatches",
+          "unmapped_mismatches_percent",
+          "unmapped_other",
+          "unmapped_other_percent",
+          "unmapped_tooshort",
+          "unmapped_tooshort_percent"
+        ]
+      }
+    },
+    "multiqc_strandedness_summary_table": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "declared",
+          "forward_pct",
+          "resolved",
+          "reverse_pct",
+          "status"
+        ]
+      }
+    },
+    "picard_MarkIlluminaAdapters_histogram": {
+      "samples": [],
+      "structure": {
+        "type": "object",
+        "keys": []
+      }
+    },
+    "picard_MeanQualityByCycle_histogram": {
+      "samples": [],
+      "structure": {
+        "type": "object",
+        "keys": []
+      }
+    },
+    "picard_MeanQualityByCycle_histogram_1": {
+      "samples": [],
+      "structure": {
+        "type": "object",
+        "keys": []
+      }
+    },
+    "picard_QualityScoreDistribution_histogram": {
+      "samples": [],
+      "structure": {
+        "type": "object",
+        "keys": []
+      }
+    },
+    "qualimap_rnaseq_cov_hist": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "0",
+          "1",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "2",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "3",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34",
+          "35",
+          "36",
+          "37",
+          "38",
+          "39",
+          "4",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "49",
+          "5",
+          "50",
+          "51",
+          "52",
+          "53",
+          "54",
+          "55",
+          "56",
+          "57",
+          "58",
+          "59",
+          "6",
+          "60",
+          "61",
+          "62",
+          "63",
+          "64",
+          "65",
+          "66",
+          "67",
+          "68",
+          "69",
+          "7",
+          "70",
+          "71",
+          "72",
+          "73",
+          "74",
+          "75",
+          "76",
+          "77",
+          "78",
+          "79",
+          "8",
+          "80"
+        ]
+      }
+    },
+    "qualimap_rnaseq_genome_results": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "3_bias",
+          "5_3_bias",
+          "5_bias",
+          "ambiguous_alignments",
+          "non_unique_alignments",
+          "not_aligned",
+          "reads_aligned",
+          "reads_aligned_exonic",
+          "reads_aligned_genes",
+          "reads_aligned_intergenic",
+          "reads_aligned_intronic",
+          "reads_aligned_overlapping_exon",
+          "total_alignments"
+        ]
+      }
+    },
+    "rseqc_inner_distance": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "-102.5",
+          "-107.5",
+          "-112.5",
+          "-117.5",
+          "-12.5",
+          "-122.5",
+          "-127.5",
+          "-132.5",
+          "-137.5",
+          "-142.5",
+          "-147.5",
+          "-152.5",
+          "-157.5",
+          "-162.5",
+          "-167.5",
+          "-17.5",
+          "-172.5",
+          "-177.5",
+          "-182.5",
+          "-187.5",
+          "-192.5",
+          "-197.5",
+          "-2.5",
+          "-202.5",
+          "-207.5",
+          "-212.5",
+          "-217.5",
+          "-22.5",
+          "-222.5",
+          "-227.5",
+          "-232.5",
+          "-237.5",
+          "-242.5",
+          "-247.5",
+          "-27.5",
+          "-32.5",
+          "-37.5",
+          "-42.5",
+          "-47.5",
+          "-52.5",
+          "-57.5",
+          "-62.5",
+          "-67.5",
+          "-7.5",
+          "-72.5",
+          "-77.5",
+          "-82.5",
+          "-87.5",
+          "-92.5",
+          "-97.5",
+          "102.5",
+          "107.5",
+          "112.5",
+          "117.5",
+          "12.5",
+          "122.5",
+          "127.5",
+          "132.5",
+          "137.5",
+          "142.5",
+          "147.5",
+          "152.5",
+          "157.5",
+          "162.5",
+          "167.5",
+          "17.5",
+          "172.5",
+          "177.5",
+          "182.5",
+          "187.5",
+          "192.5",
+          "197.5",
+          "2.5",
+          "202.5",
+          "207.5",
+          "212.5",
+          "217.5",
+          "22.5",
+          "222.5",
+          "227.5"
+        ]
+      }
+    },
+    "rseqc_junction_saturation_all": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "10.0",
+          "100.0",
+          "15.0",
+          "20.0",
+          "25.0",
+          "30.0",
+          "35.0",
+          "40.0",
+          "45.0",
+          "5.0",
+          "50.0",
+          "55.0",
+          "60.0",
+          "65.0",
+          "70.0",
+          "75.0",
+          "80.0",
+          "85.0",
+          "90.0",
+          "95.0"
+        ]
+      }
+    },
+    "rseqc_read_dups": {
+      "samples": [
+        "PRJ001_S01",
+        "PRJ001_S02",
+        "PRJ001_S03",
+        "PRJ001_S04",
+        "PRJ001_S05"
+      ],
+      "structure": {
+        "type": "object",
+        "keys": [
+          "1",
+          "10",
+          "100",
+          "101",
+          "102",
+          "103",
+          "104",
+          "105",
+          "107",
+          "108",
+          "109",
+          "11",
+          "111",
+          "112",
+          "113",
+          "115",
+          "116",
+          "117",
+          "119",
+          "12",
+          "120",
+          "121",
+          "123",
+          "124",
+          "126",
+          "127",
+          "129",
+          "13",
+          "132",
+          "134",
+          "136",
+          "137",
+          "138",
+          "139",
+          "14",
+          "141",
+          "143",
+          "146",
+          "147",
+          "148",
+          "15",
+          "151",
+          "152",
+          "153",
+          "154",
+          "158",
+          "159",
+          "16",
+          "162",
+          "169",
+          "17",
+          "171",
+          "173",
+          "174",
+          "18",
+          "183",
+          "185",
+          "187",
+          "189",
+          "19",
+          "193",
+          "2",
+          "20",
+          "21",
+          "213",
+          "215",
+          "22",
+          "227",
+          "23",
+          "24",
+          "25",
+          "26",
+          "262",
+          "27",
+          "28",
+          "29",
+          "290",
+          "293",
+          "294",
+          "3"
+        ]
+      }
+    }
+  },
+  "plan_6_10_metrics": {
+    "uniquely_mapped_percent": {
+      "source": "STAR",
+      "found_in": [
+        "report_general_stats_data.star",
+        "report_saved_raw_data.multiqc_star"
+      ],
+      "example": {
+        "PRJ001_S01": 89.32
+      },
+      "unit": "percentage",
+      "note": "report_saved_raw_data.multiqc_general_stats has it under the key star-uniquely_mapped_percent (same value)"
+    },
+    "percent_mapped": {
+      "source": "Salmon",
+      "found_in": [
+        "report_general_stats_data.salmon",
+        "report_saved_raw_data.multiqc_salmon"
+      ],
+      "example": {
+        "PRJ001_S01": 99.32207654245059
+      },
+      "unit": "percentage",
+      "note": "multiqc_general_stats key salmon-percent_mapped"
+    },
+    "PERCENT_DUPLICATION": {
+      "source": "Picard MarkDuplicates",
+      "found_in": [
+        "report_general_stats_data.picard",
+        "report_saved_raw_data.multiqc_picard_dups"
+      ],
+      "example": {
+        "PRJ001_S01": 0.21119
+      },
+      "unit": "fraction (0 to 1)",
+      "note": "report_saved_raw_data.multiqc_general_stats carries picard_mark_duplicates-PERCENT_DUPLICATION already multiplied by 100 (21.119 for PRJ001_S01)"
+    },
+    "pct_unclassified": {
+      "source": "Kraken2 report fed to the kraken module",
+      "found_in": [
+        "report_general_stats_data.kraken"
+      ],
+      "example": {
+        "PRJ001_S01": 100.0
+      },
+      "unit": "percentage",
+      "note": "absent for a sample whose MultiQC input was the Bracken kraken-style report (see bracken_probe); multiqc_general_stats key kraken-pct_unclassified"
+    },
+    "multiqc_kraken": {
+      "found_in": [
+        "report_saved_raw_data.multiqc_kraken"
+      ],
+      "structure": "sample -> rank code -> taxon name -> clade read count",
+      "example": {
+        "PRJ001_S01": {
+          "U": {
+            "unclassified": 8324
+          },
+          "R": {
+            "root": 0
+          }
+        }
+      },
+      "unit": "count (reads; read pairs for paired-end data)"
+    },
+    "filtering_result_passed_filter_reads": {
+      "source": "fastp",
+      "found_in": [
+        "report_general_stats_data.fastp"
+      ],
+      "example": {
+        "PRJ001_S01": 190946.0
+      },
+      "unit": "reads (both mates counted for paired-end data)",
+      "note": "recorded for reference only; not the depth source (PLAN.md 14.12 item 1)"
+    }
+  },
+  "star_depth_counts": {
+    "_about": "Source of the summary's depth metric aligned_reads = uniquely mapped + multi-mapped reads (PLAN.md 14.12 item 1). SUMMARY_JSON looks both counts up by key.",
+    "uniquely_mapped": {
+      "key": "uniquely_mapped",
+      "star_log_line": "Uniquely mapped reads number",
+      "locations": [
+        "report_general_stats_data.star",
+        "report_saved_raw_data.multiqc_star"
+      ],
+      "same_value_in_both": true
+    },
+    "multimapped": {
+      "key": "multimapped",
+      "star_log_line": "Number of reads mapped to multiple loci",
+      "locations": [
+        "report_general_stats_data.star",
+        "report_saved_raw_data.multiqc_star"
+      ],
+      "same_value_in_both": true
+    },
+    "other_sections_with_these_keys": "none under the exact keys; report_saved_raw_data.multiqc_general_stats holds star-uniquely_mapped and star-multimapped (prefixed keys) with the values divided by 1,000,000 (general-stats display scaling)",
+    "not_part_of_aligned_reads": {
+      "key": "multimapped_toomany",
+      "star_log_line": "Number of reads mapped to too many loci",
+      "locations": [
+        "report_general_stats_data.star",
+        "report_saved_raw_data.multiqc_star"
+      ]
+    },
+    "every_sample_has_both": true,
+    "unit": "reads for single-end data, read pairs for paired-end data (confirmed: STAR total_reads equals fastp read1_after_filtering total_reads, and fastp passed-filter reads are twice STAR total_reads for paired samples, once for single-end samples)",
+    "layout": {
+      "PRJ001_S01": "paired",
+      "PRJ001_S02": "paired",
+      "PRJ001_S03": "single",
+      "PRJ001_S04": "single",
+      "PRJ001_S05": "paired"
+    },
+    "total_reads": {
+      "key": "total_reads",
+      "star_log_line": "Number of input reads",
+      "locations": [
+        "report_general_stats_data.star (hidden general-stats column)",
+        "report_saved_raw_data.multiqc_star"
+      ],
+      "unit": "reads (single end) or read pairs (paired end)",
+      "use": "reference only (PLAN.md 14.11 item 16)"
+    },
+    "per_sample": {
+      "PRJ001_S01": {
+        "uniquely_mapped": 85276.0,
+        "multimapped": 1873.0,
+        "aligned_reads_sum": 87149.0,
+        "total_reads": 95473.0,
+        "sum_le_total_reads": true,
+        "multimapped_toomany": 1.0,
+        "fastp_filtering_result_passed_filter_reads": 190946.0,
+        "fastp_over_star_total_reads": 2.0
+      },
+      "PRJ001_S02": {
+        "uniquely_mapped": 43062.0,
+        "multimapped": 921.0,
+        "aligned_reads_sum": 43983.0,
+        "total_reads": 47961.0,
+        "sum_le_total_reads": true,
+        "multimapped_toomany": 0.0,
+        "fastp_filtering_result_passed_filter_reads": 95922.0,
+        "fastp_over_star_total_reads": 2.0
+      },
+      "PRJ001_S03": {
+        "uniquely_mapped": 45693.0,
+        "multimapped": 1144.0,
+        "aligned_reads_sum": 46837.0,
+        "total_reads": 48911.0,
+        "sum_le_total_reads": true,
+        "multimapped_toomany": 0.0,
+        "fastp_filtering_result_passed_filter_reads": 48911.0,
+        "fastp_over_star_total_reads": 1.0
+      },
+      "PRJ001_S04": {
+        "uniquely_mapped": 91879.0,
+        "multimapped": 2330.0,
+        "aligned_reads_sum": 94209.0,
+        "total_reads": 98060.0,
+        "sum_le_total_reads": true,
+        "multimapped_toomany": 1.0,
+        "fastp_filtering_result_passed_filter_reads": 98060.0,
+        "fastp_over_star_total_reads": 1.0
+      },
+      "PRJ001_S05": {
+        "uniquely_mapped": 43369.0,
+        "multimapped": 863.0,
+        "aligned_reads_sum": 44232.0,
+        "total_reads": 47839.0,
+        "sum_le_total_reads": true,
+        "multimapped_toomany": 0.0,
+        "fastp_filtering_result_passed_filter_reads": 95678.0,
+        "fastp_over_star_total_reads": 2.0
+      }
+    }
+  },
+  "bracken_probe": {
+    "_about": "From the positive-control run. PLAN.md 14.9 item 8: unclassified_pct may be null when the Bracken report is the MultiQC input.",
+    "multiqc_kraken_samples": [
+      "PRJ001_KPOS",
+      "PRJ001_S02"
+    ],
+    "PRJ001_KPOS": {
+      "multiqc_input": "Bracken kraken-style report (<id>.kraken2.report_bracken.txt)",
+      "rank_codes": [
+        "C",
+        "D",
+        "F",
+        "G",
+        "K",
+        "O",
+        "P",
+        "R",
+        "S"
+      ],
+      "has_unclassified_U": false,
+      "pct_unclassified_in_general_stats": false,
+      "pct_unclassified": null,
+      "general_stats_kraken": {
+        "pct_top_one": 100.0,
+        "pct_top_n": 100.0
+      },
+      "taxa_at_S": {
+        "Severe acute respiratory syndrome-related coronavirus": 98
+      }
+    },
+    "PRJ001_S02": {
+      "multiqc_input": "Kraken2 report (<id>.kraken2.report.txt)",
+      "rank_codes": [
+        "R",
+        "U"
+      ],
+      "has_unclassified_U": true,
+      "pct_unclassified_in_general_stats": true,
+      "pct_unclassified": 100.0,
+      "general_stats_kraken": {
+        "pct_top_one": 0.0,
+        "pct_top_n": 0.0,
+        "pct_unclassified": 100.0
+      },
+      "taxa_at_S": null
+    },
+    "kraken_and_bracken_report_of_one_sample": "MultiQC 1.35 run by hand on both reports of PRJ001_KPOS: one row (PRJ001_KPOS, from the Bracken report); the Kraken2 report is dropped without a warning ('Found 1 reports'). The pipeline sends one file per sample."
+  },
+  "fastqc_sections": "FastQC under the custom anchors gives report_general_stats_data sections fastqc_raw and fastqc_trimmed and raw data multiqc_fastqc_fastqc_raw and multiqc_fastqc_fastqc_trimmed; paired samples appear as <id>_1 and <id>_2"
+}

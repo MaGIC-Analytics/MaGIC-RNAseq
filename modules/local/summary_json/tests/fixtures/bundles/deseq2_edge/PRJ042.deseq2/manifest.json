@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "module": "deseq2",
+  "analysis_id": "PRJ042",
+  "status": "ok",
+  "status_reason": null,
+  "params": {},
+  "artifacts": [],
+  "metrics": {
+    "n_samples": 6,
+    "n_genes": 30,
+    "contrasts": [
+      {
+        "contrast_id": "treatedA_vs_control",
+        "n_tested": 30,
+        "n_up": 4,
+        "n_down": 3,
+        "alpha": 0.05,
+        "lfc_threshold": 1.0
+      }
+    ],
+    "replicate_correlation": [
+      {
+        "group": "bad group",
+        "n": 2,
+        "min_spearman": 0.5
+      },
+      {
+        "group": "control",
+        "n": 3,
+        "min_spearman": 0.95
+      },
+      {
+        "group": "treatedA",
+        "n": 3,
+        "min_spearman": 0.85
+      },
+      {
+        "group": "treatedB",
+        "n": 1,
+        "min_spearman": null
+      },
+      {
+        "group": "treatedC",
+        "n": 0,
+        "min_spearman": null
+      },
+      {
+        "group": "treatedD",
+        "n": 3,
+        "min_spearman": null
+      }
+    ]
+  },
+  "warnings": [
+    "samples_missing_from_matrix:3",
+    "design_unfittable_after_drop",
+    "low_replication:treatedA_vs_control",
+    "contrast_skipped_low_replicates:treatedB_vs_control",
+    "contrast_skipped_unfittable_design:batch_effect",
+    "dispersion_fit_fallback",
+    "vst_small_matrix_fallback",
+    "vst_log2_fallback",
+    "apeglm_fallback_ashr:treatedA_vs_control",
+    "Bad Code",
+    "code:bad id;x"
+  ]
+}

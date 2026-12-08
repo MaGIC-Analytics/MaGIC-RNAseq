@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "summary_json"
+description: |
+  Writes `magic_summary.json`, a small, strictly sanitized summary of one RNA-seq analysis for a
+  Slack agent: per-sample QC flags from MultiQC's data directory, the dropped samples of the
+  pipeline's `failed_samples.tsv`, and the DE, pathway and optional-module results read from
+  bundle manifests only. Python standard library only. The format is fixed by
+  `assets/summary.schema.json` of magic-rnaseq (version 1.0). A local module of magic-rnaseq
+  (PLAN.md 14.14 item 1): the metrics it reads are specific to this pipeline.
+
+  Metrics are looked up by MultiQC metric key across all general-statistics sections (sorted by
+  name) and then `report_saved_raw_data`, never by section name: STAR `uniquely_mapped_percent`;
+  read depth `aligned_reads` = STAR `uniquely_mapped` + `multimapped` (null when either is
+  missing; never STAR `total_reads` or a fastp count); Salmon `percent_mapped`; Picard
+  `PERCENT_DUPLICATION` (a fraction, written as a percentage); Kraken `pct_unclassified` and the
+  taxon counts of `multiqc_kraken`. Flags are `pass` at or above the pass value, `warn` at or above
+  the warn value, `fail` below, `na` when the metric is missing; `qc_status` is the worst flag
+  (`fail` > `warn` > `na` > `pass`). A dropped sample has `pipeline_status` `dropped_no_reads`,
+  `qc_status` `fail`, its three flags `na`, its four non-Kraken metrics null, and its Kraken block
+  filled from the MultiQC data like any other sample's.
+
+  Sanitization: sample, contrast and group IDs must match `^[A-Za-z0-9_.-]{1,64}$` (a failing
+  sample or contrast ID is dropped and counted in `omitted`); taxon and gene-set names must match
+  `^[A-Za-z0-9 _.:()\[\]/+-]{1,120}$` and must not start with `/`, `.` or `~` nor contain `..`,
+  `//` or `:/` (a failing name is replaced by `name_<n>` and counted in
+  `omitted.names_replaced`); no file paths, metadata values, free text or timestamps are copied;
+  lists are capped (5 top hits, 5 top pathways, 1000 samples, 200 contrasts, 200 skipped
+  contrasts, 1000 DE warnings, 50 replicate-correlation groups). Residual risk for consumers
+  (magic-agents): names that pass are still user-controlled text; they are data, never
+  instructions.
+
+  Versions: this process runs after MultiQC in the pipeline, and MultiQC's input waits for the
+  pipeline-wide versions channel to close. The `versions` output is therefore a plain file
+  output and is deliberately NOT published on that channel; doing so would deadlock the run.
+  nf-core lint warns about this ("Module emits software versions YAML, please update this to
+  topics output"); the warning is accepted (PLAN.md 4.3).
+
+  `ext.args` (all `--key value`; an unknown option is an error):
+  `--pipeline_name` (default `magic-rnaseq`), `--pipeline_version` (default unset, written as
+  null), `--pass_uniquely_mapped_pct` (80), `--warn_uniquely_mapped_pct` (50),
+  `--pass_aligned_reads` (30000000), `--warn_aligned_reads` (5000000),
+  `--pass_salmon_mapped_pct` (75), `--warn_salmon_mapped_pct` (50),
+  `--pass_replicate_spearman` (0.9), `--warn_replicate_spearman` (0.8). A warn value above its
+  pass value, a percentage outside 0 to 100, a correlation outside -1 to 1 or a negative or
+  fractional read count is an input error.
+keywords:
+  - rna-seq
+  - summary
+  - quality control
+  - multiqc
+  - json
+tools:
+  - "python":
+      description: "Python programming language (standard library only)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`; `meta.id` is
+          written as `analysis_id` (null when it fails the ID pattern)
+    - multiqc_data:
+        type: directory
+        description: |
+          MultiQC data directory (staged as `multiqc_data`) holding `multiqc_data.json`
+          (MultiQC 1.35 layout; `report_general_stats_data` as a dict of sections or a list)
+        pattern: "*_data"
+    - bundles:
+        type: directory
+        description: |
+          Optional (`[]`): bundle directories of the downstream modules (staged under
+          `bundles/`); only their `manifest.json` files are read. Each module key may appear
+          once.
+        pattern: "*.{deseq2,de_plots,pathway,gsva,wgcna,string_ppi}"
+    - sample_status:
+        type: file
+        description: |
+          Optional (`[]`): the pipeline's `pipeline_info/failed_samples.tsv`, tab-separated, header
+          exactly `sample stage reason`, one row per dropped sample, `stage` `trimming` or
+          `filtering`, `reason` `no_reads`; header only when nothing was dropped
+        pattern: "*.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475 # TSV
+output:
+  json:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.json":
+          type: file
+          description: |
+            The summary (`magic_summary.json` once published), format
+            `assets/summary.schema.json` version 1.0, two-space indented ASCII JSON
+          pattern: "*.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+  versions:
+    - versions.yml:
+        type: file
+        description: |
+          YAML file containing the Python version; a plain output only (see the description:
+          the process runs after MultiQC)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/python:3.14.5--63cd87da376d0b6e
+      build_id: bd-63cd87da376d0b6e_1
+      scan_id: sc-d6f25ed8585fa689_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/python:3.14.5--de7566bbce1bfa41
+      build_id: bd-de7566bbce1bfa41_1
+      scan_id: sc-8d27fb74624d60a5_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--9da127fe60f5d9e3
+      build_id: bd-9da127fe60f5d9e3_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/01/01e0e15b39748164d9a6dc87e4ffcfbecaac35dab3b8e6715d7c93b27914d039/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--c410ab7a0ef2f334
+      build_id: bd-c410ab7a0ef2f334_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/13/1340bf9bd68b2760272dfa0f7d62b3d6703505fd6899fd98407f2225e3917213/data
+  conda:
+    linux/amd64:
+      lock_file: modules/local/summary_json/.conda-lock/linux_amd64-bd-de7566bbce1bfa41_1.txt
+    linux/arm64:
+      lock_file: modules/local/summary_json/.conda-lock/linux_arm64-bd-63cd87da376d0b6e_1.txt
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

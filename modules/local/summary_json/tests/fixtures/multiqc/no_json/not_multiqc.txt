@@ -1,0 +1,1 @@
+This directory holds no multiqc_data.json.
