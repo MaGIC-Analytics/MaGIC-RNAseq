@@ -41,6 +41,58 @@ def manifest(module, status="ok", reason=None, metrics=None, warnings=None, anal
     }
 
 
+# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content, PLAN.md 14.16 item 17) as
+# MultiQC 1.35 stores it: report_saved_raw_data["multiqc_kraken_screening_table"], one row per
+# screened sample. Rows are derived from a fixture's multiqc_kraken counts (rank S) and multiqc_star
+# counts: reads_screened = unclassified + root; library_reads = STAR total_reads; screened pool =
+# total_reads - uniquely_mapped - multimapped (absent when a count is missing); a sample without a
+# U line (the Bracken-style PRJ042_S03) gets the Kraken2 unclassified count 125000 and counts from
+# Bracken. Values are rounded to four decimals, as the module writes them.
+SCREEN_TABLE = "multiqc_kraken_screening_table"
+BRACKEN_UNCLASSIFIED = 125000
+
+
+def screen_rows(mqc):
+    kraken = mqc["report_saved_raw_data"]["multiqc_kraken"]
+    star = mqc["report_saved_raw_data"]["multiqc_star"]
+    rows = {}
+    for sample in sorted(kraken):
+        counts = kraken[sample]
+        unclassified = counts.get("U", {}).get("unclassified")
+        bracken = unclassified is None
+        if bracken:
+            unclassified = BRACKEN_UNCLASSIFIED
+        screened = unclassified + counts["R"]["root"]
+        st = star.get(sample, {})
+        library = st.get("total_reads")
+        pool = None
+        if library is not None and st.get("uniquely_mapped") is not None and st.get("multimapped") is not None:
+            pool = library - st["uniquely_mapped"] - st["multimapped"]
+        row = {"reads_screened": screened, "unclassified_pct": round(100.0 * unclassified / screened, 4)}
+        if pool is not None:
+            row["screened_pool_reads"] = int(pool)
+        if library is not None:
+            row["library_reads"] = int(library)
+        row["counts_from"] = "Bracken" if bracken else "Kraken2"
+        row["rank"] = "S"
+        taxa = sorted(counts.get("S", {}).items(), key=lambda item: (-item[1], item[0]))
+        for i, (name, reads) in enumerate(taxa[:5], start=1):
+            share = 100.0 * reads / screened
+            row["top%d_name" % i] = name
+            row["top%d_reads" % i] = reads
+            row["top%d_pct_screened" % i] = round(share, 4)
+            if pool is not None and library:
+                row["top%d_pct_library" % i] = round(share * pool / library, 4)
+        rows[sample] = row
+    return rows
+
+
+def with_screen(mqc):
+    out = copy.deepcopy(mqc)
+    out["report_saved_raw_data"][SCREEN_TABLE] = screen_rows(out)
+    return out
+
+
 def main():
     base = Path(sys.argv[1])
     de = base / "rnaseq" / "de" / "fixtures"
@@ -52,6 +104,10 @@ def main():
 
     gen = "report_general_stats_data"
     raw = "report_saved_raw_data"
+
+    # -- the main fixture plus the Kraken screening table -------------------------------------------
+    main_screen = with_screen(main_mqc)
+    write_json(HERE / "multiqc" / "main_screen" / "multiqc_data.json", main_screen)
 
     # -- thresholds: two-tier flags with values at, above, between and just below the limits ----
     rows = {
@@ -73,9 +129,9 @@ def main():
     renames = {"fastqc_raw": "reads_before", "fastp": "trim_custom", "fastqc_trimmed": "reads_after",
                "star": "aln_custom_anchor", "salmon": "quant_custom_anchor", "samtools": "bam_stats",
                "picard": "dup_custom_anchor", "qualimap": "rna_qc", "kraken": "contaminant_custom_anchor"}
-    custom = copy.deepcopy(main_mqc)
-    custom[gen] = {renames[k]: v for k, v in main_mqc[gen].items()}
-    custom[raw] = {("multiqc_kraken" if k == "multiqc_kraken" else "custom_" + k): v for k, v in main_mqc[raw].items()}
+    custom = copy.deepcopy(main_screen)
+    custom[gen] = {renames[k]: v for k, v in main_screen[gen].items()}
+    custom[raw] = {("multiqc_kraken" if k == "multiqc_kraken" else "custom_" + k): v for k, v in main_screen[raw].items()}
     # MultiQC 1.35 also saves a raw multiqc_general_stats table whose keys carry a module prefix
     # (picard_mark_duplicates-PERCENT_DUPLICATION already times 100) and whose rows include FastQC
     # mates <id>_1/<id>_2 (task 10's magic-rnaseq/tests/reference/multiqc_general_stats_keys.json).
@@ -95,8 +151,8 @@ def main():
     write_json(HERE / "multiqc" / "custom_sections" / "multiqc_data.json", custom)
 
     # -- list shape of report_general_stats_data (older MultiQC) ------------------------------------
-    listed = copy.deepcopy(main_mqc)
-    listed[gen] = [v for v in main_mqc[gen].values()]
+    listed = copy.deepcopy(main_screen)
+    listed[gen] = [v for v in main_screen[gen].values()]
     write_json(HERE / "multiqc" / "list_shape" / "multiqc_data.json", listed)
 
     # -- STAR counts missing ------------------------------------------------------------------------
@@ -112,7 +168,7 @@ def main():
     write_json(HERE / "multiqc" / "star_missing" / "multiqc_data.json", star, allow_nan=True)
 
     # -- non-finite and mistyped metric values ------------------------------------------------------
-    nonfinite = copy.deepcopy(main_mqc)
+    nonfinite = copy.deepcopy(main_screen)
     for table in (nonfinite[gen]["star"], nonfinite[raw]["multiqc_star"]):
         table["PRJ042_S01"]["uniquely_mapped_percent"] = float("nan")
         table["PRJ042_S06"]["multimapped"] = float("-inf")
@@ -121,6 +177,9 @@ def main():
     for table in (nonfinite[gen]["picard"], nonfinite[raw]["multiqc_picard_dups"]):
         table["PRJ042_S03"]["PERCENT_DUPLICATION"] = "0.5"
     nonfinite[gen]["kraken"]["PRJ042_S04"]["pct_unclassified"] = True
+    nonfinite[raw][SCREEN_TABLE]["PRJ042_S04"]["unclassified_pct"] = True
+    nonfinite[raw][SCREEN_TABLE]["PRJ042_S01"]["top1_pct_library"] = float("nan")
+    nonfinite[raw][SCREEN_TABLE]["PRJ042_S02"]["reads_screened"] = "1000000"
     write_json(HERE / "multiqc" / "nonfinite" / "multiqc_data.json", nonfinite, allow_nan=True)
 
     # -- hostile taxon names, at most five species per sample so the cap hides none -----------------
@@ -132,6 +191,7 @@ def main():
     kr["PRJ042_S04"]["S"] = {"Homo sapiens": 210000, "A" + "b" * 199: 60000,
                              "[Clostridium] scindens (strain A:1/2+)": 30000}
     kr["PRJ042_S05"]["S"] = {"Homo sapiens": 70000, "/home/user/secret.txt": 12000, "http://host/x": 8000}
+    hostile[raw][SCREEN_TABLE] = screen_rows(hostile)
     write_json(HERE / "multiqc" / "hostile_taxa" / "multiqc_data.json", hostile)
 
     # -- sample IDs that fail the ID pattern --------------------------------------------------------

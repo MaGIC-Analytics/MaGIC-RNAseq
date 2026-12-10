@@ -1,0 +1,21 @@
+##description: synthetic GENCODE-style annotation for the SALMON_QC tests
+chr1	synthetic	gene	1	200	.	+	.	gene_id "ENSG01.1"; gene_type "rRNA";
+chr1	synthetic	transcript	1	200	.	+	.	gene_id "ENSG01.1"; transcript_id "ENST01.1"; gene_type "rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG01.1"; transcript_id "ENST01.1"; gene_type "rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	101	200	.	+	.	gene_id "ENSG01.1"; transcript_id "ENST01.1"; gene_type "rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	gene	1	200	.	+	.	gene_id "ENSG02.1"; gene_type "rRNA_pseudogene";
+chr1	synthetic	transcript	1	200	.	+	.	gene_id "ENSG02.1"; transcript_id "ENST02.3"; gene_type "rRNA_pseudogene"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG02.1"; transcript_id "ENST02.3"; gene_type "rRNA_pseudogene"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	101	200	.	+	.	gene_id "ENSG02.1"; transcript_id "ENST02.3"; gene_type "rRNA_pseudogene"; transcript_type "decoy_rRNA";
+chr1	synthetic	gene	1	200	.	+	.	gene_id "ENSG03.1"; gene_type "Mt_rRNA";
+chr1	synthetic	transcript	1	200	.	+	.	gene_id "ENSG03.1"; transcript_id "ENST03.1"; gene_type "Mt_rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG03.1"; transcript_id "ENST03.1"; gene_type "Mt_rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	101	200	.	+	.	gene_id "ENSG03.1"; transcript_id "ENST03.1"; gene_type "Mt_rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	gene	1	200	.	+	.	gene_id "ENSG04.2"; gene_type "protein_coding";
+chr1	synthetic	transcript	1	200	.	+	.	gene_id "ENSG04.2"; transcript_id "ENST04.2"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG04.2"; transcript_id "ENST04.2"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	101	200	.	+	.	gene_id "ENSG04.2"; transcript_id "ENST04.2"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	gene	1	200	.	+	.	gene_id "ENSG05.1"; gene_type "protein_coding";
+chr1	synthetic	transcript	1	200	.	+	.	gene_id "ENSG05.1"; transcript_id "ENST05.1"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG05.1"; transcript_id "ENST05.1"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	101	200	.	+	.	gene_id "ENSG05.1"; transcript_id "ENST05.1"; gene_type "protein_coding"; transcript_type "decoy_rRNA";

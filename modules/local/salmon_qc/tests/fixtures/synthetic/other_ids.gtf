@@ -1,0 +1,5 @@
+chr1	synthetic	exon	1	100	.	+	.	gene_id "OTHER0"; transcript_id "OTHERT0.1"; gene_type "rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "OTHER1"; transcript_id "OTHERT1.1"; gene_type "rRNA_pseudogene"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "OTHER2"; transcript_id "OTHERT2.1"; gene_type "Mt_rRNA"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "OTHER3"; transcript_id "OTHERT3.1"; gene_type "protein_coding"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "OTHER4"; transcript_id "OTHERT4.1"; gene_type "protein_coding"; transcript_type "decoy_rRNA";

@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "salmon_qc"
+description: |
+  Per-sample figures for MultiQC's General Statistics from the Salmon quantification directories
+  of all samples and the GTF, in one task (the GTF is read once, line by line): % rRNA (NumReads of
+  the transcripts of genes of type `rRNA` or `rRNA_pseudogene`, in percent of the NumReads of all
+  transcripts), % Mt rRNA (genes of type `Mt_rRNA`) and the insert size (Salmon's mean fragment
+  length, `aux_info/meta_info.json` `frag_length_mean`, only when Salmon estimated it from the
+  alignments, i.e. for paired-end reads). The gene type is the GTF attribute `gene_type`
+  (GENCODE) or `gene_biotype` (Ensembl). A local module of magic-rnaseq (PLAN.md 14.16 items 9 and
+  11). Python standard library only.
+
+  Only reads that align to annotated rRNA genes are counted: the human GENCODE annotation holds
+  almost none of the 45S rDNA copies, so a human library can show about 0 % however much rRNA it
+  holds; on mouse (GENCODE M39) the figure is informative.
+
+  Never fails for annotation reasons: with no gene-type attribute in the GTF (warning code
+  `no_gene_type`), or no transcript of `quant.sf` found in the GTF, by exact ID and then with a
+  trailing `.<digits>` removed on both sides (`no_transcript_match`), the two rRNA columns are left
+  out, one line `SALMON_QC WARNING: <code> - <message>` goes to stderr and the task exits 0. No
+  `ext.args` options.
+keywords:
+  - rna-seq
+  - rrna
+  - salmon
+  - insert size
+  - multiqc
+tools:
+  - "python":
+      description: "Python programming language (standard library only)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map naming the task, e.g. `[ id:'salmon_qc' ]`; `meta.id` is the default prefix
+    - salmon_dirs:
+        type: directory
+        description: |
+          Salmon quantification directories of all samples, each named after its sample
+          (staged as `salmon/<sample>/`); `quant.sf` and `aux_info/meta_info.json` are read
+        pattern: "*"
+  - gtf:
+      type: file
+      description: GTF annotation, plain or gzip-compressed
+      pattern: "*.{gtf,gtf.gz}"
+      ontologies:
+        - edam: http://edamontology.org/format_2306 # GTF
+output:
+  mqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map naming the task, e.g. `[ id:'salmon_qc' ]`
+      - "${prefix}_mqc.json":
+          type: file
+          description: |
+            MultiQC custom content (id `salmon_qc`, plot type `generalstats`) with the columns
+            `rrna_pct`, `mt_rrna_pct` (both left out on an annotation problem) and `insert_size`
+            (left out when no sample has an alignment-based fragment length)
+          pattern: "*_mqc.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version (runs upstream of MultiQC)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/python:3.14.5--63cd87da376d0b6e
+      build_id: bd-63cd87da376d0b6e_1
+      scan_id: sc-d6f25ed8585fa689_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/python:3.14.5--de7566bbce1bfa41
+      build_id: bd-de7566bbce1bfa41_1
+      scan_id: sc-8d27fb74624d60a5_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--9da127fe60f5d9e3
+      build_id: bd-9da127fe60f5d9e3_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/01/01e0e15b39748164d9a6dc87e4ffcfbecaac35dab3b8e6715d7c93b27914d039/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--c410ab7a0ef2f334
+      build_id: bd-c410ab7a0ef2f334_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/13/1340bf9bd68b2760272dfa0f7d62b3d6703505fd6899fd98407f2225e3917213/data
+  conda:
+    linux/amd64:
+      lock_file: modules/local/salmon_qc/.conda-lock/linux_amd64-bd-de7566bbce1bfa41_1.txt
+    linux/arm64:
+      lock_file: modules/local/salmon_qc/.conda-lock/linux_arm64-bd-63cd87da376d0b6e_1.txt
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

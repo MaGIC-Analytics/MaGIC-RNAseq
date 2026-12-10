@@ -1,0 +1,255 @@
+{
+  "config_version": "1.35",
+  "report_general_stats_data": {
+    "kraken": {
+      "PRJ001_KPOS": {
+        "pct_top_n": 100.0,
+        "pct_top_one": 100.0
+      },
+      "PRJ001_S02": {
+        "pct_top_n": 0.0,
+        "pct_top_one": 0.0,
+        "pct_unclassified": 100.0
+      }
+    },
+    "picard": {
+      "PRJ001_KPOS": {
+        "ESTIMATED_LIBRARY_SIZE": 161279.0,
+        "LIBRARY": "Unknown Library",
+        "PERCENT_DUPLICATION": 0.125407,
+        "READ_PAIRS_EXAMINED": 44232.0,
+        "READ_PAIR_DUPLICATES": 5547.0,
+        "READ_PAIR_OPTICAL_DUPLICATES": 0.0,
+        "SECONDARY_OR_SUPPLEMENTARY_RDS": 2768.0,
+        "UNMAPPED_READS": 0.0,
+        "UNPAIRED_READS_EXAMINED": 0.0,
+        "UNPAIRED_READ_DUPLICATES": 0.0
+      },
+      "PRJ001_S02": {
+        "ESTIMATED_LIBRARY_SIZE": 150501.0,
+        "LIBRARY": "Unknown Library",
+        "PERCENT_DUPLICATION": 0.13287,
+        "READ_PAIRS_EXAMINED": 43983.0,
+        "READ_PAIR_DUPLICATES": 5844.0,
+        "READ_PAIR_OPTICAL_DUPLICATES": 0.0,
+        "SECONDARY_OR_SUPPLEMENTARY_RDS": 2988.0,
+        "UNMAPPED_READS": 0.0,
+        "UNPAIRED_READS_EXAMINED": 0.0,
+        "UNPAIRED_READ_DUPLICATES": 0.0
+      }
+    },
+    "star": {
+      "PRJ001_KPOS": {
+        "avg_input_read_length": 199.0,
+        "avg_mapped_read_length": 198.19,
+        "deletion_length": 1.18,
+        "deletion_rate": 0.02,
+        "insertion_length": 1.09,
+        "insertion_rate": 0.0,
+        "mapped": 44232.0,
+        "mapped_percent": 92.27,
+        "mismatch_rate": 0.76,
+        "multimapped": 863.0,
+        "multimapped_percent": 1.8,
+        "multimapped_toomany": 0.0,
+        "multimapped_toomany_percent": 0.0,
+        "num_ATAC_splices": 2.0,
+        "num_GCAG_splices": 0.0,
+        "num_GTAG_splices": 644.0,
+        "num_annotated_splices": 565.0,
+        "num_noncanonical_splices": 28.0,
+        "num_splices": 674.0,
+        "total_reads": 47938.0,
+        "uniquely_mapped": 43369.0,
+        "uniquely_mapped_percent": 90.47,
+        "unmapped_mismatches": 0,
+        "unmapped_mismatches_percent": 0.0,
+        "unmapped_other": 2642,
+        "unmapped_other_percent": 5.51,
+        "unmapped_tooshort": 1064,
+        "unmapped_tooshort_percent": 2.22
+      },
+      "PRJ001_S02": {
+        "avg_input_read_length": 199.0,
+        "avg_mapped_read_length": 197.73,
+        "deletion_length": 1.15,
+        "deletion_rate": 0.02,
+        "insertion_length": 1.13,
+        "insertion_rate": 0.0,
+        "mapped": 43983.0,
+        "mapped_percent": 91.71000000000001,
+        "mismatch_rate": 0.79,
+        "multimapped": 921.0,
+        "multimapped_percent": 1.92,
+        "multimapped_toomany": 0.0,
+        "multimapped_toomany_percent": 0.0,
+        "num_ATAC_splices": 0.0,
+        "num_GCAG_splices": 1.0,
+        "num_GTAG_splices": 705.0,
+        "num_annotated_splices": 628.0,
+        "num_noncanonical_splices": 32.0,
+        "num_splices": 738.0,
+        "total_reads": 47961.0,
+        "uniquely_mapped": 43062.0,
+        "uniquely_mapped_percent": 89.79,
+        "unmapped_mismatches": 0,
+        "unmapped_mismatches_percent": 0.0,
+        "unmapped_other": 2793,
+        "unmapped_other_percent": 5.82,
+        "unmapped_tooshort": 1185,
+        "unmapped_tooshort_percent": 2.47
+      }
+    }
+  },
+  "report_saved_raw_data": {
+    "multiqc_kraken": {
+      "PRJ001_KPOS": {
+        "C": {
+          "Pisoniviricetes": 98
+        },
+        "D": {
+          "Viruses": 98
+        },
+        "F": {
+          "Coronaviridae": 98
+        },
+        "G": {
+          "Betacoronavirus": 98
+        },
+        "K": {
+          "Orthornavirae": 98
+        },
+        "O": {
+          "Nidovirales": 98
+        },
+        "P": {
+          "Pisuviricota": 98
+        },
+        "R": {
+          "root": 98
+        },
+        "S": {
+          "Severe acute respiratory syndrome-related coronavirus": 98
+        }
+      },
+      "PRJ001_S02": {
+        "R": {
+          "root": 0
+        },
+        "U": {
+          "unclassified": 3978
+        }
+      }
+    },
+    "multiqc_kraken_screening_table": {
+      "PRJ001_KPOS": {
+        "counts_from": "Bracken",
+        "library_reads": 47938,
+        "rank": "S",
+        "reads_screened": 3706,
+        "screened_pool_reads": 3706,
+        "top1_name": "Severe acute respiratory syndrome-related coronavirus",
+        "top1_pct_library": 0.2044,
+        "top1_pct_screened": 2.6444,
+        "top1_reads": 98,
+        "unclassified_pct": 97.3556
+      },
+      "PRJ001_S02": {
+        "counts_from": "Kraken2",
+        "library_reads": 47961,
+        "rank": "S",
+        "reads_screened": 3978,
+        "screened_pool_reads": 3978,
+        "unclassified_pct": 100.0
+      }
+    },
+    "multiqc_picard_dups": {
+      "PRJ001_KPOS": {
+        "ESTIMATED_LIBRARY_SIZE": 161279.0,
+        "LIBRARY": "Unknown Library",
+        "PERCENT_DUPLICATION": 0.125407,
+        "READ_PAIRS_EXAMINED": 44232.0,
+        "READ_PAIR_DUPLICATES": 5547.0,
+        "READ_PAIR_OPTICAL_DUPLICATES": 0.0,
+        "SECONDARY_OR_SUPPLEMENTARY_RDS": 2768.0,
+        "UNMAPPED_READS": 0.0,
+        "UNPAIRED_READS_EXAMINED": 0.0,
+        "UNPAIRED_READ_DUPLICATES": 0.0
+      },
+      "PRJ001_S02": {
+        "ESTIMATED_LIBRARY_SIZE": 150501.0,
+        "LIBRARY": "Unknown Library",
+        "PERCENT_DUPLICATION": 0.13287,
+        "READ_PAIRS_EXAMINED": 43983.0,
+        "READ_PAIR_DUPLICATES": 5844.0,
+        "READ_PAIR_OPTICAL_DUPLICATES": 0.0,
+        "SECONDARY_OR_SUPPLEMENTARY_RDS": 2988.0,
+        "UNMAPPED_READS": 0.0,
+        "UNPAIRED_READS_EXAMINED": 0.0,
+        "UNPAIRED_READ_DUPLICATES": 0.0
+      }
+    },
+    "multiqc_star": {
+      "PRJ001_KPOS": {
+        "avg_input_read_length": 199.0,
+        "avg_mapped_read_length": 198.19,
+        "deletion_length": 1.18,
+        "deletion_rate": 0.02,
+        "insertion_length": 1.09,
+        "insertion_rate": 0.0,
+        "mapped": 44232.0,
+        "mapped_percent": 92.27,
+        "mismatch_rate": 0.76,
+        "multimapped": 863.0,
+        "multimapped_percent": 1.8,
+        "multimapped_toomany": 0.0,
+        "multimapped_toomany_percent": 0.0,
+        "num_ATAC_splices": 2.0,
+        "num_GCAG_splices": 0.0,
+        "num_GTAG_splices": 644.0,
+        "num_annotated_splices": 565.0,
+        "num_noncanonical_splices": 28.0,
+        "num_splices": 674.0,
+        "total_reads": 47938.0,
+        "uniquely_mapped": 43369.0,
+        "uniquely_mapped_percent": 90.47,
+        "unmapped_mismatches": 0,
+        "unmapped_mismatches_percent": 0.0,
+        "unmapped_other": 2642,
+        "unmapped_other_percent": 5.51,
+        "unmapped_tooshort": 1064,
+        "unmapped_tooshort_percent": 2.22
+      },
+      "PRJ001_S02": {
+        "avg_input_read_length": 199.0,
+        "avg_mapped_read_length": 197.73,
+        "deletion_length": 1.15,
+        "deletion_rate": 0.02,
+        "insertion_length": 1.13,
+        "insertion_rate": 0.0,
+        "mapped": 43983.0,
+        "mapped_percent": 91.71000000000001,
+        "mismatch_rate": 0.79,
+        "multimapped": 921.0,
+        "multimapped_percent": 1.92,
+        "multimapped_toomany": 0.0,
+        "multimapped_toomany_percent": 0.0,
+        "num_ATAC_splices": 0.0,
+        "num_GCAG_splices": 1.0,
+        "num_GTAG_splices": 705.0,
+        "num_annotated_splices": 628.0,
+        "num_noncanonical_splices": 32.0,
+        "num_splices": 738.0,
+        "total_reads": 47961.0,
+        "uniquely_mapped": 43062.0,
+        "uniquely_mapped_percent": 89.79,
+        "unmapped_mismatches": 0,
+        "unmapped_mismatches_percent": 0.0,
+        "unmapped_other": 2793,
+        "unmapped_other_percent": 5.82,
+        "unmapped_tooshort": 1185,
+        "unmapped_tooshort_percent": 2.47
+      }
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+    "yeast test data - real Salmon results, GTF gzip": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,c9343fcf8fd75a8622565ce0eec80516"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,c9343fcf8fd75a8622565ce0eec80516"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-09T20:15:53.881029344",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-09T20:16:08.302404336",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "GENCODE gene_type, versioned IDs - shares": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,a63277804b918508fdaf37be685222aa"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "salmon_qc"
+                        },
+                        "salmon_qc_mqc.json:md5,a63277804b918508fdaf37be685222aa"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,cf8216e3bb071941e0c44353817f410a"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-09T20:15:56.753186935",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

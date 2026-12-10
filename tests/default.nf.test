@@ -36,7 +36,41 @@ nextflow_pipeline {
                 { assert new File(outdir, 'pipeline_info').listFiles().any { f -> f.name.endsWith('_mqc_versions.yml') } },
                 // Reference files are not published without --save_reference
                 { assert !new File(outdir, 'reference').exists() },
-                { assert !all_files.any { f -> f.name == 'genomeParameters.txt' } }
+                { assert !all_files.any { f -> f.name == 'genomeParameters.txt' } },
+                // Published by default (PLAN.md 14.16 items 8 and 12): exactly these top-level
+                // directories (Bracken runs for every sample in stub runs)
+                { assert outdir.list().sort() == [ 'bracken', 'kraken2', 'multiqc', 'pipeline_info', 'primary' ] },
+                // No bigWig tracks are computed without --save_bigwig
+                { assert !workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } }
+            )
+        }
+    }
+
+    test("-profile test - stub - all publish switches") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir         = "$outputDir"
+                save_reference = true
+                save_bam       = true
+                save_qc_files  = true
+                save_bigwig    = true
+            }
+        }
+
+        then {
+            def outdir = new File(params.outdir)
+            def all_files = []
+            outdir.eachFileRecurse { f -> all_files << f }
+            assert workflow.success
+            assertAll(
+                // The four switches together add exactly these top-level directories (PLAN.md 14.16 item 12)
+                { assert outdir.list().sort() == [ 'bigwig', 'bracken', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'markduplicates',
+                                                   'multiqc', 'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'star' ] },
+                { assert workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } },
+                { assert !all_files.any { f -> f.name == 'versions.yml' } }
             )
         }
     }

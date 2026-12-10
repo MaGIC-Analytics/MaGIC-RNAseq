@@ -11,6 +11,8 @@
 // Assertions are on names, counts and parsed content only; nothing is snapshotted (BAMs and
 // Salmon directories are not byte-stable).
 //
+// The publish switch --save_bam is on in every test here: the assertions read published files, which
+// a default run no longer publishes (PLAN.md 14.16 items 8 and 12).
 nextflow_workflow {
 
     name "Test Subworkflow ALIGN_QUANT"
@@ -51,6 +53,7 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
             }
             workflow {
                 """
@@ -110,8 +113,8 @@ nextflow_workflow {
                 // Published: STAR logs and junctions only; Salmon quant directories only
                 { assert new File("${params.outdir}/star").list().findAll { n -> n.endsWith('.bam') || n.endsWith('.fastq.gz') }.isEmpty() },
                 { assert new File("${params.outdir}/star").list().sort() == ids.collectMany { id -> [ "${id}.Log.final.out", "${id}.Log.out", "${id}.Log.progress.out", "${id}.SJ.out.tab" ].collect { n -> n.toString() } }.sort() },
-                { assert new File("${params.outdir}/quant/salmon").list().sort() == ids },
-                { assert new File("${params.outdir}/quant/salmon/PRJ042_PR/quant.sf").exists() }
+                { assert new File("${params.outdir}/primary/salmon").list().sort() == ids },
+                { assert new File("${params.outdir}/primary/salmon/PRJ042_PR/quant.sf").exists() }
             )
         }
     }
@@ -147,6 +150,7 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
                 skip_kraken = true
             }
             workflow {
@@ -209,6 +213,7 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
                 kraken_input = 'trimmed'
             }
             workflow {
@@ -239,6 +244,7 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
             }
             workflow {
                 """
@@ -295,6 +301,7 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
             }
             workflow {
                 """

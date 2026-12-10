@@ -8,6 +8,20 @@ The directories listed below will be created in the results directory after the 
 
 <!-- TODO nf-core: Write this documentation describing your workflow's output -->
 
+## Published directories
+
+A default run publishes only `multiqc/`, `pipeline_info/`, `primary/` (`primary/salmon/<sample>/`:
+the Salmon quantification directory of each sample) and, for the samples the contaminant screen
+ran on, `kraken2/` and `bracken/`. Every other file stays in the work directory; the statistics of
+the QC tools reach the MultiQC report either way. On request:
+
+| Option | Publishes |
+|---|---|
+| `--save_reference` | `reference/`: the prepared reference files and indices |
+| `--save_bam` | `star/` (STAR logs and splice-junction tables) and the duplicate-marked BAM with its index in `markduplicates/` |
+| `--save_qc_files` | `fastqc/`, `fastp/`, `rseqc/`, `qualimap/`, `dupradar/`, and the Picard metrics and samtools statistics in `markduplicates/` |
+| `--save_bigwig` | `bigwig/`; without this option the coverage tracks are not computed |
+
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:

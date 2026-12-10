@@ -54,6 +54,24 @@
                     "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
                     "fa_icon": "fas fa-folder-open"
                 },
+                "save_bam": {
+                    "type": "boolean",
+                    "description": "Publish the STAR logs and splice-junction tables to <outdir>/star/ and the duplicate-marked BAM with its index to <outdir>/markduplicates/.",
+                    "help_text": "By default the alignments stay in the work directory; their statistics reach the MultiQC report either way.",
+                    "fa_icon": "fas fa-save"
+                },
+                "save_qc_files": {
+                    "type": "boolean",
+                    "description": "Publish the per-sample QC files: fastqc/, fastp/, rseqc/, qualimap/, dupradar/, and the Picard metrics and samtools statistics under markduplicates/.",
+                    "help_text": "By default these files stay in the work directory; their statistics reach the MultiQC report either way.",
+                    "fa_icon": "fas fa-save"
+                },
+                "save_bigwig": {
+                    "type": "boolean",
+                    "description": "Compute bigWig coverage tracks and publish them to <outdir>/bigwig/.",
+                    "help_text": "Without this option the tracks are not computed at all.",
+                    "fa_icon": "fas fa-save"
+                },
                 "analysis_id": {
                     "type": "string",
                     "default": "magic_rnaseq",
@@ -519,22 +537,6 @@
                     "description": "Warn value for the read-depth flag (fail below it). Aligned reads after STAR, as ENCODE measures depth: STAR uniquely mapped reads plus reads mapped to multiple loci (read pairs for paired-end data). Not reads after trimming.",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0
-                },
-                "qc_pass_salmon_mapped_pct": {
-                    "type": "number",
-                    "default": 75.0,
-                    "description": "Pass value for the quantification flag. Salmon mapping rate (percent_mapped), in percent. ENCODE sets no mapping-rate threshold.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 0,
-                    "maximum": 100
-                },
-                "qc_warn_salmon_mapped_pct": {
-                    "type": "number",
-                    "default": 50.0,
-                    "description": "Warn value for the quantification flag (fail below it). Salmon mapping rate (percent_mapped), in percent.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 0,
-                    "maximum": 100
                 },
                 "qc_pass_replicate_spearman": {
                     "type": "number",

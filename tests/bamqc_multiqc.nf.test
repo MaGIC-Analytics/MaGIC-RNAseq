@@ -6,6 +6,9 @@
 // Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
 // params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
 // The MULTIQC task directory is found through the task hash in meta/trace.csv.
+//
+// Published outputs (PLAN.md 14.16 items 8 and 12): E1 runs with all four publish switches and
+// asserts the exact top-level set; tests that read other published files switch on what they read.
 nextflow_pipeline {
 
     name "Test pipeline BAM processing, bigWig, contaminant screen and MultiQC"
@@ -13,11 +16,15 @@ nextflow_pipeline {
     tag "pipeline"
     tag "bamqc_multiqc"
 
-    test("E1 - test profile through MultiQC") {
+    test("E1 - test profile through MultiQC, all publish switches") {
 
         when {
             params {
-                outdir = "$outputDir"
+                outdir         = "$outputDir"
+                save_reference = true
+                save_bam       = true
+                save_qc_files  = true
+                save_bigwig    = true
             }
         }
 
@@ -59,8 +66,62 @@ nextflow_pipeline {
                     .collect { sec, v -> v[id][key] }
             }
             def kraken_report = { id -> new File(outdir, "kraken2/${id}.kraken2.report.txt").readLines().collect { line -> line.split('\t', -1) as List } }
+            def star_cmd = { id ->
+                def lines = new File(outdir, "star/${id}.Log.out").readLines()
+                lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
+            }
+            // General Statistics as rendered (the configured placement and visibility are applied when the
+            // table is built, not stored in multiqc_data.json): [ column id, hidden ] in display order
+            def gs_start = html.indexOf('<table id="general_stats_table_table"')
+            def gs_head = html.substring(gs_start, html.indexOf('</thead>', gs_start))
+            def columns = (gs_head =~ /<th id="header_([^"]+)" class="([^"]*)"/).collect { m -> [ m[1], (m[2].split(' ') as List).contains('column-hidden') ] }
+            def column_ids = columns.collect { c -> c[0] }
+            def hidden = { id -> columns.find { c -> c[0] == id }?.getAt(1) }
+            def first_nine = [ 'fastqc_raw-total_sequences', 'fastp-filtering_result_passed_filter_reads', 'custom_content_salmon_qc-rrna_pct',
+                               'picard_mark_duplicates-PERCENT_DUPLICATION', 'fastp-pct_surviving_reads', 'fastp-pct_adapter', 'star-mapped',
+                               'star-uniquely_mapped', 'star-uniquely_mapped_percent' ]
+            def last_salmon = column_ids.findLastIndexOf { id -> id.startsWith('salmon-') }
+            // "Total reads" on the sample's own row (the first row of its group), in millions as rendered
+            def gs_body = html.substring(gs_start, html.indexOf('</table>', gs_start))
+            def row_total = { id ->
+                def row = (gs_body =~ /(?s)<tr data-sample-group="${java.util.regex.Pattern.quote(id)}"[^>]*>.*?<\/tr>/)[0]
+                def cell = (row =~ /<td data-sorting-val="([^"]*)" class="[^"]*fastqc_raw-total_sequences[ "]/)
+                cell.find() ? cell.group(1) : ''
+            }
+            def fastqc_raw_total = { name -> raw.multiqc_fastqc_fastqc_raw[name]['Total Sequences'] as double }
+            def custom = gsd.findAll { sec, v -> sec.startsWith('custom_content') }.values()
+            def salmon_qc = custom.find { v -> v.values().any { row -> row.containsKey('rrna_pct') } }
+            def kraken_library = custom.find { v -> v.values().any { row -> row.containsKey('top_taxon_name') } }
             assert workflow.success
             assertAll(
+                // All four publish switches: exactly these top-level directories (no Bracken: no yeast read is classified)
+                { assert outdir.list().sort() == [ 'bigwig', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'markduplicates', 'multiqc',
+                                                   'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'star' ] },
+                // STAR arguments (PLAN.md 14.5 item 6), from the published STAR logs
+                { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
+                // General Statistics (PLAN.md 14.16 items 9, 11, 14, 17): the first nine columns in order, all visible
+                { assert column_ids.take(9) == first_nine },
+                { assert first_nine.every { id -> hidden(id) == false } },
+                // Total reads sits on the sample row: the sum of both mates for paired-end samples (FastQC
+                // mate rows fold under it), the single file for single-end samples
+                { assert [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S05' ].every { id ->
+                    Math.abs((row_total(id) as double) - (fastqc_raw_total("${id}_raw_1") + fastqc_raw_total("${id}_raw_2")) / 1e6) < 1e-6
+                } },
+                { assert [ 'PRJ001_S03', 'PRJ001_S04' ].every { id -> Math.abs((row_total(id) as double) - fastqc_raw_total(id) / 1e6) < 1e-6 } },
+                { assert html.contains('both mates are counted, and the sample row is the sum of Read 1 and Read 2') },
+                // fastp's duplication and the stock Kraken columns hidden
+                { assert hidden('fastp-pct_duplication') == true },
+                { assert column_ids.findAll { id -> id.startsWith('kraken-') }.size() > 0 && column_ids.findAll { id -> id.startsWith('kraken-') }.every { id -> hidden(id) } },
+                // % Mt rRNA and insert size visible, right after the Salmon columns
+                { assert column_ids[last_salmon + 1] == 'custom_content_salmon_qc-mt_rrna_pct' && column_ids[last_salmon + 2] == 'custom_content_salmon_qc-insert_size' },
+                { assert hidden('custom_content_salmon_qc-mt_rrna_pct') == false && hidden('custom_content_salmon_qc-insert_size') == false },
+                // % rRNA for every sample (yeast chromosome I has no rRNA gene); insert size for the paired-end samples only
+                { assert ids.every { id -> salmon_qc[id].rrna_pct == 0.0 && salmon_qc[id].mt_rrna_pct == 0.0 } },
+                { assert [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S05' ].every { id -> salmon_qc[id].insert_size > 0 } },
+                { assert [ 'PRJ001_S03', 'PRJ001_S04' ].every { id -> !salmon_qc[id].containsKey('insert_size') } },
+                // Nothing classified in the yeast samples: no top species column value
+                { assert kraken_library == null || kraken_library.isEmpty() },
+                { assert raw.multiqc_kraken_screening_table.keySet().sort() == ids },
                 // Published paths of the brief's section 4.3, per sample (presence only)
                 { assert ids.every { id -> [ "markduplicates/${id}.markdup.sorted.bam", "markduplicates/${id}.markdup.sorted.bam.bai", "markduplicates/${id}.markdup.sorted.metrics.txt" ].every { p -> exists(p) } } },
                 { assert ids.every { id -> [ 'stats', 'flagstat', 'idxstats' ].every { ext -> exists("markduplicates/samtools_stats/${id}.markdup.sorted.bam.${ext}") } } },
@@ -102,8 +163,12 @@ nextflow_pipeline {
                 { assert raw.multiqc_kraken.keySet().sort() == ids },
                 { assert ids.any { id -> kraken_report(id).every { row -> row[3] == 'U' || (row[1] as long) == 0 } && !new File(outdir, "bracken/${id}.tsv").exists() } },
                 // Section order (bbmap and sortmerna are off): failed_samples absent, then the fixed order
-                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'strandedness_summary' ].every { a -> section(a) > 0 } },
-                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'strandedness_summary', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'kraken_screening', 'strandedness_summary' ].every { a -> section(a) > 0 } },
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'kraken_screening', 'strandedness_summary', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                // The Kraken section states which reads were screened and what its shares are of; the
+                // screening table that follows names this run's input (PLAN.md 14.16 item 17)
+                { assert html.contains('Which reads were screened depends on the parameter') && html.contains('not of the library') },
+                { assert html.contains('This run screened the reads STAR did not align (--kraken_input unmapped)') },
                 // The header-only failed_samples.tsv was staged unchanged and gave no section (PLAN.md 14.11 item 6)
                 { assert staged.find { f -> f.name == 'failed_samples.tsv' }?.text == "sample\tstage\treason\n" },
                 { assert section('failed_samples') < 0 },
@@ -118,8 +183,9 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir = "$outputDir"
-                input  = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
+                outdir   = "$outputDir"
+                input    = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
+                save_bam = true
             }
         }
 
@@ -127,8 +193,42 @@ nextflow_pipeline {
             def outdir = new File(params.outdir)
             def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
             def kraken = json.report_saved_raw_data.multiqc_kraken
+            // The screening table (PLAN.md 14.16 item 17) against the published files
+            def screen = json.report_saved_raw_data.multiqc_kraken_screening_table
+            def kpos   = screen.PRJ001_KPOS
+            def report = new File(outdir, 'kraken2/PRJ001_KPOS.kraken2.report.txt').readLines().collect { line -> line.split('\t', -1) as List }
+            def unclassified = report.findAll { row -> row[3] == 'U' }.sum(0L) { row -> row[1] as long }
+            def classified   = report.findAll { row -> row[3] == 'R' && row[4].trim() == '1' }.sum(0L) { row -> row[1] as long }
+            def bracken      = new File(outdir, 'bracken/PRJ001_KPOS.tsv').readLines().drop(1).collect { line -> line.split('\t', -1) as List }.max { row -> row[5] as long }
+            def star_log     = new File(outdir, 'star/PRJ001_KPOS.Log.final.out').readLines()
+            def star_count   = { label -> star_log.find { line -> line.contains(label + ' |') }.split('\\|')[1].trim() as long }
+            def library      = star_count('Number of input reads')
+            def pool         = library - star_count('Uniquely mapped reads number') - star_count('Number of reads mapped to multiple loci')
+            def pct_screened = 100.0d * (bracken[5] as long) / (unclassified + classified)
+            def near         = { a, b -> Math.abs((a as double) - (b as double)) < 0.0001 }
+            def general      = json.report_general_stats_data.findAll { sec, v -> sec.startsWith('custom_content') }.values().find { v -> v.values().any { row -> row.containsKey('top_taxon_name') } }
+            def html         = new File(outdir, 'multiqc/multiqc_report.html').text
+            def gs_start     = html.indexOf('<table id="general_stats_table_table"')
+            def gs_head      = html.substring(gs_start, html.indexOf('</thead>', gs_start))
+            def column_ids   = (gs_head =~ /<th id="header_([^"]+)"/).collect { m -> m[1] }
             assert workflow.success
             assertAll(
+                // PRJ001_KPOS: reads screened from the Kraken2 report, unmapped pool and library from STAR's log
+                { assert kpos.reads_screened == unclassified + classified },
+                { assert kpos.library_reads == library && kpos.screened_pool_reads == pool },
+                // The top species from Bracken's estimate; pct_library = pct_screened x pool / library
+                { assert kpos.counts_from == 'Bracken' && kpos.top1_name == bracken[0] && kpos.top1_reads == (bracken[5] as long) },
+                { assert near(kpos.top1_pct_screened, pct_screened) },
+                { assert near(kpos.top1_pct_library, pct_screened * pool / library) },
+                // Bracken ran, and the unclassified share is a number (from the Kraken2 report)
+                { assert kpos.unclassified_pct instanceof Number && near(kpos.unclassified_pct, 100.0d * unclassified / (unclassified + classified)) },
+                // PRJ001_S02 has no classified read: 100 % unclassified, no taxon (SUMMARY_JSON gives it status no_data)
+                { assert screen.PRJ001_S02.unclassified_pct == 100.0 && !screen.PRJ001_S02.containsKey('top1_name') },
+                // General Statistics: the top species as a share of the library, with its name, visible, after dupRadar
+                { assert general.PRJ001_KPOS.top_taxon_name == kpos.top1_name && general.PRJ001_KPOS.top_taxon_pct_library == kpos.top1_pct_library },
+                { assert column_ids.takeRight(3) == [ 'custom_content_dupradar-dupRadar_intercept', 'custom_content_kraken_library-top_taxon_pct_library', 'custom_content_kraken_library-top_taxon_name' ] },
+                { assert !gs_head.contains('header_custom_content_kraken_library-top_taxon_pct_library" class="custom_content_kraken_library-top_taxon_pct_library column-hidden') },
+                { assert !general.containsKey('PRJ001_S02') },
                 { assert new File(outdir, 'kraken2/PRJ001_KPOS.kraken2.report.txt').exists() },
                 { assert new File(outdir, 'bracken/PRJ001_KPOS.tsv').exists() },
                 { assert new File(outdir, 'bracken/PRJ001_KPOS.kraken2.report_bracken.txt').exists() },
@@ -155,8 +255,9 @@ nextflow_pipeline {
                     "PRJ001_DROP,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse",
                     'PRJ001_S03,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/testdata/GSE110004/SRR6357073_1.fastq.gz,,reverse'
                 ].join('\n') + '\n'
-                outdir = "$outputDir"
-                input  = sheet.toString()
+                outdir   = "$outputDir"
+                input    = sheet.toString()
+                save_bam = true
             }
         }
 
@@ -203,6 +304,7 @@ nextflow_pipeline {
                 ].join('\n') + '\n'
                 outdir             = "$outputDir"
                 input              = sheet.toString()
+                save_bam           = true
                 kraken_input       = 'trimmed'
                 run_bbsplit        = true
                 bbsplit_fasta_list = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/bbsplit_fasta_list.txt"
@@ -262,8 +364,10 @@ nextflow_pipeline {
 
         when {
             params {
-                outdir       = "$outputDir"
-                kraken_input = 'trimmed'
+                outdir        = "$outputDir"
+                kraken_input  = 'trimmed'
+                save_bam      = true
+                save_qc_files = true
             }
         }
 
@@ -287,6 +391,16 @@ nextflow_pipeline {
                 { assert json.report_saved_raw_data.multiqc_kraken.keySet().sort() == ids },
                 // STAR wrote no unmapped reads for this input
                 { assert !new File(outdir, 'star/PRJ001_S02.Log.out').text.contains('--outReadsUnmapped') },
+                // Screening table, trimmed input: pool and library are both what fastp kept (pairs for
+                // paired-end data); the screened reads are the subsample of at most kraken_subsample_n
+                // (default 1000000, more than these samples hold, so every kept read is screened)
+                { assert ids.every { id ->
+                    def row = json.report_saved_raw_data.multiqc_kraken_screening_table[id]
+                    def fastp = new groovy.json.JsonSlurper().parse(new File(outdir, "fastp/${id}.fastp.json"))
+                    row.screened_pool_reads == fastp.read1_after_filtering.total_reads && row.library_reads == row.screened_pool_reads &&
+                        row.reads_screened == Math.min(1000000L, row.screened_pool_reads as long)
+                } },
+                { assert new File(outdir, 'multiqc/multiqc_report.html').text.contains('so % library equals % screened') },
                 // No versions.yml is published under kraken2/
                 { assert !new File(outdir, 'kraken2').list().contains('versions.yml') }
             )

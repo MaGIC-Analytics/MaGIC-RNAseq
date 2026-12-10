@@ -1,0 +1,44 @@
+{
+  "summary": {
+    "fastp_version": "1.4.0",
+    "sequencing": "paired end (101 cycles + 101 cycles)",
+    "before_filtering": {
+      "total_reads": 100000,
+      "total_bases": 10100000,
+      "q20_bases": 9687409,
+      "q30_bases": 9339566,
+      "q20_rate": 0.959149,
+      "q30_rate": 0.92471,
+      "read1_mean_length": 101,
+      "read2_mean_length": 101,
+      "gc_content": 0.404507
+    },
+    "after_filtering": {
+      "total_reads": 95922,
+      "total_bases": 9559125,
+      "q20_bases": 9318287,
+      "q30_bases": 9054994,
+      "q20_rate": 0.974805,
+      "q30_rate": 0.947262,
+      "read1_mean_length": 99,
+      "read2_mean_length": 99,
+      "gc_content": 0.403832
+    }
+  },
+  "filtering_result": {
+    "passed_filter_reads": 95922,
+    "low_quality_reads": 3926,
+    "too_many_N_reads": 152,
+    "adapter_dimer_reads": 0,
+    "too_short_reads": 0,
+    "too_long_reads": 0
+  },
+  "read1_after_filtering": {
+    "total_reads": 47961,
+    "total_bases": 4779573
+  },
+  "read2_after_filtering": {
+    "total_reads": 47961,
+    "total_bases": 4779552
+  }
+}

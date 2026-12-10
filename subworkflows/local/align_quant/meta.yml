@@ -31,6 +31,8 @@ output:
       description: Channel [ meta, fastq | [ fastq, fastq ] ]; empty unless STAR writes unmapped reads (--outReadsUnmapped Fastx)
   - salmon_results:
       description: Channel [ meta, dir ], Salmon quant directory named meta.id
+  - star_log:
+      description: Channel [ meta, Log.final.out ], STAR's final log of every aligned sample
   - multiqc_files:
       description: Channel of bare paths (STAR Log.final.out files, Salmon directories)
 authors:

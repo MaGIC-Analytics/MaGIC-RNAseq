@@ -1,0 +1,152 @@
+nextflow_process {
+
+    name "Test Process KRAKEN_SCREEN_TABLE"
+    script "../main.nf"
+    process "KRAKEN_SCREEN_TABLE"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "kraken_screen_table"
+
+    // ---------------------------------------------------------------------------------------
+    // Fixtures (fixtures/README.md): the pipeline's Kraken positive control (sarscov2 test
+    // database). PRJ001_KPOS: paired-end, Bracken ran; PRJ001_S02: paired-end, nothing classified.
+    // Inputs are built as Nextflow code text.
+    // ---------------------------------------------------------------------------------------
+    def KPOS = [ id: 'PRJ001_KPOS', kraken2: 'PRJ001_KPOS.kraken2.report.txt', bracken: 'PRJ001_KPOS.tsv',
+                 star: 'PRJ001_KPOS.Log.final.out', fastp: 'PRJ001_KPOS.fastp.json' ]
+    def S02 = [ id: 'PRJ001_S02', kraken2: 'PRJ001_S02.kraken2.report.txt', bracken: null,
+                star: 'PRJ001_S02.Log.final.out', fastp: 'PRJ001_S02.fastp.json' ]
+    def quoted = { v -> v == null ? 'null' : "'${v}'" }
+    def files = { Object dir, String sub, List names ->
+        '[ ' + names.findAll { n -> n != null }.collect { n -> "file('${dir}/fixtures/${sub}/${n}', checkIfExists: true)" }.join(', ') + ' ]'
+    }
+    def inputs = { Object dir, List samples, String kraken_input, String rank ->
+        def list = '[ ' + samples.collect { s ->
+            "[ id: '${s.id}', single_end: false, kraken2: ${quoted(s.kraken2)}, bracken: ${quoted(s.bracken)}, star: ${quoted(s.star)}, fastp: ${quoted(s.fastp)} ]"
+        }.join(', ') + ' ]'
+        [
+            "input[0] = [ [ id:'kraken_screen' ], ${list}, " +
+                files(dir, 'kraken2', samples.collect { s -> s.kraken2 }) + ', ' +
+                files(dir, 'bracken', samples.collect { s -> s.bracken }) + ', ' +
+                files(dir, 'star', samples.collect { s -> s.star }) + ', ' +
+                files(dir, 'fastp', samples.collect { s -> s.fastp }) + ' ]',
+            "input[1] = '${kraken_input}'",
+            "input[2] = '${rank}'"
+        ].join('\n').toString()
+    }
+
+    def screening = { proc -> new groovy.json.JsonSlurper().parse(new File(proc.out.mqc[0][1].toString())) }
+    def library = { proc -> new groovy.json.JsonSlurper().parse(new File(proc.out.mqc[0][2].toString())) }
+    def fixture = { Object dir, String rel -> new File("${dir}/fixtures/${rel}") }
+    def reportRows = { File f -> f.readLines().collect { line -> line.split('\t', -1) as List } }
+    def starCount = { File f, String label -> f.readLines().find { line -> line.contains(label + ' |') }.split('\\|')[1].trim() as long }
+    def near = { a, b -> Math.abs((a as double) - (b as double)) < 0.0001 }
+
+    test("unmapped - Bracken sample and a sample without classified reads") {
+        when {
+            process { inputs(moduleTestDir, [KPOS, S02], 'unmapped', 'S') }
+        }
+        then {
+            def t = screening(process)
+            def g = library(process)
+            def kpos = t.data.PRJ001_KPOS
+            def s02 = t.data.PRJ001_S02
+            def report = reportRows(fixture(moduleTestDir, 'kraken2/PRJ001_KPOS.kraken2.report.txt'))
+            def screened = report.findAll { r -> r[3] == 'U' || (r[3] == 'R' && r[4] == '1') }.sum(0L) { r -> r[1] as long }
+            def star = fixture(moduleTestDir, 'star/PRJ001_KPOS.Log.final.out')
+            def library_reads = starCount(star, 'Number of input reads')
+            def pool = library_reads - starCount(star, 'Uniquely mapped reads number') - starCount(star, 'Number of reads mapped to multiple loci')
+            def bracken = fixture(moduleTestDir, 'bracken/PRJ001_KPOS.tsv').readLines()[1].split('\t')
+            assertAll(
+                { assert process.success },
+                { assert t.id == 'kraken_screening' && t.plot_type == 'table' && t.pconfig.id == 'kraken_screening_table' },
+                { assert t.description.contains('--kraken_input unmapped') },
+                { assert t.data.keySet() == [ 'PRJ001_KPOS', 'PRJ001_S02' ] as Set },
+                // Reads screened: classified + unclassified of the Kraken2 report; unclassified share from it too
+                { assert kpos.reads_screened == screened && screened == 3706 },
+                { assert near(kpos.unclassified_pct, 100.0 * 3608 / 3706) },
+                // Unmapped pool: STAR input - uniquely mapped - multi-mapped; library: STAR input
+                { assert kpos.library_reads == library_reads && kpos.screened_pool_reads == pool },
+                // Top taxon from Bracken's new_est_reads
+                { assert kpos.counts_from == 'Bracken' && kpos.rank == 'S' },
+                { assert kpos.top1_name == bracken[0] && kpos.top1_reads == (bracken[5] as long) && !kpos.containsKey('top2_name') },
+                { assert near(kpos.top1_pct_screened, 100.0 * kpos.top1_reads / kpos.reads_screened) },
+                { assert near(kpos.top1_pct_library, kpos.top1_pct_screened * pool / library_reads) },
+                // Nothing classified: everything unclassified, no taxon, counts from Kraken2
+                { assert s02.reads_screened == 3978 && s02.unclassified_pct == 100.0 },
+                { assert s02.counts_from == 'Kraken2' && !s02.containsKey('top1_name') },
+                // General Statistics: the top taxon as a share of the library, only where there is one
+                { assert g.plot_type == 'generalstats' && g.pconfig.collect { c -> c.keySet()[0] } == [ 'top_taxon_pct_library', 'top_taxon_name' ] },
+                { assert g.data == [ PRJ001_KPOS: [ top_taxon_name: kpos.top1_name, top_taxon_pct_library: kpos.top1_pct_library ] ] },
+                { assert g.pconfig[0].top_taxon_pct_library.title == 'Top species, % library' },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("trimmed - pool and library from fastp, a sample without a STAR log") {
+        when {
+            process { inputs(moduleTestDir, [KPOS, S02 + [ star: null ]], 'trimmed', 'S') }
+        }
+        then {
+            def t = screening(process)
+            def kpos = t.data.PRJ001_KPOS
+            def s02 = t.data.PRJ001_S02
+            def fastp = new groovy.json.JsonSlurper().parse(fixture(moduleTestDir, 'fastp/PRJ001_KPOS.fastp.json'))
+            assertAll(
+                { assert process.success },
+                { assert t.description.contains('--kraken_input trimmed') },
+                // Trimmed: pool and library are both the reads (pairs) fastp kept, so % library = % screened
+                { assert kpos.screened_pool_reads == fastp.read1_after_filtering.total_reads },
+                { assert kpos.library_reads == kpos.screened_pool_reads },
+                { assert kpos.top1_pct_library == kpos.top1_pct_screened },
+                // A sample dropped after trimming has no STAR log and still gets its library from fastp
+                { assert s02.library_reads == s02.screened_pool_reads && s02.screened_pool_reads > 0 },
+                { assert library(process).data.keySet() == [ 'PRJ001_KPOS' ] as Set }
+            )
+        }
+    }
+
+    test("rank G - Kraken2 clade counts when Bracken did not run") {
+        when {
+            process { inputs(moduleTestDir, [KPOS + [ bracken: null ]], 'unmapped', 'G') }
+        }
+        then {
+            def t = screening(process)
+            def kpos = t.data.PRJ001_KPOS
+            assertAll(
+                { assert process.success },
+                { assert kpos.counts_from == 'Kraken2' && kpos.rank == 'G' },
+                { assert kpos.top1_name == 'Betacoronavirus' && kpos.top1_reads == 98 },
+                { assert library(process).pconfig[0].top_taxon_pct_library.title == 'Top genus, % library' }
+            )
+        }
+    }
+
+    test("invalid kraken_input fails") {
+        when {
+            process { inputs(moduleTestDir, [KPOS], 'raw', 'S') }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).join('\n').contains('kraken_input must be unmapped or trimmed') }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process { inputs(moduleTestDir, [KPOS, S02], 'unmapped', 'S') }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

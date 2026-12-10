@@ -1,0 +1,15 @@
+ 97.36	3608	3608	U	0	unclassified
+  2.64	98	0	R	1	root
+  2.64	98	0	D	10239	  Viruses
+  2.64	98	0	D1	2559587	    Riboviria
+  2.64	98	0	K	2732396	      Orthornavirae
+  2.64	98	0	P	2732408	        Pisuviricota
+  2.64	98	0	C	2732506	          Pisoniviricetes
+  2.64	98	0	O	76804	            Nidovirales
+  2.64	98	0	O1	2499399	              Cornidovirineae
+  2.64	98	0	F	11118	                Coronaviridae
+  2.64	98	0	F1	2501931	                  Orthocoronavirinae
+  2.64	98	0	G	694002	                    Betacoronavirus
+  2.64	98	0	G1	2509511	                      Sarbecovirus
+  2.64	98	0	S	694009	                        Severe acute respiratory syndrome-related coronavirus
+  2.64	98	98	S1	2697049	                          Severe acute respiratory syndrome coronavirus 2

@@ -1,0 +1,72 @@
+{
+    "stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "kraken_screen"
+                        },
+                        "kraken_screen_screening_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "kraken_screen_library_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,62ddb16c03a5bbb4708fc912208f6ae9"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "kraken_screen"
+                        },
+                        "kraken_screen_screening_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "kraken_screen_library_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,62ddb16c03a5bbb4708fc912208f6ae9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-09T20:17:14.919048954",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "unmapped - Bracken sample and a sample without classified reads": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "kraken_screen"
+                        },
+                        "kraken_screen_screening_mqc.json:md5,17508c4009051a435a28bd110eb6463d",
+                        "kraken_screen_library_mqc.json:md5,090d1c5169dbc082c97ee7d18c5fd9b6"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,62ddb16c03a5bbb4708fc912208f6ae9"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "kraken_screen"
+                        },
+                        "kraken_screen_screening_mqc.json:md5,17508c4009051a435a28bd110eb6463d",
+                        "kraken_screen_library_mqc.json:md5,090d1c5169dbc082c97ee7d18c5fd9b6"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,62ddb16c03a5bbb4708fc912208f6ae9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-09T21:23:18.624819198",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

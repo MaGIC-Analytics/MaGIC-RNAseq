@@ -55,5 +55,6 @@ workflow ALIGN_QUANT {
     transcriptome_bam = STAR_ALIGN.out.bam_transcript // channel: [ meta, bam ]
     unmapped_fastq    = STAR_ALIGN.out.fastq          // channel: [ meta, fastq | [ fastq, fastq ] ]; empty without --outReadsUnmapped Fastx
     salmon_results    = SALMON_QUANT.out.results      // channel: [ meta, dir ], dir named meta.id
+    star_log          = STAR_ALIGN.out.log_final      // channel: [ meta, Log.final.out ]
     multiqc_files     = ch_multiqc_files              // channel: path (STAR Log.final.out files, Salmon directories)
 }

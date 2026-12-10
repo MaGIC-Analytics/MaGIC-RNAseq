@@ -9,6 +9,8 @@
 //
 // Input order: ch_genome_bam, ch_fasta_fai, ch_gene_bed, ch_gtf.
 //
+// The publish switch --save_bam and --save_qc_files are on in every test here: the assertions read published files, which
+// a default run no longer publishes (PLAN.md 14.16 items 8 and 12).
 nextflow_workflow {
 
     name "Test Subworkflow BAM_PROCESSING_QC"
@@ -23,6 +25,8 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
+                save_qc_files = true
             }
             workflow {
                 """
@@ -84,6 +88,8 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
+                save_qc_files = true
             }
             workflow {
                 """
@@ -119,6 +125,8 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
+                save_qc_files = true
             }
             workflow {
                 """
@@ -149,6 +157,8 @@ nextflow_workflow {
         when {
             params {
                 outdir = "$outputDir"
+                save_bam = true
+                save_qc_files = true
             }
             workflow {
                 """

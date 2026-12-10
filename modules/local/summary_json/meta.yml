@@ -11,13 +11,25 @@ description: |
   Metrics are looked up by MultiQC metric key across all general-statistics sections (sorted by
   name) and then `report_saved_raw_data`, never by section name: STAR `uniquely_mapped_percent`;
   read depth `aligned_reads` = STAR `uniquely_mapped` + `multimapped` (null when either is
-  missing; never STAR `total_reads` or a fastp count); Salmon `percent_mapped`; Picard
-  `PERCENT_DUPLICATION` (a fraction, written as a percentage); Kraken `pct_unclassified` and the
-  taxon counts of `multiqc_kraken`. Flags are `pass` at or above the pass value, `warn` at or above
-  the warn value, `fail` below, `na` when the metric is missing; `qc_status` is the worst flag
-  (`fail` > `warn` > `na` > `pass`). A dropped sample has `pipeline_status` `dropped_no_reads`,
-  `qc_status` `fail`, its three flags `na`, its four non-Kraken metrics null, and its Kraken block
-  filled from the MultiQC data like any other sample's.
+  missing; never STAR `total_reads` or a fastp count); Picard `PERCENT_DUPLICATION` (a fraction,
+  written as a percentage). Two flags, `alignment` (uniquely mapped percentage) and `read_depth`
+  (`aligned_reads`): `pass` at or above the pass value, `warn` at or above the warn value, `fail`
+  below, `na` when the metric is missing; `qc_status` is the worst flag (`fail` > `warn` > `na` >
+  `pass`). There is no quantification flag and no Salmon metric (PLAN.md 14.16 item 10).
+
+  Kraken block (PLAN.md 14.16 item 17): read from the Kraken screening table that the pipeline's
+  KRAKEN_SCREEN_TABLE module gives MultiQC as custom content, found in `report_saved_raw_data` as
+  the first table (sorted by name) whose rows carry `reads_screened`, so the report and the
+  summary show the same figures: `reads_screened`, `unclassified_pct` (from the Kraken2 report)
+  and up to five `top_hits` with `rank`, `pct_screened` and `pct_library`, rounded to two
+  decimals. `status` is `ok` when the sample has a top hit or an unclassified share below 100,
+  `no_data` when Kraken data exist in the MultiQC data but the sample has no screening row (or
+  nothing classified), `not_run` when the MultiQC data hold no Kraken data at all (no screening
+  table, no Kraken module data).
+
+  A dropped sample has `pipeline_status` `dropped_no_reads`, `qc_status` `fail`, both flags `na`,
+  its three non-Kraken metrics null, and its Kraken block filled from the MultiQC data like any
+  other sample's.
 
   Sanitization: sample, contrast and group IDs must match `^[A-Za-z0-9_.-]{1,64}$` (a failing
   sample or contrast ID is dropped and counted in `omitted`); taxon and gene-set names must match
@@ -39,7 +51,6 @@ description: |
   `--pipeline_name` (default `magic-rnaseq`), `--pipeline_version` (default unset, written as
   null), `--pass_uniquely_mapped_pct` (80), `--warn_uniquely_mapped_pct` (50),
   `--pass_aligned_reads` (30000000), `--warn_aligned_reads` (5000000),
-  `--pass_salmon_mapped_pct` (75), `--warn_salmon_mapped_pct` (50),
   `--pass_replicate_spearman` (0.9), `--warn_replicate_spearman` (0.8). A warn value above its
   pass value, a percentage outside 0 to 100, a correlation outside -1 to 1 or a negative or
   fractional read count is an input error.

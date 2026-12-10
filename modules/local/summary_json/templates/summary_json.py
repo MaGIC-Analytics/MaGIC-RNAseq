@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # MAGIC_SUMMARY_JSON_TEMPLATE
 #
-# SUMMARY_JSON: write the sanitized magic_summary.json (PLAN.md 6.10 as amended by 14.9 to 14.13;
-# machine-readable format: magic-rnaseq/assets/summary.schema.json) from
-#   multiqc_data/multiqc_data.json   per-sample QC metrics, looked up by metric key only
+# SUMMARY_JSON: write the sanitized magic_summary.json (PLAN.md 6.10 as amended by 14.9 to 14.13
+# and 14.16 items 10 and 17; machine-readable format: magic-rnaseq/assets/summary.schema.json) from
+#   multiqc_data/multiqc_data.json   per-sample QC metrics, looked up by metric key only, and the
+#                                    Kraken screening table (custom content, found by its
+#                                    reads_screened key)
 #   bundles/*/manifest.json          optional; the downstream bundles (only manifests are read)
 #   sample_status                    optional; failed_samples.tsv (sample, stage, reason)
 # Python standard library only.
@@ -45,8 +47,11 @@ MANIFEST_STATUSES = ["ok", "empty", "skipped"]
 DE_EMPTY_REASONS = ["no_genes_pass_filter", "no_contrasts_testable"]
 OPTIONAL_MODULES = ["gsva", "wgcna", "string_ppi"]
 # The metric keys whose sections define the sample set (PLAN.md 14.9 item 9)
-SAMPLE_KEYS = ["uniquely_mapped_percent", "uniquely_mapped", "multimapped", "percent_mapped",
+SAMPLE_KEYS = ["uniquely_mapped_percent", "uniquely_mapped", "multimapped",
                "PERCENT_DUPLICATION", "pct_unclassified"]
+# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content, PLAN.md 14.16 item 17) is the
+# raw table whose rows carry this key
+SCREEN_KEY = "reads_screened"
 CAP_SAMPLES = 1000
 CAP_CONTRASTS = 200
 CAP_SKIPPED = 200
@@ -138,10 +143,10 @@ def parse_options(text):
     parser.add_argument("--pipeline_name", default="magic-rnaseq")
     parser.add_argument("--pipeline_version", default=None)
     for name, default in [("uniquely_mapped_pct", "80"), ("aligned_reads", "30000000"),
-                          ("salmon_mapped_pct", "75"), ("replicate_spearman", "0.9")]:
+                          ("replicate_spearman", "0.9")]:
         parser.add_argument("--pass_" + name, default=default)
     for name, default in [("uniquely_mapped_pct", "50"), ("aligned_reads", "5000000"),
-                          ("salmon_mapped_pct", "50"), ("replicate_spearman", "0.8")]:
+                          ("replicate_spearman", "0.8")]:
         parser.add_argument("--warn_" + name, default=default)
     try:
         tokens = shlex.split(text)
@@ -169,11 +174,10 @@ def parse_options(text):
     limits = {
         "uniquely_mapped_pct": (0, 100, False),
         "aligned_reads": (0, None, True),
-        "salmon_mapped_pct": (0, 100, False),
         "replicate_spearman": (-1, 1, False),
     }
     thresholds = {}
-    for name in ["uniquely_mapped_pct", "aligned_reads", "salmon_mapped_pct", "replicate_spearman"]:
+    for name in ["uniquely_mapped_pct", "aligned_reads", "replicate_spearman"]:
         low, high, integer = limits[name]
         pass_value = number("pass_" + name, getattr(opts, "pass_" + name), low, high, integer)
         warn_value = number("warn_" + name, getattr(opts, "warn_" + name), low, high, integer)
@@ -246,8 +250,24 @@ def kraken_table(data):
     return {}
 
 
-def kraken_present(tables, kraken):
-    if kraken:
+def screen_table(data):
+    """{sample: row} of the Kraken screening table, or {} when the MultiQC data holds none.
+
+    The table is found by its row key (reads_screened) among the raw tables, in sorted name
+    order, never by its name; the first table that has the key wins.
+    """
+    raw = data.get("report_saved_raw_data")
+    if not isinstance(raw, dict):
+        return {}
+    for name in sorted(raw):
+        table = raw[name]
+        if isinstance(table, dict) and any(isinstance(row, dict) and SCREEN_KEY in row for row in table.values()):
+            return table
+    return {}
+
+
+def kraken_present(tables, kraken, screen):
+    if kraken or screen:
         return True
     for table in tables:
         for row in table.values():
@@ -256,47 +276,35 @@ def kraken_present(tables, kraken):
     return False
 
 
-def single_count(rank_block, key):
-    if isinstance(rank_block, dict):
-        return finite_number(rank_block.get(key))
-    return None
+def rounded(value):
+    value = finite_number(value)
+    return None if value is None else round(float(value), 2)
 
 
-def kraken_block(sample, tables, kraken, present, names):
+def kraken_block(sample, screen, present, names):
+    """The per-sample kraken block from the screening table (PLAN.md 14.16 item 17)."""
     if not present:
-        return {"status": "not_run", "unclassified_pct": None, "top_hits": []}
-    unclassified = lookup(tables, sample, "pct_unclassified")
-    if unclassified is not None:
-        unclassified = round(float(unclassified), 2)
+        return {"status": "not_run", "reads_screened": None, "unclassified_pct": None, "top_hits": []}
+    row = screen.get(sample)
+    if not isinstance(row, dict):
+        return {"status": "no_data", "reads_screened": None, "unclassified_pct": None, "top_hits": []}
+    unclassified = rounded(row.get("unclassified_pct"))
+    rank = row.get("rank")
     hits = []
-    report = kraken.get(sample)
-    if isinstance(report, dict):
-        for rank in KRAKEN_RANKS:
-            block = report.get(rank)
-            if not isinstance(block, dict):
-                continue
-            taxa = []
-            for name, count in block.items():
-                count = finite_number(count)
-                if count is not None and count > 0:
-                    taxa.append((name, count))
-            if not taxa:
-                continue
-            taxa.sort(key=lambda item: (-item[1], str(item[0])))
-            unclassified_count = single_count(report.get("U"), "unclassified") or 0
-            root_count = single_count(report.get("R"), "root")
-            denominator = None
-            if root_count is not None and root_count + unclassified_count > 0:
-                denominator = root_count + unclassified_count
-            for name, count in taxa[:CAP_HITS]:
-                pct = None if denominator is None else round(100.0 * count / denominator, 2)
-                hits.append({"name": names.clean(name), "rank": rank, "pct": pct})
-            break
+    if rank in KRAKEN_RANKS:
+        for i in range(1, CAP_HITS + 1):
+            key = "top" + str(i) + "_"
+            name = row.get(key + "name")
+            if not isinstance(name, str) or not name:
+                break
+            hits.append({"name": names.clean(name), "rank": rank, "pct_screened": rounded(row.get(key + "pct_screened")),
+                         "pct_library": rounded(row.get(key + "pct_library"))})
     if hits or (unclassified is not None and unclassified < 100):
         status = "ok"
     else:
         status = "no_data"
-    return {"status": status, "unclassified_pct": unclassified, "top_hits": hits}
+    return {"status": status, "reads_screened": non_negative_int(row.get(SCREEN_KEY)),
+            "unclassified_pct": unclassified, "top_hits": hits}
 
 
 # ------------------------------------------------------------------------------------------
@@ -499,10 +507,12 @@ TOP_KEYS = ["schema_version", "pipeline", "pipeline_version", "analysis_id", "sa
             "samples", "de", "optional_modules", "omitted"]
 QC_KEYS = ["n_pass", "n_warn", "n_fail", "n_na", "n_dropped", "thresholds"]
 THRESHOLD_KEYS = ["pass_uniquely_mapped_pct", "warn_uniquely_mapped_pct", "pass_aligned_reads",
-                  "warn_aligned_reads", "pass_salmon_mapped_pct", "warn_salmon_mapped_pct",
-                  "pass_replicate_spearman", "warn_replicate_spearman"]
+                  "warn_aligned_reads", "pass_replicate_spearman", "warn_replicate_spearman"]
 SAMPLE_FIELDS = ["id", "pipeline_status", "qc_status", "flags", "uniquely_mapped_pct", "aligned_reads",
-                 "salmon_mapped_pct", "duplication_pct", "kraken"]
+                 "duplication_pct", "kraken"]
+FLAG_KEYS = ["alignment", "read_depth"]
+KRAKEN_KEYS = ["status", "reads_screened", "unclassified_pct", "top_hits"]
+HIT_KEYS = ["name", "rank", "pct_screened", "pct_library"]
 DE_KEYS = ["status", "status_reason", "contrasts", "skipped_contrasts", "warnings", "replicate_correlation"]
 CONTRAST_KEYS = ["contrast_id", "n_up", "n_down", "alpha", "lfc_threshold", "top_pathways"]
 PATHWAY_KEYS = ["db", "name", "method", "direction", "nes", "padj"]
@@ -559,25 +569,27 @@ def check(summary):
                 problems.append(where + ".pipeline_status")
             if sample["qc_status"] not in FLAG_ORDER:
                 problems.append(where + ".qc_status")
-            if keys(sample["flags"], ["alignment", "read_depth", "quantification"], where + ".flags"):
+            if keys(sample["flags"], FLAG_KEYS, where + ".flags"):
                 if any(f not in FLAG_ORDER for f in sample["flags"].values()):
                     problems.append(where + ".flags")
-            for key in ("uniquely_mapped_pct", "salmon_mapped_pct", "duplication_pct"):
+            for key in ("uniquely_mapped_pct", "duplication_pct"):
                 number_or_null(sample[key], where + "." + key)
             count(sample["aligned_reads"], where + ".aligned_reads", nullable=True)
             kraken = sample["kraken"]
-            if keys(kraken, ["status", "unclassified_pct", "top_hits"], where + ".kraken"):
+            if keys(kraken, KRAKEN_KEYS, where + ".kraken"):
                 if kraken["status"] not in ("ok", "no_data", "not_run"):
                     problems.append(where + ".kraken.status")
+                count(kraken["reads_screened"], where + ".kraken.reads_screened", nullable=True)
                 number_or_null(kraken["unclassified_pct"], where + ".kraken.unclassified_pct")
                 if not isinstance(kraken["top_hits"], list) or len(kraken["top_hits"]) > CAP_HITS:
                     problems.append(where + ".kraken.top_hits")
                 else:
                     for hit in kraken["top_hits"]:
-                        if keys(hit, ["name", "rank", "pct"], where + ".kraken.top_hits[]"):
+                        if keys(hit, HIT_KEYS, where + ".kraken.top_hits[]"):
                             if not is_name(hit["name"]) or hit["rank"] not in KRAKEN_RANKS:
                                 problems.append(where + ".kraken.top_hits[]")
-                            number_or_null(hit["pct"], where + ".kraken.top_hits[].pct")
+                            number_or_null(hit["pct_screened"], where + ".kraken.top_hits[].pct_screened")
+                            number_or_null(hit["pct_library"], where + ".kraken.top_hits[].pct_library")
     de = summary["de"]
     if keys(de, DE_KEYS, "de"):
         if de["status"] not in ("ok", "empty", "not_run"):
@@ -645,13 +657,15 @@ def main():
 
     tables = metric_tables(data)
     kraken = kraken_table(data)
-    present = kraken_present(tables, kraken)
+    screen = screen_table(data)
+    present = kraken_present(tables, kraken, screen)
 
     found = set()
     for table in tables:
         if any(isinstance(row, dict) and any(k in row for k in SAMPLE_KEYS) for row in table.values()):
             found.update(table.keys())
     found.update(kraken.keys())
+    found.update(screen.keys())
     valid_ids = sorted({s for s in found if is_id(s)} | set(dropped))
     bad_ids = {s for s in found if not is_id(s)} | bad_status_ids
     omitted = {"sample_ids": len(bad_ids), "contrast_ids": 0, "names_replaced": 0}
@@ -662,7 +676,7 @@ def main():
     for sample in valid_ids:
         is_dropped = sample in dropped
         if is_dropped:
-            unique_pct = aligned = salmon_pct = dup_pct = None
+            unique_pct = aligned = dup_pct = None
         else:
             unique_pct = lookup(tables, sample, "uniquely_mapped_percent")
             unique_pct = None if unique_pct is None else round(float(unique_pct), 2)
@@ -671,14 +685,11 @@ def main():
             aligned = None
             if uniquely_mapped is not None and multimapped is not None:
                 aligned = int(round(uniquely_mapped + multimapped))
-            salmon_pct = lookup(tables, sample, "percent_mapped")
-            salmon_pct = None if salmon_pct is None else round(float(salmon_pct), 2)
             dup_pct = lookup(tables, sample, "PERCENT_DUPLICATION")
             dup_pct = None if dup_pct is None else round(float(dup_pct) * 100.0, 2)
         flags = {
             "alignment": flag_for(unique_pct, thresholds["pass_uniquely_mapped_pct"], thresholds["warn_uniquely_mapped_pct"]),
             "read_depth": flag_for(aligned, thresholds["pass_aligned_reads"], thresholds["warn_aligned_reads"]),
-            "quantification": flag_for(salmon_pct, thresholds["pass_salmon_mapped_pct"], thresholds["warn_salmon_mapped_pct"]),
         }
         qc_status = "fail" if is_dropped else worst(flags.values())
         counters[qc_status] += 1
@@ -691,9 +702,8 @@ def main():
             "flags": flags,
             "uniquely_mapped_pct": unique_pct,
             "aligned_reads": aligned,
-            "salmon_mapped_pct": salmon_pct,
             "duplication_pct": dup_pct,
-            "kraken": kraken_block(sample, tables, kraken, present, names),
+            "kraken": kraken_block(sample, screen, present, names),
         })
 
     de = de_block(manifests, thresholds, names, omitted)

@@ -8,9 +8,9 @@
                 "analysis_id": "PRJ042",
                 "sample_count": 6,
                 "qc": {
-                    "n_pass": 1,
+                    "n_pass": 2,
                     "n_warn": 1,
-                    "n_fail": 3,
+                    "n_fail": 2,
                     "n_na": 1,
                     "n_dropped": 0,
                     "thresholds": {
@@ -18,8 +18,6 @@
                         "warn_uniquely_mapped_pct": 50.0,
                         "pass_aligned_reads": 30000000,
                         "warn_aligned_reads": 5000000,
-                        "pass_salmon_mapped_pct": 75.0,
-                        "warn_salmon_mapped_pct": 50.0,
                         "pass_replicate_spearman": 0.9,
                         "warn_replicate_spearman": 0.8
                     }
@@ -31,41 +29,45 @@
                         "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "pass"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
-                        "salmon_mapped_pct": 81.4,
                         "duplication_pct": 42.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 71.3,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 12.4
+                                    "pct_screened": 12.4,
+                                    "pct_library": 0.97
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 4.0,
+                                    "pct_library": 0.31
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 2.5
+                                    "pct_screened": 2.5,
+                                    "pct_library": 0.2
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": 0.09
                                 },
                                 {
                                     "name": "Saccharomyces cerevisiae",
                                     "rank": "S",
-                                    "pct": 0.6
+                                    "pct_screened": 0.6,
+                                    "pct_library": 0.05
                                 }
                             ]
                         }
@@ -76,41 +78,45 @@
                         "qc_status": "warn",
                         "flags": {
                             "alignment": "warn",
-                            "read_depth": "warn",
-                            "quantification": "pass"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
-                        "salmon_mapped_pct": 84.0,
                         "duplication_pct": 35.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 82.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 1.05
                                 },
                                 {
                                     "name": "name_1",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.53
                                 },
                                 {
                                     "name": "[Clostridium] scindens",
                                     "rank": "S",
-                                    "pct": 1.5
+                                    "pct_screened": 1.5,
+                                    "pct_library": 0.26
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 0.9
+                                    "pct_screened": 0.9,
+                                    "pct_library": 0.16
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 0.5
+                                    "pct_screened": 0.5,
+                                    "pct_library": 0.09
                                 }
                             ]
                         }
@@ -121,31 +127,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "fail",
-                            "read_depth": "warn",
-                            "quantification": "warn"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
-                        "salmon_mapped_pct": 50.0,
                         "duplication_pct": 50.0,
                         "kraken": {
                             "status": "ok",
-                            "unclassified_pct": null,
+                            "reads_screened": 625000,
+                            "unclassified_pct": 20.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 80.0
+                                    "pct_screened": 64.0,
+                                    "pct_library": 32.0
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 10.0
+                                    "pct_screened": 8.0,
+                                    "pct_library": 4.0
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 3.2,
+                                    "pct_library": 1.6
                                 }
                             ]
                         }
@@ -156,31 +164,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "fail",
-                            "quantification": "pass"
+                            "read_depth": "fail"
                         },
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
-                        "salmon_mapped_pct": 75.0,
                         "duplication_pct": 61.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 65.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 21.0
+                                    "pct_screened": 21.0,
+                                    "pct_library": 2.31
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 0.66
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.33
                                 }
                             ]
                         }
@@ -191,31 +201,33 @@
                         "qc_status": "na",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "na",
-                            "quantification": "na"
+                            "read_depth": "na"
                         },
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
-                        "salmon_mapped_pct": null,
                         "duplication_pct": null,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 90.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 7.0
+                                    "pct_screened": 7.0,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 0.8
+                                    "pct_screened": 0.8,
+                                    "pct_library": null
                                 }
                             ]
                         }
@@ -223,18 +235,17 @@
                     {
                         "id": "PRJ042_S06",
                         "pipeline_status": "ok",
-                        "qc_status": "fail",
+                        "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "fail"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
-                        "salmon_mapped_pct": 45.0,
                         "duplication_pct": 28.0,
                         "kraken": {
                             "status": "no_data",
+                            "reads_screened": null,
                             "unclassified_pct": null,
                             "top_hits": [
                                 
@@ -277,7 +288,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-08T17:17:26.733559012",
+        "timestamp": "2026-12-09T20:23:36.756599022",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -292,9 +303,9 @@
                 "analysis_id": "PRJ042",
                 "sample_count": 6,
                 "qc": {
-                    "n_pass": 1,
+                    "n_pass": 2,
                     "n_warn": 1,
-                    "n_fail": 3,
+                    "n_fail": 2,
                     "n_na": 1,
                     "n_dropped": 0,
                     "thresholds": {
@@ -302,8 +313,6 @@
                         "warn_uniquely_mapped_pct": 50.0,
                         "pass_aligned_reads": 30000000,
                         "warn_aligned_reads": 5000000,
-                        "pass_salmon_mapped_pct": 75.0,
-                        "warn_salmon_mapped_pct": 50.0,
                         "pass_replicate_spearman": 0.9,
                         "warn_replicate_spearman": 0.8
                     }
@@ -315,41 +324,45 @@
                         "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "pass"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
-                        "salmon_mapped_pct": 81.4,
                         "duplication_pct": 42.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 71.3,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 12.4
+                                    "pct_screened": 12.4,
+                                    "pct_library": 0.97
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 4.0,
+                                    "pct_library": 0.31
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 2.5
+                                    "pct_screened": 2.5,
+                                    "pct_library": 0.2
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": 0.09
                                 },
                                 {
                                     "name": "Saccharomyces cerevisiae",
                                     "rank": "S",
-                                    "pct": 0.6
+                                    "pct_screened": 0.6,
+                                    "pct_library": 0.05
                                 }
                             ]
                         }
@@ -360,41 +373,45 @@
                         "qc_status": "warn",
                         "flags": {
                             "alignment": "warn",
-                            "read_depth": "warn",
-                            "quantification": "pass"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
-                        "salmon_mapped_pct": 84.0,
                         "duplication_pct": 35.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 82.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 1.05
                                 },
                                 {
                                     "name": "name_1",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.53
                                 },
                                 {
                                     "name": "[Clostridium] scindens",
                                     "rank": "S",
-                                    "pct": 1.5
+                                    "pct_screened": 1.5,
+                                    "pct_library": 0.26
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 0.9
+                                    "pct_screened": 0.9,
+                                    "pct_library": 0.16
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 0.5
+                                    "pct_screened": 0.5,
+                                    "pct_library": 0.09
                                 }
                             ]
                         }
@@ -405,31 +422,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "fail",
-                            "read_depth": "warn",
-                            "quantification": "warn"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
-                        "salmon_mapped_pct": 50.0,
                         "duplication_pct": 50.0,
                         "kraken": {
                             "status": "ok",
-                            "unclassified_pct": null,
+                            "reads_screened": 625000,
+                            "unclassified_pct": 20.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 80.0
+                                    "pct_screened": 64.0,
+                                    "pct_library": 32.0
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 10.0
+                                    "pct_screened": 8.0,
+                                    "pct_library": 4.0
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 3.2,
+                                    "pct_library": 1.6
                                 }
                             ]
                         }
@@ -440,31 +459,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "fail",
-                            "quantification": "pass"
+                            "read_depth": "fail"
                         },
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
-                        "salmon_mapped_pct": 75.0,
                         "duplication_pct": 61.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 65.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 21.0
+                                    "pct_screened": 21.0,
+                                    "pct_library": 2.31
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 0.66
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.33
                                 }
                             ]
                         }
@@ -475,31 +496,33 @@
                         "qc_status": "na",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "na",
-                            "quantification": "na"
+                            "read_depth": "na"
                         },
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
-                        "salmon_mapped_pct": null,
                         "duplication_pct": null,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 90.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 7.0
+                                    "pct_screened": 7.0,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 0.8
+                                    "pct_screened": 0.8,
+                                    "pct_library": null
                                 }
                             ]
                         }
@@ -507,18 +530,17 @@
                     {
                         "id": "PRJ042_S06",
                         "pipeline_status": "ok",
-                        "qc_status": "fail",
+                        "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "fail"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
-                        "salmon_mapped_pct": 45.0,
                         "duplication_pct": 28.0,
                         "kraken": {
                             "status": "no_data",
+                            "reads_screened": null,
                             "unclassified_pct": null,
                             "top_hits": [
                                 
@@ -650,7 +672,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-08T17:17:24.050333645",
+        "timestamp": "2026-12-09T20:23:33.707487073",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -665,9 +687,9 @@
                 "analysis_id": "SRP254919",
                 "sample_count": 6,
                 "qc": {
-                    "n_pass": 1,
+                    "n_pass": 2,
                     "n_warn": 1,
-                    "n_fail": 3,
+                    "n_fail": 2,
                     "n_na": 1,
                     "n_dropped": 0,
                     "thresholds": {
@@ -675,8 +697,6 @@
                         "warn_uniquely_mapped_pct": 50.0,
                         "pass_aligned_reads": 30000000,
                         "warn_aligned_reads": 5000000,
-                        "pass_salmon_mapped_pct": 75.0,
-                        "warn_salmon_mapped_pct": 50.0,
                         "pass_replicate_spearman": 0.9,
                         "warn_replicate_spearman": 0.8
                     }
@@ -688,41 +708,45 @@
                         "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "pass"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
-                        "salmon_mapped_pct": 81.4,
                         "duplication_pct": 42.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 71.3,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 12.4
+                                    "pct_screened": 12.4,
+                                    "pct_library": 0.97
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 4.0,
+                                    "pct_library": 0.31
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 2.5
+                                    "pct_screened": 2.5,
+                                    "pct_library": 0.2
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": 0.09
                                 },
                                 {
                                     "name": "Saccharomyces cerevisiae",
                                     "rank": "S",
-                                    "pct": 0.6
+                                    "pct_screened": 0.6,
+                                    "pct_library": 0.05
                                 }
                             ]
                         }
@@ -733,41 +757,45 @@
                         "qc_status": "warn",
                         "flags": {
                             "alignment": "warn",
-                            "read_depth": "warn",
-                            "quantification": "pass"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
-                        "salmon_mapped_pct": 84.0,
                         "duplication_pct": 35.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 82.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 1.05
                                 },
                                 {
                                     "name": "name_1",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.53
                                 },
                                 {
                                     "name": "[Clostridium] scindens",
                                     "rank": "S",
-                                    "pct": 1.5
+                                    "pct_screened": 1.5,
+                                    "pct_library": 0.26
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 0.9
+                                    "pct_screened": 0.9,
+                                    "pct_library": 0.16
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 0.5
+                                    "pct_screened": 0.5,
+                                    "pct_library": 0.09
                                 }
                             ]
                         }
@@ -778,31 +806,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "fail",
-                            "read_depth": "warn",
-                            "quantification": "warn"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
-                        "salmon_mapped_pct": 50.0,
                         "duplication_pct": 50.0,
                         "kraken": {
                             "status": "ok",
-                            "unclassified_pct": null,
+                            "reads_screened": 625000,
+                            "unclassified_pct": 20.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 80.0
+                                    "pct_screened": 64.0,
+                                    "pct_library": 32.0
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 10.0
+                                    "pct_screened": 8.0,
+                                    "pct_library": 4.0
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 3.2,
+                                    "pct_library": 1.6
                                 }
                             ]
                         }
@@ -813,31 +843,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "fail",
-                            "quantification": "pass"
+                            "read_depth": "fail"
                         },
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
-                        "salmon_mapped_pct": 75.0,
                         "duplication_pct": 61.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 65.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 21.0
+                                    "pct_screened": 21.0,
+                                    "pct_library": 2.31
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 0.66
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.33
                                 }
                             ]
                         }
@@ -848,31 +880,33 @@
                         "qc_status": "na",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "na",
-                            "quantification": "na"
+                            "read_depth": "na"
                         },
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
-                        "salmon_mapped_pct": null,
                         "duplication_pct": null,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 90.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 7.0
+                                    "pct_screened": 7.0,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 0.8
+                                    "pct_screened": 0.8,
+                                    "pct_library": null
                                 }
                             ]
                         }
@@ -880,18 +914,17 @@
                     {
                         "id": "PRJ042_S06",
                         "pipeline_status": "ok",
-                        "qc_status": "fail",
+                        "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "fail"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
-                        "salmon_mapped_pct": 45.0,
                         "duplication_pct": 28.0,
                         "kraken": {
                             "status": "no_data",
+                            "reads_screened": null,
                             "unclassified_pct": null,
                             "top_hits": [
                                 
@@ -972,7 +1005,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-08T17:17:32.098336677",
+        "timestamp": "2026-12-09T20:23:42.862437519",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -1020,9 +1053,9 @@
                 "analysis_id": "PRJ042",
                 "sample_count": 6,
                 "qc": {
-                    "n_pass": 1,
+                    "n_pass": 2,
                     "n_warn": 1,
-                    "n_fail": 3,
+                    "n_fail": 2,
                     "n_na": 1,
                     "n_dropped": 0,
                     "thresholds": {
@@ -1030,8 +1063,6 @@
                         "warn_uniquely_mapped_pct": 50.0,
                         "pass_aligned_reads": 30000000,
                         "warn_aligned_reads": 5000000,
-                        "pass_salmon_mapped_pct": 75.0,
-                        "warn_salmon_mapped_pct": 50.0,
                         "pass_replicate_spearman": 0.9,
                         "warn_replicate_spearman": 0.8
                     }
@@ -1043,41 +1074,45 @@
                         "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "pass"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
-                        "salmon_mapped_pct": 81.4,
                         "duplication_pct": 42.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 71.3,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 12.4
+                                    "pct_screened": 12.4,
+                                    "pct_library": 0.97
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 4.0,
+                                    "pct_library": 0.31
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 2.5
+                                    "pct_screened": 2.5,
+                                    "pct_library": 0.2
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": 0.09
                                 },
                                 {
                                     "name": "Saccharomyces cerevisiae",
                                     "rank": "S",
-                                    "pct": 0.6
+                                    "pct_screened": 0.6,
+                                    "pct_library": 0.05
                                 }
                             ]
                         }
@@ -1088,41 +1123,45 @@
                         "qc_status": "warn",
                         "flags": {
                             "alignment": "warn",
-                            "read_depth": "warn",
-                            "quantification": "pass"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
-                        "salmon_mapped_pct": 84.0,
                         "duplication_pct": 35.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 82.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 1.05
                                 },
                                 {
                                     "name": "name_1",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.53
                                 },
                                 {
                                     "name": "[Clostridium] scindens",
                                     "rank": "S",
-                                    "pct": 1.5
+                                    "pct_screened": 1.5,
+                                    "pct_library": 0.26
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 0.9
+                                    "pct_screened": 0.9,
+                                    "pct_library": 0.16
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 0.5
+                                    "pct_screened": 0.5,
+                                    "pct_library": 0.09
                                 }
                             ]
                         }
@@ -1133,31 +1172,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "fail",
-                            "read_depth": "warn",
-                            "quantification": "warn"
+                            "read_depth": "warn"
                         },
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
-                        "salmon_mapped_pct": 50.0,
                         "duplication_pct": 50.0,
                         "kraken": {
                             "status": "ok",
-                            "unclassified_pct": null,
+                            "reads_screened": 625000,
+                            "unclassified_pct": 20.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 80.0
+                                    "pct_screened": 64.0,
+                                    "pct_library": 32.0
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 10.0
+                                    "pct_screened": 8.0,
+                                    "pct_library": 4.0
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 4.0
+                                    "pct_screened": 3.2,
+                                    "pct_library": 1.6
                                 }
                             ]
                         }
@@ -1168,31 +1209,33 @@
                         "qc_status": "fail",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "fail",
-                            "quantification": "pass"
+                            "read_depth": "fail"
                         },
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
-                        "salmon_mapped_pct": 75.0,
                         "duplication_pct": 61.0,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 65.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 21.0
+                                    "pct_screened": 21.0,
+                                    "pct_library": 2.31
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 6.0
+                                    "pct_screened": 6.0,
+                                    "pct_library": 0.66
                                 },
                                 {
                                     "name": "Staphylococcus epidermidis",
                                     "rank": "S",
-                                    "pct": 3.0
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.33
                                 }
                             ]
                         }
@@ -1203,31 +1246,33 @@
                         "qc_status": "na",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "na",
-                            "quantification": "na"
+                            "read_depth": "na"
                         },
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
-                        "salmon_mapped_pct": null,
                         "duplication_pct": null,
                         "kraken": {
                             "status": "ok",
+                            "reads_screened": 1000000,
                             "unclassified_pct": 90.0,
                             "top_hits": [
                                 {
                                     "name": "Homo sapiens",
                                     "rank": "S",
-                                    "pct": 7.0
+                                    "pct_screened": 7.0,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Cutibacterium acnes",
                                     "rank": "S",
-                                    "pct": 1.2
+                                    "pct_screened": 1.2,
+                                    "pct_library": null
                                 },
                                 {
                                     "name": "Escherichia coli",
                                     "rank": "S",
-                                    "pct": 0.8
+                                    "pct_screened": 0.8,
+                                    "pct_library": null
                                 }
                             ]
                         }
@@ -1235,18 +1280,17 @@
                     {
                         "id": "PRJ042_S06",
                         "pipeline_status": "ok",
-                        "qc_status": "fail",
+                        "qc_status": "pass",
                         "flags": {
                             "alignment": "pass",
-                            "read_depth": "pass",
-                            "quantification": "fail"
+                            "read_depth": "pass"
                         },
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
-                        "salmon_mapped_pct": 45.0,
                         "duplication_pct": 28.0,
                         "kraken": {
                             "status": "no_data",
+                            "reads_screened": null,
                             "unclassified_pct": null,
                             "top_hits": [
                                 
@@ -1289,7 +1333,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-08T17:17:29.399985383",
+        "timestamp": "2026-12-09T20:23:39.868256917",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"

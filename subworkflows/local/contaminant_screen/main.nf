@@ -14,10 +14,17 @@
 // otherwise the Kraken2 report. Samples removed by a guard get a log warning and still finish
 // the pipeline. In stub runs both guards pass every sample (stub files are empty by design).
 //
+// KRAKEN_SCREEN_TABLE (one task for all screened samples) turns the screen into shares of the
+// library (PLAN.md 14.16 item 17): it reads each sample's Kraken2 report, its Bracken table when
+// Bracken ran, its STAR Log.final.out ('unmapped': library size and pool) and its fastp JSON
+// ('trimmed': pool and library, the fastp output the subsample is drawn from), and writes two
+// MultiQC custom-content files (emit screen_mqc).
+//
 
 include { FQ_SUBSAMPLE as FQ_SUBSAMPLE_KRAKEN } from '../../../modules/nf-core/fq/subsample/main'
 include { KRAKEN2_KRAKEN2                     } from '../../../modules/nf-core/kraken2/kraken2/main'
 include { BRACKEN_BRACKEN                     } from '../../../modules/nf-core/bracken/bracken/main'
+include { KRAKEN_SCREEN_TABLE                 } from '../../../modules/local/kraken_screen_table/main'
 
 //
 // True when read 1 (the first file; the only one for single-end data) holds at least one FASTQ
@@ -61,6 +68,14 @@ def krakenReportHasRank(report, level, threshold) {
     }
 }
 
+//
+// [ meta, item ] -> [ meta.id, item ], to join channels whose meta maps differ (declared and
+// resolved strandedness)
+//
+def keyedById(ch) {
+    return ch.map { meta, item -> [ meta.id, item ] }
+}
+
 workflow CONTAMINANT_SCREEN {
 
     take:
@@ -69,6 +84,8 @@ workflow CONTAMINANT_SCREEN {
     ch_kraken_db      // value: [ [:], dir ], Kraken2 database with the Bracken kmer distributions
     kraken_input      // string: 'unmapped' or 'trimmed'
     bracken_level     // string: Bracken rank code, e.g. 'S'
+    ch_star_log       // channel: [ meta, Log.final.out ], STAR log of every aligned sample
+    ch_fastp_json     // channel: [ meta, json ], fastp JSON of every trimmed sample
 
     main:
 
@@ -131,8 +148,50 @@ workflow CONTAMINANT_SCREEN {
         .join(BRACKEN_BRACKEN.out.txt, by: [0], remainder: true)
         .map { _meta, kraken_report, bracken_txt -> bracken_txt ?: kraken_report }
 
+    //
+    // Screening table: one row per screened sample, joined on meta.id (the trimmed reads carry the
+    // declared strandedness, the STAR log the resolved one). With 'trimmed' the library is the
+    // fastp output, so a sample dropped at filtering (no STAR log) still gets its share.
+    //
+    def ch_screen_rows = KRAKEN2_KRAKEN2.out.report
+        .map { meta, report -> [ meta.id, [ meta, report ] ] }
+        .join(keyedById(BRACKEN_BRACKEN.out.reports), by: [0], remainder: true)
+        .join(keyedById(ch_star_log), by: [0], remainder: true)
+        .join(keyedById(ch_fastp_json), by: [0], remainder: true)
+        .filter { row -> row[1] != null }
+
+    def ch_screen_input = ch_screen_rows
+        .toSortedList { a, b -> a[0] <=> b[0] }
+        .filter { rows -> rows.size() > 0 }
+        .map { rows ->
+            def samples = rows.collect { row ->
+                [
+                    id: row[0],
+                    single_end: row[1][0].single_end,
+                    kraken2: row[1][1].name,
+                    bracken: row[2] != null ? row[2].name : null,
+                    star: row[3] != null ? row[3].name : null,
+                    fastp: row[4] != null ? row[4].name : null
+                ]
+            }
+            [
+                [ id: 'kraken_screen' ],
+                samples,
+                rows.collect { row -> row[1][1] },
+                rows.findAll { row -> row[2] != null }.collect { row -> row[2] },
+                rows.findAll { row -> row[3] != null }.collect { row -> row[3] },
+                rows.findAll { row -> row[4] != null }.collect { row -> row[4] }
+            ]
+        }
+
+    KRAKEN_SCREEN_TABLE(ch_screen_input, kraken_input, bracken_level)
+
+    def ch_screen_mqc = KRAKEN_SCREEN_TABLE.out.mqc
+        .flatMap { _meta, screening, library -> [ screening, library ] }
+
     emit:
     kraken_report  = KRAKEN2_KRAKEN2.out.report   // channel: [ meta, <id>.kraken2.report.txt ]
     bracken_report = BRACKEN_BRACKEN.out.reports  // channel: [ meta, <id>.tsv ]
     multiqc_files  = ch_multiqc_files             // channel: path, one Kraken-type report per screened sample
+    screen_mqc     = ch_screen_mqc                // channel: path, the screening table and the General Statistics file (custom content)
 }

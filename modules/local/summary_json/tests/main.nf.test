@@ -20,6 +20,9 @@ nextflow_process {
         "input[0] = [ [ id:'${id}' ], ${mqc}, ${b}, ${status ?: '[]'} ]".toString()
     }
     def MQC = shared('fixtures/multiqc_data')
+    // MQCS below is local(moduleTestDir, 'multiqc/main_screen'): the shared main fixture plus the
+    // Kraken screening table (fixtures/README.md). The shared fixture alone holds no screening table,
+    // so every Kraken block built from it is no_data.
     def OK_KEYS = ['deseq2', 'de_plots', 'pathway', 'gsva', 'wgcna', 'string_ppi']
     def OK_BUNDLES = OK_KEYS.collect { k -> shared('fixtures/bundles_synthetic/ok/PRJ042.' + k) }
     def okBundle = { String k -> shared('fixtures/bundles_synthetic/ok/PRJ042.' + k) }
@@ -47,10 +50,9 @@ nextflow_process {
     def DB = ~/[a-z0-9_]{1,64}/
     def FLAGS = ['pass', 'warn', 'fail', 'na']
     def THRESHOLD_KEYS = ['pass_uniquely_mapped_pct', 'warn_uniquely_mapped_pct', 'pass_aligned_reads', 'warn_aligned_reads',
-                          'pass_salmon_mapped_pct', 'warn_salmon_mapped_pct', 'pass_replicate_spearman', 'warn_replicate_spearman']
+                          'pass_replicate_spearman', 'warn_replicate_spearman']
     def DEFAULT_THRESHOLDS = [pass_uniquely_mapped_pct: 80.0, warn_uniquely_mapped_pct: 50.0, pass_aligned_reads: 30000000,
-                              warn_aligned_reads: 5000000, pass_salmon_mapped_pct: 75.0, warn_salmon_mapped_pct: 50.0,
-                              pass_replicate_spearman: 0.9, warn_replicate_spearman: 0.8]
+                              warn_aligned_reads: 5000000, pass_replicate_spearman: 0.9, warn_replicate_spearman: 0.8]
     def keysAre = { Object m, List expected, String where ->
         assert (m instanceof Map) : "${where} is not an object"
         assert (m.keySet() as List) == expected : "${where}: keys ${m.keySet() as List}"
@@ -93,27 +95,31 @@ nextflow_process {
         assert s.samples instanceof List && s.samples.size() <= 1000 && s.samples.size() == Math.min(1000, s.sample_count)
         assert (s.samples.collect { it.id }) == (s.samples.collect { it.id }).sort(false)
         s.samples.each { x ->
-            keysAre(x, ['id', 'pipeline_status', 'qc_status', 'flags', 'uniquely_mapped_pct', 'aligned_reads', 'salmon_mapped_pct', 'duplication_pct', 'kraken'], "sample ${x.id}")
+            keysAre(x, ['id', 'pipeline_status', 'qc_status', 'flags', 'uniquely_mapped_pct', 'aligned_reads', 'duplication_pct', 'kraken'], "sample ${x.id}")
             assert x.id ==~ ID
             assert x.pipeline_status in ['ok', 'dropped_no_reads']
-            keysAre(x.flags, ['alignment', 'read_depth', 'quantification'], "flags ${x.id}")
+            keysAre(x.flags, ['alignment', 'read_depth'], "flags ${x.id}")
             x.flags.values().each { f -> assert f in FLAGS }
             def worst = ['fail', 'warn', 'na', 'pass'].find { f -> f in x.flags.values() }
             if (x.pipeline_status == 'dropped_no_reads') {
                 assert x.qc_status == 'fail' && x.flags.values().every { it == 'na' }
-                assert x.uniquely_mapped_pct == null && x.aligned_reads == null && x.salmon_mapped_pct == null && x.duplication_pct == null
+                assert x.uniquely_mapped_pct == null && x.aligned_reads == null && x.duplication_pct == null
             } else {
                 assert x.qc_status == worst
             }
-            ['uniquely_mapped_pct', 'salmon_mapped_pct', 'duplication_pct'].each { k -> assert isNum(x[k]) : "${x.id}.${k}" }
+            ['uniquely_mapped_pct', 'duplication_pct'].each { k -> assert isNum(x[k]) : "${x.id}.${k}" }
             assert x.aligned_reads == null || isCount(x.aligned_reads)
-            keysAre(x.kraken, ['status', 'unclassified_pct', 'top_hits'], "kraken ${x.id}")
+            keysAre(x.kraken, ['status', 'reads_screened', 'unclassified_pct', 'top_hits'], "kraken ${x.id}")
             assert x.kraken.status in ['ok', 'no_data', 'not_run']
+            assert x.kraken.reads_screened == null || isCount(x.kraken.reads_screened)
             assert isNum(x.kraken.unclassified_pct)
             assert x.kraken.top_hits.size() <= 5
             x.kraken.top_hits.each { h ->
-                keysAre(h, ['name', 'rank', 'pct'], "top_hits ${x.id}")
-                assert isName(h.name) && h.rank in ['S', 'G', 'F', 'O', 'C', 'P', 'K', 'D'] && isNum(h.pct)
+                keysAre(h, ['name', 'rank', 'pct_screened', 'pct_library'], "top_hits ${x.id}")
+                assert isName(h.name) && h.rank in ['S', 'G', 'F', 'O', 'C', 'P', 'K', 'D'] && isNum(h.pct_screened) && isNum(h.pct_library)
+            }
+            if (x.kraken.status == 'not_run') {
+                assert x.kraken == [status: 'not_run', reads_screened: null, unclassified_pct: null, top_hits: []]
             }
         }
         ['pass', 'warn', 'fail', 'na'].each { f ->
@@ -160,23 +166,28 @@ nextflow_process {
 
     // Expected per-sample values of the shared main MultiQC fixture at the default thresholds
     // (task 02's fixtures/multiqc_data/README.md; depth = STAR uniquely_mapped + multimapped).
+    // Two flags since PLAN.md 14.16 item 10: alignment, read_depth.
     def MAIN = [
-        PRJ042_S01: [uniquely_mapped_pct: 88.2, aligned_reads: 36880000, salmon_mapped_pct: 81.4, duplication_pct: 42.0, flags: ['pass', 'pass', 'pass'], qc_status: 'pass'],
-        PRJ042_S02: [uniquely_mapped_pct: 79.5, aligned_reads: 29700000, salmon_mapped_pct: 84.0, duplication_pct: 35.0, flags: ['warn', 'warn', 'pass'], qc_status: 'warn'],
-        PRJ042_S03: [uniquely_mapped_pct: 45.0, aligned_reads: 5000000, salmon_mapped_pct: 50.0, duplication_pct: 50.0, flags: ['fail', 'warn', 'warn'], qc_status: 'fail'],
-        PRJ042_S04: [uniquely_mapped_pct: 85.0, aligned_reads: 4895000, salmon_mapped_pct: 75.0, duplication_pct: 61.0, flags: ['pass', 'fail', 'pass'], qc_status: 'fail'],
-        PRJ042_S05: [uniquely_mapped_pct: 91.0, aligned_reads: null, salmon_mapped_pct: null, duplication_pct: null, flags: ['pass', 'na', 'na'], qc_status: 'na'],
-        PRJ042_S06: [uniquely_mapped_pct: 80.0, aligned_reads: 30000000, salmon_mapped_pct: 45.0, duplication_pct: 28.0, flags: ['pass', 'pass', 'fail'], qc_status: 'fail'],
+        PRJ042_S01: [uniquely_mapped_pct: 88.2, aligned_reads: 36880000, duplication_pct: 42.0, flags: ['pass', 'pass'], qc_status: 'pass'],
+        PRJ042_S02: [uniquely_mapped_pct: 79.5, aligned_reads: 29700000, duplication_pct: 35.0, flags: ['warn', 'warn'], qc_status: 'warn'],
+        PRJ042_S03: [uniquely_mapped_pct: 45.0, aligned_reads: 5000000, duplication_pct: 50.0, flags: ['fail', 'warn'], qc_status: 'fail'],
+        PRJ042_S04: [uniquely_mapped_pct: 85.0, aligned_reads: 4895000, duplication_pct: 61.0, flags: ['pass', 'fail'], qc_status: 'fail'],
+        PRJ042_S05: [uniquely_mapped_pct: 91.0, aligned_reads: null, duplication_pct: null, flags: ['pass', 'na'], qc_status: 'na'],
+        PRJ042_S06: [uniquely_mapped_pct: 80.0, aligned_reads: 30000000, duplication_pct: 28.0, flags: ['pass', 'pass'], qc_status: 'pass'],
     ]
+    // Kraken blocks from the screening table of multiqc/main_screen (fixtures/README.md):
+    // [name, rank, pct_screened, pct_library]; pct_library = pct_screened x pool / library reads
+    // (S01 pool/library 0.078, S02 0.175, S03 0.5, S04 0.11; S05 has no pool: null)
     def KRAKEN_MAIN = [
-        PRJ042_S01: [status: 'ok', unclassified_pct: 71.3, top_hits: [['Homo sapiens', 'S', 12.4], ['Escherichia coli', 'S', 4.0], ['Cutibacterium acnes', 'S', 2.5], ['Staphylococcus epidermidis', 'S', 1.2], ['Saccharomyces cerevisiae', 'S', 0.6]]],
-        PRJ042_S02: [status: 'ok', unclassified_pct: 82.0, top_hits: [['Homo sapiens', 'S', 6.0], ['name_1', 'S', 3.0], ['[Clostridium] scindens', 'S', 1.5], ['Cutibacterium acnes', 'S', 0.9], ['Staphylococcus epidermidis', 'S', 0.5]]],
-        PRJ042_S03: [status: 'ok', unclassified_pct: null, top_hits: [['Homo sapiens', 'S', 80.0], ['Escherichia coli', 'S', 10.0], ['Cutibacterium acnes', 'S', 4.0]]],
-        PRJ042_S04: [status: 'ok', unclassified_pct: 65.0, top_hits: [['Homo sapiens', 'S', 21.0], ['Escherichia coli', 'S', 6.0], ['Staphylococcus epidermidis', 'S', 3.0]]],
-        PRJ042_S05: [status: 'ok', unclassified_pct: 90.0, top_hits: [['Homo sapiens', 'S', 7.0], ['Cutibacterium acnes', 'S', 1.2], ['Escherichia coli', 'S', 0.8]]],
-        PRJ042_S06: [status: 'no_data', unclassified_pct: null, top_hits: []],
+        PRJ042_S01: [status: 'ok', reads_screened: 1000000, unclassified_pct: 71.3, top_hits: [['Homo sapiens', 'S', 12.4, 0.97], ['Escherichia coli', 'S', 4.0, 0.31], ['Cutibacterium acnes', 'S', 2.5, 0.2], ['Staphylococcus epidermidis', 'S', 1.2, 0.09], ['Saccharomyces cerevisiae', 'S', 0.6, 0.05]]],
+        PRJ042_S02: [status: 'ok', reads_screened: 1000000, unclassified_pct: 82.0, top_hits: [['Homo sapiens', 'S', 6.0, 1.05], ['name_1', 'S', 3.0, 0.53], ['[Clostridium] scindens', 'S', 1.5, 0.26], ['Cutibacterium acnes', 'S', 0.9, 0.16], ['Staphylococcus epidermidis', 'S', 0.5, 0.09]]],
+        PRJ042_S03: [status: 'ok', reads_screened: 625000, unclassified_pct: 20.0, top_hits: [['Homo sapiens', 'S', 64.0, 32.0], ['Escherichia coli', 'S', 8.0, 4.0], ['Cutibacterium acnes', 'S', 3.2, 1.6]]],
+        PRJ042_S04: [status: 'ok', reads_screened: 1000000, unclassified_pct: 65.0, top_hits: [['Homo sapiens', 'S', 21.0, 2.31], ['Escherichia coli', 'S', 6.0, 0.66], ['Staphylococcus epidermidis', 'S', 3.0, 0.33]]],
+        PRJ042_S05: [status: 'ok', reads_screened: 1000000, unclassified_pct: 90.0, top_hits: [['Homo sapiens', 'S', 7.0, null], ['Cutibacterium acnes', 'S', 1.2, null], ['Escherichia coli', 'S', 0.8, null]]],
+        PRJ042_S06: [status: 'no_data', reads_screened: null, unclassified_pct: null, top_hits: []],
     ]
-    def hitsOf = { Map x -> x.kraken.top_hits.collect { h -> [h.name, h.rank, h.pct] } }
+    def NO_DATA = [status: 'no_data', reads_screened: null, unclassified_pct: null, top_hits: []]
+    def hitsOf = { Map x -> x.kraken.top_hits.collect { h -> [h.name, h.rank, h.pct_screened, h.pct_library] } }
     def assertMainSamples = { Map s ->
         MAIN.each { id, e ->
             def x = sampleOf(s, id)
@@ -184,18 +195,18 @@ nextflow_process {
             assert x.pipeline_status == 'ok'
             assert x.uniquely_mapped_pct == e.uniquely_mapped_pct : id
             assert x.aligned_reads == e.aligned_reads : id
-            assert x.salmon_mapped_pct == e.salmon_mapped_pct : id
             assert x.duplication_pct == e.duplication_pct : id
-            assert [x.flags.alignment, x.flags.read_depth, x.flags.quantification] == e.flags : id
+            assert [x.flags.alignment, x.flags.read_depth] == e.flags : id
             assert x.qc_status == e.qc_status : id
             assert x.kraken.status == KRAKEN_MAIN[id].status : id
+            assert x.kraken.reads_screened == KRAKEN_MAIN[id].reads_screened : id
             assert x.kraken.unclassified_pct == KRAKEN_MAIN[id].unclassified_pct : id
             assert hitsOf(x) == KRAKEN_MAIN[id].top_hits : id
         }
         true
     }
     // md5 of the QC-only summary text; the header-only sample_status test must give the same bytes
-    def QC_ONLY_MD5 = '5aaed60d56b01e7736ebf32f8d7b577c'
+    def QC_ONLY_MD5 = 'e807e3c26409cfd2a3df2f946b5396d5'
     def NOT_RUN_DE = [status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
                       replicate_correlation: [min_spearman: null, flag: 'na', groups: []]]
 
@@ -206,7 +217,7 @@ nextflow_process {
     test("QC and DE - synthetic ok bundles") {
         when {
             params { module_args = '--pipeline_version 1.0.0' }
-            process { inputs('PRJ042', MQC, OK_BUNDLES, null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), OK_BUNDLES, null) }
         }
         then {
             def s = summaryOf(process)
@@ -218,7 +229,7 @@ nextflow_process {
                 { assert checkSummary(s) },
                 { assert s.pipeline == 'magic-rnaseq' && s.pipeline_version == '1.0.0' && s.analysis_id == 'PRJ042' },
                 { assert s.sample_count == 6 && !s.samples.any { it.id == 'PRJ042_S07' } },
-                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [1, 1, 3, 1, 0] },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [2, 1, 2, 1, 0] },
                 { assert s.samples.every { it.pipeline_status == 'ok' } },
                 { assert assertMainSamples(s) },
                 { assert s.qc.thresholds == DEFAULT_THRESHOLDS },
@@ -234,6 +245,7 @@ nextflow_process {
                 { assert s.optional_modules == [gsva: 'ok', wgcna: 'ok', string_ppi: 'ok'] },
                 { assert s.omitted == [sample_ids: 0, contrast_ids: 0, names_replaced: 1] },
                 { assert !text.contains('<img') && !text.contains('reads_after_trimming') },
+                { assert !text.contains('salmon_mapped_pct') && !text.contains('quantification') },
                 { assert snapshot(s, process.out.versions).match() }
             )
         }
@@ -242,7 +254,7 @@ nextflow_process {
     test("QC only - no bundles") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], null) }
         }
         then {
             def s = summaryOf(process)
@@ -252,7 +264,7 @@ nextflow_process {
                 { assert s.de == NOT_RUN_DE },
                 { assert s.optional_modules == [gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run'] },
                 { assert s.sample_count == 6 && assertMainSamples(s) },
-                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [1, 1, 3, 1, 0] },
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na, s.qc.n_dropped] == [2, 1, 2, 1, 0] },
                 { assert md5(jsonFile(process).text) == QC_ONLY_MD5 },
                 { assert snapshot(s, process.out.versions).match() }
             )
@@ -262,7 +274,7 @@ nextflow_process {
     test("sample_status header only - identical to QC only") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/none_dropped/failed_samples.tsv')) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], shared('fixtures/sample_status/none_dropped/failed_samples.tsv')) }
         }
         then {
             def s = summaryOf(process)
@@ -280,7 +292,7 @@ nextflow_process {
     test("golden DESEQ2 bundle only") {
         when {
             params { module_args = '' }
-            process { inputs('SRP254919', MQC, [shared('golden/SRP254919.deseq2')], null) }
+            process { inputs('SRP254919', local(moduleTestDir, 'multiqc/main_screen'), [shared('golden/SRP254919.deseq2')], null) }
         }
         then {
             def s = summaryOf(process)
@@ -310,7 +322,7 @@ nextflow_process {
     test("dropped samples - one_dropped") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/one_dropped/failed_samples.tsv')) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], shared('fixtures/sample_status/one_dropped/failed_samples.tsv')) }
         }
         then {
             def s = summaryOf(process)
@@ -320,10 +332,10 @@ nextflow_process {
                 { assert checkSummary(s) },
                 { assert s.samples.collect { it.id } == (1..7).collect { i -> 'PRJ042_S0' + i } },
                 { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' },
-                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] },
-                { assert x.flags == [alignment: 'na', read_depth: 'na', quantification: 'na'] },
-                { assert x.kraken == [status: 'no_data', unclassified_pct: null, top_hits: []] },
-                { assert s.sample_count == 7 && s.qc.n_fail == 4 && s.qc.n_dropped == 1 },
+                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.duplication_pct] == [null, null, null] },
+                { assert x.flags == [alignment: 'na', read_depth: 'na'] },
+                { assert x.kraken == NO_DATA },
+                { assert s.sample_count == 7 && s.qc.n_fail == 3 && s.qc.n_dropped == 1 },
                 { assert s.qc.n_pass + s.qc.n_warn + s.qc.n_fail + s.qc.n_na == 7 },
                 { assert assertMainSamples(s) },
                 { assert s.omitted.sample_ids == 0 }
@@ -334,7 +346,7 @@ nextflow_process {
     test("dropped samples - hostile_id") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], shared('fixtures/sample_status/hostile_id/failed_samples.tsv')) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], shared('fixtures/sample_status/hostile_id/failed_samples.tsv')) }
         }
         then {
             def s = summaryOf(process)
@@ -343,7 +355,7 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' && x.kraken.status == 'no_data' },
-                { assert s.sample_count == 7 && s.qc.n_fail == 4 && s.qc.n_dropped == 1 },
+                { assert s.sample_count == 7 && s.qc.n_fail == 3 && s.qc.n_dropped == 1 },
                 { assert !s.samples.any { it.id.contains('DROP') } && !jsonFile(process).text.contains('DROP') },
                 { assert s.omitted.sample_ids == 1 }
             )
@@ -353,7 +365,7 @@ nextflow_process {
     test("dropped samples - both stages") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/two_stages/failed_samples.tsv')) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], local(moduleTestDir, 'sample_status/two_stages/failed_samples.tsv')) }
         }
         then {
             def s = summaryOf(process)
@@ -364,10 +376,10 @@ nextflow_process {
                 { assert ['PRJ042_S07', 'PRJ042_S08'].every { id ->
                     def x = sampleOf(s, id)
                     x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' &&
-                        [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] &&
-                        x.flags.values() as List == ['na', 'na', 'na'] && x.kraken.status == 'no_data'
+                        [x.uniquely_mapped_pct, x.aligned_reads, x.duplication_pct] == [null, null, null] &&
+                        x.flags.values() as List == ['na', 'na'] && x.kraken.status == 'no_data'
                 } },
-                { assert s.sample_count == 8 && s.qc.n_dropped == 2 && s.qc.n_fail == 5 },
+                { assert s.sample_count == 8 && s.qc.n_dropped == 2 && s.qc.n_fail == 4 },
                 { assert s.qc.n_pass + s.qc.n_warn + s.qc.n_fail + s.qc.n_na == 8 }
             )
         }
@@ -376,7 +388,7 @@ nextflow_process {
     test("dropped at filtering - still screened by Kraken") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], local(moduleTestDir, 'sample_status/s02_filtering/failed_samples.tsv')) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], local(moduleTestDir, 'sample_status/s02_filtering/failed_samples.tsv')) }
         }
         then {
             def s = summaryOf(process)
@@ -385,10 +397,10 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert x.pipeline_status == 'dropped_no_reads' && x.qc_status == 'fail' },
-                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.salmon_mapped_pct, x.duplication_pct] == [null, null, null, null] },
-                { assert x.flags.values() as List == ['na', 'na', 'na'] },
+                { assert [x.uniquely_mapped_pct, x.aligned_reads, x.duplication_pct] == [null, null, null] },
+                { assert x.flags.values() as List == ['na', 'na'] },
                 // the same Kraken block as without sample_status (hostile taxon still replaced)
-                { assert x.kraken.status == 'ok' && x.kraken.unclassified_pct == 82.0 && hitsOf(x) == KRAKEN_MAIN.PRJ042_S02.top_hits },
+                { assert x.kraken.status == 'ok' && x.kraken.reads_screened == 1000000 && x.kraken.unclassified_pct == 82.0 && hitsOf(x) == KRAKEN_MAIN.PRJ042_S02.top_hits },
                 { assert s.qc.n_dropped == 1 && s.sample_count == 6 && s.omitted.names_replaced == 1 }
             )
         }
@@ -429,29 +441,28 @@ nextflow_process {
     test("thresholds - two tiers") {
         when {
             params {
-                module_args = '--pass_uniquely_mapped_pct 70 --warn_uniquely_mapped_pct 60 --pass_aligned_reads 20000000 --warn_aligned_reads 10000000 --pass_salmon_mapped_pct 75 --warn_salmon_mapped_pct 65 --pass_replicate_spearman 0.95 --warn_replicate_spearman 0.85'
+                module_args = '--pass_uniquely_mapped_pct 70 --warn_uniquely_mapped_pct 60 --pass_aligned_reads 20000000 --warn_aligned_reads 10000000 --pass_replicate_spearman 0.95 --warn_replicate_spearman 0.85'
             }
             process { inputs('PRJ044', local(moduleTestDir, 'multiqc/thresholds'), [], null) }
         }
         then {
             def s = summaryOf(process)
-            def flags = s.samples.collectEntries { x -> [(x.id): [x.flags.alignment, x.flags.read_depth, x.flags.quantification, x.qc_status]] }
+            def flags = s.samples.collectEntries { x -> [(x.id): [x.flags.alignment, x.flags.read_depth, x.qc_status]] }
             assertAll(
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert flags == [
-                    PRJ044_S01: ['pass', 'pass', 'pass', 'pass'],   // above the pass values
-                    PRJ044_S02: ['pass', 'pass', 'pass', 'pass'],   // equal to the pass values
-                    PRJ044_S03: ['warn', 'warn', 'warn', 'warn'],   // between
-                    PRJ044_S04: ['warn', 'warn', 'warn', 'warn'],   // equal to the warn values
-                    PRJ044_S05: ['fail', 'pass', 'pass', 'fail'],   // 59.99 just below 60
-                    PRJ044_S06: ['pass', 'fail', 'fail', 'fail'],   // 9999999 and 64.99 just below
+                    PRJ044_S01: ['pass', 'pass', 'pass'],   // above the pass values
+                    PRJ044_S02: ['pass', 'pass', 'pass'],   // equal to the pass values
+                    PRJ044_S03: ['warn', 'warn', 'warn'],   // between
+                    PRJ044_S04: ['warn', 'warn', 'warn'],   // equal to the warn values
+                    PRJ044_S05: ['fail', 'pass', 'fail'],   // 59.99 just below 60
+                    PRJ044_S06: ['pass', 'fail', 'fail'],   // 9999999 just below
                 ] },
                 { assert s.samples.collect { it.aligned_reads } == [25000000, 20000000, 15000000, 10000000, 25000000, 9999999] },
                 { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [2, 2, 2, 0] },
                 { assert s.qc.thresholds == [pass_uniquely_mapped_pct: 70.0, warn_uniquely_mapped_pct: 60.0, pass_aligned_reads: 20000000,
-                                             warn_aligned_reads: 10000000, pass_salmon_mapped_pct: 75.0, warn_salmon_mapped_pct: 65.0,
-                                             pass_replicate_spearman: 0.95, warn_replicate_spearman: 0.85] },
+                                             warn_aligned_reads: 10000000, pass_replicate_spearman: 0.95, warn_replicate_spearman: 0.85] },
                 { assert s.samples.every { it.kraken.status == 'not_run' } }
             )
         }
@@ -459,11 +470,11 @@ nextflow_process {
 
     test("invalid thresholds - warn above pass") {
         when {
-            params { module_args = '--warn_salmon_mapped_pct 80 --pass_salmon_mapped_pct 70' }
+            params { module_args = '--warn_uniquely_mapped_pct 80 --pass_uniquely_mapped_pct 70' }
             process { inputs('PRJ042', MQC, [], null) }
         }
         then {
-            assertAll({ assert process.failed }, { assert failureText(process).contains('--warn_salmon_mapped_pct') })
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--warn_uniquely_mapped_pct') })
         }
     }
 
@@ -544,7 +555,7 @@ nextflow_process {
                 // S04: both counts only in the raw multiqc_star table
                 { assert x('PRJ042_S04').aligned_reads == 4895000 && x('PRJ042_S04').flags.read_depth == 'fail' },
                 // S05: no STAR key at all (and no Salmon or Picard data)
-                { assert x('PRJ042_S05').uniquely_mapped_pct == null && x('PRJ042_S05').flags.values() as List == ['na', 'na', 'na'] && x('PRJ042_S05').qc_status == 'na' },
+                { assert x('PRJ042_S05').uniquely_mapped_pct == null && x('PRJ042_S05').flags.values() as List == ['na', 'na'] && x('PRJ042_S05').qc_status == 'na' },
                 { assert s.sample_count == 6 && s.qc.n_na == 2 }
             )
         }
@@ -566,8 +577,7 @@ nextflow_process {
                     def dup = g.picard[x.id]?.PERCENT_DUPLICATION
                     x.duplication_pct == (dup == null ? null : (dup * 100 as BigDecimal).setScale(2, java.math.RoundingMode.HALF_EVEN))
                 } },
-                { assert s.samples.every { x -> x.uniquely_mapped_pct == g.star[x.id]?.uniquely_mapped_percent } },
-                { assert s.samples.every { x -> x.salmon_mapped_pct == g.salmon[x.id]?.percent_mapped } }
+                { assert s.samples.every { x -> x.uniquely_mapped_pct == g.star[x.id]?.uniquely_mapped_percent } }
             )
         }
     }
@@ -583,7 +593,7 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert s.sample_count == 6 && assertMainSamples(s) },
-                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [1, 1, 3, 1] }
+                { assert [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [2, 1, 2, 1] }
             )
         }
     }
@@ -606,7 +616,7 @@ nextflow_process {
     test("missing metrics - shared fixture") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], null) }
         }
         then {
             def s = summaryOf(process)
@@ -615,9 +625,11 @@ nextflow_process {
             assertAll(
                 { assert process.success },
                 { assert checkSummary(s) },
-                { assert s05.salmon_mapped_pct == null && s05.duplication_pct == null && s05.flags.quantification == 'na' },
+                { assert s05.aligned_reads == null && s05.duplication_pct == null && s05.flags.read_depth == 'na' },
                 { assert s05.qc_status == 'na' && s.qc.n_na == 1 },
-                { assert s06.kraken.status == 'no_data' && s06.kraken.top_hits == [] }
+                // S05 has no screened pool (no multimapped count): shares of the screened reads only
+                { assert s05.kraken.status == 'ok' && s05.kraken.top_hits.every { h -> h.pct_screened != null && h.pct_library == null } },
+                { assert s06.kraken == NO_DATA }
             )
         }
     }
@@ -632,11 +644,9 @@ nextflow_process {
             assertAll(
                 { assert process.success },
                 { assert checkSummary(s) },
-                { assert s.samples.every { it.kraken.top_hits == [] } },
-                // Kraken general statistics remain: pct_unclassified below 100 gives ok
-                { assert s.samples.collect { it.kraken.status } == ['ok', 'ok', 'no_data', 'ok', 'ok', 'no_data'] },
-                { assert s.samples.collect { it.kraken.unclassified_pct } == [71.3, 82.0, null, 65.0, 90.0, null] },
-                { assert s.sample_count == 6 && [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [1, 1, 3, 1] }
+                // Kraken general statistics remain (Kraken ran) but no screening table: no_data everywhere
+                { assert s.samples.every { it.kraken == NO_DATA } },
+                { assert s.sample_count == 6 && [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [2, 1, 2, 1] }
             )
         }
     }
@@ -652,7 +662,7 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert s.sample_count == 6 },
-                { assert s.samples.every { it.kraken == [status: 'not_run', unclassified_pct: null, top_hits: []] } }
+                { assert s.samples.every { it.kraken == [status: 'not_run', reads_screened: null, unclassified_pct: null, top_hits: []] } }
             )
         }
     }
@@ -660,15 +670,16 @@ nextflow_process {
     test("Bracken-style sample") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [], null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], null) }
         }
         then {
             def x = sampleOf(summaryOf(process), 'PRJ042_S03')
             assertAll(
                 { assert process.success },
-                { assert x.kraken.status == 'ok' && x.kraken.unclassified_pct == null },
-                // pct = count / (unclassified + root) * 100 with the missing unclassified count as 0
-                { assert hitsOf(x) == [['Homo sapiens', 'S', 80.0], ['Escherichia coli', 'S', 10.0], ['Cutibacterium acnes', 'S', 4.0]] }
+                // The unclassified share comes from the Kraken2 report, so it is filled when Bracken ran
+                { assert x.kraken.status == 'ok' && x.kraken.reads_screened == 625000 && x.kraken.unclassified_pct == 20.0 },
+                // pct_screened = Bracken reads / reads screened; pct_library = pct_screened x 5000000 / 10000000
+                { assert hitsOf(x) == [['Homo sapiens', 'S', 64.0, 32.0], ['Escherichia coli', 'S', 8.0, 4.0], ['Cutibacterium acnes', 'S', 3.2, 1.6]] }
             )
         }
     }
@@ -685,11 +696,57 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert sampleOf(s, 'PRJ042_S01').uniquely_mapped_pct == null && sampleOf(s, 'PRJ042_S01').flags.alignment == 'na' },  // NaN
-                { assert sampleOf(s, 'PRJ042_S02').salmon_mapped_pct == null },                                                          // Infinity
+                { assert sampleOf(s, 'PRJ042_S01').kraken.top_hits[0].pct_library == null },                                             // NaN
+                { assert sampleOf(s, 'PRJ042_S02').kraken.reads_screened == null },                                                      // a string
                 { assert sampleOf(s, 'PRJ042_S03').duplication_pct == null },                                                            // a string
                 { assert sampleOf(s, 'PRJ042_S04').kraken.unclassified_pct == null && sampleOf(s, 'PRJ042_S04').kraken.status == 'ok' }, // a boolean
                 { assert sampleOf(s, 'PRJ042_S06').aligned_reads == null },                                                              // -Infinity
                 { assert !text.contains('NaN') && !text.contains('Infinity') }
+            )
+        }
+    }
+
+    test("Kraken - no screening table in the MultiQC data") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                // Kraken data exist (stock Kraken module), the screening table does not: no_data, nothing invented
+                { assert s.samples.every { it.kraken == NO_DATA } },
+                { assert s.omitted.names_replaced == 0 },
+                { assert s.sample_count == 6 && [s.qc.n_pass, s.qc.n_warn, s.qc.n_fail, s.qc.n_na] == [2, 1, 2, 1] }
+            )
+        }
+    }
+
+    test("Kraken - pipeline positive control (real MultiQC data)") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ001', local(moduleTestDir, 'pipeline/kraken_positive'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            def table = new groovy.json.JsonSlurper().parse(new File("${moduleTestDir}/fixtures/pipeline/kraken_positive/multiqc_data.json")).report_saved_raw_data.multiqc_kraken_screening_table
+            def kpos = sampleOf(s, 'PRJ001_KPOS')
+            def s02 = sampleOf(s, 'PRJ001_S02')
+            def r2 = { v -> (v as BigDecimal).setScale(2, java.math.RoundingMode.HALF_EVEN) }
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.collect { it.id } == [ 'PRJ001_KPOS', 'PRJ001_S02' ] },
+                // Bracken ran: the unclassified share is still a number (from the Kraken2 report)
+                { assert kpos.kraken.status == 'ok' && kpos.kraken.reads_screened == 3706 && kpos.kraken.unclassified_pct == 97.36 },
+                { assert hitsOf(kpos) == [ [ 'Severe acute respiratory syndrome-related coronavirus', 'S', 2.64, 0.2 ] ] },
+                // The same figures as the report's screening table, rounded to two decimals
+                { assert kpos.kraken.top_hits[0].pct_screened == r2(table.PRJ001_KPOS.top1_pct_screened) },
+                { assert kpos.kraken.top_hits[0].pct_library == r2(table.PRJ001_KPOS.top1_pct_library) },
+                // Nothing classified: no_data, as before this task, with the screened count and 100 % unclassified
+                { assert s02.kraken == [ status: 'no_data', reads_screened: 3978, unclassified_pct: 100.0, top_hits: [] ] }
             )
         }
     }
@@ -845,7 +902,7 @@ nextflow_process {
     test("hostile gene-set names - hostile_valid") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, ['deseq2', 'pathway'].collect { k -> shared('fixtures/bundles_synthetic/hostile_valid/PRJ042.' + k) }, null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), ['deseq2', 'pathway'].collect { k -> shared('fixtures/bundles_synthetic/hostile_valid/PRJ042.' + k) }, null) }
         }
         then {
             def s = summaryOf(process)
@@ -866,7 +923,7 @@ nextflow_process {
     test("hostile gene-set names - module-local pathway") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [okBundle('deseq2'), local(moduleTestDir, 'bundles/pathway_hostile/PRJ042.pathway')], null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [okBundle('deseq2'), local(moduleTestDir, 'bundles/pathway_hostile/PRJ042.pathway')], null) }
         }
         then {
             def s = summaryOf(process)
@@ -895,7 +952,8 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert s.sample_count == 6 && !jsonFile(process).text.contains('DROP') },
-                { assert s.omitted == [sample_ids: 1, contrast_ids: 0, names_replaced: 1] }
+                // the shared fixture holds no screening table, so no taxon name is read (no replacement)
+                { assert s.omitted == [sample_ids: 1, contrast_ids: 0, names_replaced: 0] }
             )
         }
     }
@@ -935,7 +993,7 @@ nextflow_process {
     test("list caps - pathways and taxa") {
         when {
             params { module_args = '' }
-            process { inputs('PRJ042', MQC, [okBundle('deseq2'), shared('fixtures/bundles_synthetic/hostile_invalid/PRJ042.pathway')], null) }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [okBundle('deseq2'), shared('fixtures/bundles_synthetic/hostile_invalid/PRJ042.pathway')], null) }
         }
         then {
             def s = summaryOf(process)
@@ -943,7 +1001,7 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert s.de.contrasts[0].top_pathways.collect { it.name } == (1..5).collect { i -> 'HALLMARK_SET_' + i } },
-                // PRJ042_S02 has seven species in the shared fixture
+                // PRJ042_S02 has seven species in the shared fixture; the screening table holds five
                 { assert sampleOf(s, 'PRJ042_S02').kraken.top_hits.size() == 5 }
             )
         }
@@ -960,7 +1018,8 @@ nextflow_process {
                 { assert process.success },
                 { assert checkSummary(s) },
                 { assert s.sample_count == 1001 && s.samples.size() == 1000 },
-                { assert s.qc.n_na == 1001 && s.samples[-1].id == 'PRJ045_S1000' }
+                // STAR only, both flags pass (no Salmon-based quantification flag any more)
+                { assert s.qc.n_pass == 1001 && s.samples[-1].id == 'PRJ045_S1000' }
             )
         }
     }
@@ -1081,6 +1140,16 @@ nextflow_process {
         }
         then {
             assertAll({ assert process.failed }, { assert failureText(process).contains('--pass_reads_after_trimming') })
+        }
+    }
+
+    test("retired option name - Salmon mapping thresholds") {
+        when {
+            params { module_args = '--pass_salmon_mapped_pct 75' }
+            process { inputs('PRJ042', MQC, [], null) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('--pass_salmon_mapped_pct') })
         }
     }
 

@@ -1,0 +1,8 @@
+{
+  "salmon_version": "2.11.0",
+  "frag_length_mean": 250.0,
+  "frag_length_sd": 50.0,
+  "frag_length_source": "prior",
+  "num_processed": 1000,
+  "percent_mapped": 100.0
+}

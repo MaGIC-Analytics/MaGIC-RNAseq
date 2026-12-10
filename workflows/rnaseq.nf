@@ -15,6 +15,7 @@ include { ALIGN_QUANT            } from '../subworkflows/local/align_quant'
 include { BAM_PROCESSING_QC      } from '../subworkflows/local/bam_processing_qc'
 include { BIGWIG                 } from '../subworkflows/local/bigwig'
 include { CONTAMINANT_SCREEN     } from '../subworkflows/local/contaminant_screen'
+include { SALMON_QC              } from '../modules/local/salmon_qc/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -128,6 +129,20 @@ workflow RNASEQ {
     def ch_salmon_results    = ALIGN_QUANT.out.salmon_results    // [ meta, dir ], dir named meta.id
     ch_multiqc_files = ch_multiqc_files.mix(ALIGN_QUANT.out.multiqc_files)
 
+    //
+    // MODULE: % rRNA and % Mt rRNA from the Salmon results and the GTF gene types, and Salmon's
+    // mean insert size, for MultiQC's General Statistics (one task for all samples; PLAN.md 14.16
+    // items 9 and 11)
+    //
+    SALMON_QC (
+        ch_salmon_results
+            .map { _meta, quant_dir -> quant_dir }
+            .collect(sort: true)
+            .map { quant_dirs -> [ [ id: 'salmon_qc' ], quant_dirs ] },
+        ch_gtf
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(SALMON_QC.out.mqc.map { _meta, mqc -> mqc })
+
     // === TASK 09 END ===
 
     // === TASK 10 BEGIN: BAM_PROCESSING_QC, BIGWIG, CONTAMINANT_SCREEN ===
@@ -145,16 +160,20 @@ workflow RNASEQ {
     ch_multiqc_files = ch_multiqc_files.mix(BAM_PROCESSING_QC.out.multiqc_files)
 
     //
-    // SUBWORKFLOW: bigWig coverage tracks from the marked BAM (PLAN.md 5.7)
+    // SUBWORKFLOW: bigWig coverage tracks from the marked BAM (PLAN.md 5.7), only with
+    // --save_bigwig: without it the tracks are not computed (PLAN.md 14.16 item 12)
     //
-    BIGWIG (
-        BAM_PROCESSING_QC.out.bam,
-        ch_chrom_sizes
-    )
+    if (params.save_bigwig) {
+        BIGWIG (
+            BAM_PROCESSING_QC.out.bam,
+            ch_chrom_sizes
+        )
+    }
 
     //
     // SUBWORKFLOW: Kraken2 and Bracken on the STAR unmapped reads or on the subsampled fastp
-    // output (FASTQ_PREPROCESS.out.trimmed, never the filtered reads; PLAN.md 14.5 item 5)
+    // output (FASTQ_PREPROCESS.out.trimmed, never the filtered reads; PLAN.md 14.5 item 5), and
+    // the screen as shares of the library (PLAN.md 14.16 item 17)
     //
     if (!params.skip_kraken) {
         CONTAMINANT_SCREEN (
@@ -162,9 +181,13 @@ workflow RNASEQ {
             ch_reads_trimmed,
             ch_kraken_db,
             params.kraken_input,
-            params.bracken_level
+            params.bracken_level,
+            ALIGN_QUANT.out.star_log,
+            FASTQ_PREPROCESS.out.fastp_json
         )
-        ch_multiqc_files = ch_multiqc_files.mix(CONTAMINANT_SCREEN.out.multiqc_files)
+        ch_multiqc_files = ch_multiqc_files
+            .mix(CONTAMINANT_SCREEN.out.multiqc_files)
+            .mix(CONTAMINANT_SCREEN.out.screen_mqc)
     }
 
     // === TASK 10 END ===

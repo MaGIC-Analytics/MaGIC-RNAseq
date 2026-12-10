@@ -262,5 +262,6 @@ workflow FASTQ_PREPROCESS {
     trimmed       = ch_trimmed                                                              // channel: [ meta, fastq | [ fastq, fastq ] ], fastp output, declared strandedness
     strand_table  = ch_strand_table                                                         // channel: path, pipeline_info/strandedness_summary.tsv
     failed        = ch_failed_table                                                         // channel: path, pipeline_info/failed_samples.tsv
+    fastp_json    = FASTP.out.json                                                          // channel: [ meta, json ], declared strandedness
     multiqc_files = ch_multiqc_files.flatMap { _meta, files -> [ files ].flatten() }        // channel: path, one file per item
 }

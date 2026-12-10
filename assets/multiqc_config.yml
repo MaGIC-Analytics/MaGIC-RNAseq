@@ -22,14 +22,16 @@ run_modules:
   - sortmerna
   - star
   - salmon
+  - custom_content
   - samtools
   - picard
   - rseqc
   - qualimap
   - kraken
 
+# custom_content follows salmon so that the custom General Statistics columns without an explicit
+# placement (% Mt rRNA and insert size from SALMON_QC) stand next to Salmon's columns
 module_order:
-  - custom_content
   - fastqc:
       name: "FastQC (raw)"
       anchor: "fastqc_raw"
@@ -47,6 +49,7 @@ module_order:
   - sortmerna
   - star
   - salmon
+  - custom_content
   - samtools
   - picard
   - rseqc
@@ -84,6 +87,8 @@ report_section_order:
     order: 300
   kraken:
     order: 200
+  kraken_screening:
+    order: 150
   strandedness_summary:
     order: 100
   "magic-rnaseq-methods-description":
@@ -125,14 +130,103 @@ sp:
     fn: "strandedness_summary.tsv"
 
 # Sample names equal to meta.id: the Qualimap input is <id>.namesorted.bam, and the FastQC
-# files carry _raw / _trimmed from their ext.prefix
+# files carry _raw / _trimmed from their ext.prefix. _raw / _trimmed is removed only where it ends
+# the name or comes right before the file extension (single-end files; MultiQC applies these
+# patterns before its own extension removal): paired-end mates keep <id>_raw_1, <id>_trimmed_2, ...
+# for the grouping below.
 extra_fn_clean_exts:
   - ".namesorted"
-  - type: remove
-    pattern: "_raw"
-  - type: remove
-    pattern: "_trimmed"
+  - type: regex
+    pattern: '_raw(?=[.]|$)'
+  - type: regex
+    pattern: '_trimmed(?=[.]|$)'
+
+# The FastQC rows of the two mates fold under the sample's own row (MultiQC sums total_sequences
+# and weights the other FastQC columns by it), so "Total reads" sits on the sample row. MultiQC
+# applies these patterns to the rows of every module, so they match only the FastQC mate names,
+# never a sample ID that merely ends in _1 or _2.
+table_sample_merge:
+  "Read 1":
+    - type: regex
+      pattern: "_(raw|trimmed)_1$"
+  "Read 2":
+    - type: regex
+      pattern: "_(raw|trimmed)_2$"
 
 export_plots: true
 
 disable_version_detection: true
+
+# Kraken section: which reads were screened and what the plot's shares are of (PLAN.md 14.16
+# item 17). The screening table (KRAKEN_SCREEN_TABLE custom content, anchor kraken_screening)
+# follows the Kraken section and names the kraken_input value of the run.
+section_comments:
+  kraken: >
+    Which reads were screened depends on the parameter <code>--kraken_input</code>: with
+    <code>unmapped</code> (the default) every read that STAR did not align, with
+    <code>trimmed</code> a random subsample (<code>--kraken_subsample_n</code>) of the trimmed
+    reads, taken before BBSplit and SortMeRNA. The shares in this section are shares of the
+    screened reads, not of the library; for samples where Bracken ran they are shares of the
+    classified screened reads only (Bracken reports carry no unclassified count). The share of
+    the whole library is in the General Statistics (top species, % library) and in the Kraken
+    screening table below, which also names the input of this run.
+
+# General Statistics (PLAN.md 14.16 items 9, 11, 14 and 17). First, in this order: total reads,
+# reads after filtering, % rRNA, % duplication (Picard), % PF reads, % adapter, aligned reads,
+# uniquely aligned reads, % aligned (STAR's uniquely mapped percentage). Every other column keeps
+# the default placement 1000 and follows in module order (% Mt rRNA and insert size with Salmon,
+# see module_order); dupRadar's intercept and the top screened species (% library) close the
+# table, in report order. A higher placement is placed later.
+table_columns_placement:
+  "FastQC (raw)":
+    total_sequences: 10
+  fastp:
+    filtering_result_passed_filter_reads: 20
+    pct_surviving_reads: 50
+    pct_adapter: 60
+  "Picard: Mark Duplicates":
+    PERCENT_DUPLICATION: 40
+  STAR:
+    mapped: 70
+    uniquely_mapped: 80
+    uniquely_mapped_percent: 90
+  # Custom-content columns, by their unique column keys within the General Statistics table
+  general_stats_table:
+    rrna_pct: 30
+    dupRadar_intercept: 1000.3
+    top_taxon_pct_library: 1000.4
+    top_taxon_name: 1000.5
+
+# Shown although the modules hide them: STAR's aligned and uniquely aligned read counts. Hidden:
+# fastp's duplication (Picard's figure is the one shown) and MultiQC's stock Kraken columns
+# (% top species, % top n, % unclassified: shares of the screened reads, not of the library).
+table_columns_visible:
+  STAR:
+    mapped: true
+    uniquely_mapped: true
+  fastp:
+    pct_duplication: false
+  Kraken: false
+
+table_columns_name:
+  "FastQC (raw)":
+    total_sequences: "Total reads"
+  STAR:
+    mapped: "Aligned reads"
+    mapped_percent: "% Aligned incl. multi"
+    uniquely_mapped: "Uniq aligned reads"
+    uniquely_mapped_percent: "% Aligned"
+
+# Units of the read counts in General Statistics (by column key; total_sequences also covers
+# FastQC (trimmed)). FastQC and fastp count reads, both mates for paired-end data; STAR counts read
+# pairs for paired-end data.
+custom_table_header_config:
+  general_stats_table:
+    total_sequences:
+      description: "Reads in the FASTQ files; for paired-end data both mates are counted, and the sample row is the sum of Read 1 and Read 2 (reads, not read pairs)"
+    filtering_result_passed_filter_reads:
+      description: "Reads that passed fastp's filters; for paired-end data both mates are counted (reads, not read pairs)"
+    mapped:
+      description: "Reads aligned by STAR, uniquely or to multiple loci; read pairs for paired-end data"
+    uniquely_mapped:
+      description: "Reads aligned uniquely by STAR; read pairs for paired-end data"

@@ -1,7 +1,9 @@
 // Pipeline tests through quantification (task 09 brief, tests D1, D2 and D4; D3 is the timed stub
 // run of the verification commands). Every assertion is on a specific path or value. Nothing here
 // snapshots the output tree, a directory listing or the versions file (PLAN.md 14.11 item 10):
-// tasks 10 and 12 add directories and files to the same output.
+// tasks 10 and 12 add directories and files to the same output. D1 is the default run of the
+// published-output rules (PLAN.md 14.16 items 8 and 12): it asserts the exact top-level set and that
+// the statistics of the unpublished QC files still reach MultiQC.
 //
 // Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
 // params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
@@ -26,18 +28,29 @@ nextflow_pipeline {
             def ids = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
             def table = new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines()
             def rows = table.drop(1).collect { line -> line.split('\t', -1) as List }
+            def json = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def gsd = json.report_general_stats_data
+            // STAR's command line from the STAR_ALIGN task's own Log.out (star/ is not published by default)
+            def trace = new File("${metaDir}/trace.csv").readLines().collect { line -> line.split('\t', -1) as List }
+            def task_dir = { name ->
+                def hash = trace.find { row -> row[3] == name }[1]
+                new File(new File(metaDir.toString()).parentFile, "work/${hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(hash.split('/')[1]) }
+            }
             def star_cmd = { id ->
-                def lines = new File(outdir, "star/${id}.Log.out").readLines()
+                def lines = new File(task_dir(trace.find { row -> row[3] ==~ /.*:STAR_ALIGN \(${id}\)/ }[3]), "${id}.Log.out").readLines()
                 lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
             }
             assert workflow.success
             assertAll(
-                { assert ids.every { id -> new File(outdir, "quant/salmon/${id}/quant.sf").exists() } },
-                { assert ids.every { id -> new File(outdir, "quant/salmon/${id}/quant.sf").readLines().size() > 1 } },
-                { assert ids.every { id -> new File(outdir, "fastqc/raw").list().any { n -> n.startsWith("${id}_raw") && n.endsWith('_fastqc.zip') } } },
-                { assert ids.every { id -> new File(outdir, "fastqc/trimmed").list().any { n -> n.startsWith("${id}_trimmed") && n.endsWith('_fastqc.zip') } } },
-                { assert ids.every { id -> new File(outdir, "fastp/${id}.fastp.json").exists() } },
-                { assert ids.every { id -> new File(outdir, "star/${id}.Log.final.out").exists() } },
+                // Published by default: exactly these top-level directories (no Bracken: no yeast read is classified)
+                { assert outdir.list().sort() == [ 'kraken2', 'multiqc', 'pipeline_info', 'primary' ] },
+                { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").exists() } },
+                { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").readLines().size() > 1 } },
+                // The unpublished QC files still reach MultiQC
+                { assert ids.every { id -> gsd.fastqc_raw.keySet().any { n -> n.startsWith(id) } && gsd.fastqc_trimmed.keySet().any { n -> n.startsWith(id) } } },
+                { assert ids.every { id -> gsd.fastp[id] != null && gsd.star[id] != null && gsd.picard[id] != null && gsd.qualimap[id] != null } },
+                // No bigWig tracks without --save_bigwig: BIGWIG does not run
+                { assert !workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } },
                 // Strandedness table: exact header, declared rows in full, the auto row inferred
                 { assert table[0] == "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus" },
                 { assert rows.collect { row -> row[0] } == ids },
@@ -51,14 +64,10 @@ nextflow_pipeline {
                 { assert ran('FASTQ_PREPROCESS:CAT_FASTQ') },
                 // STAR arguments (PLAN.md 14.5 item 6)
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
-                // Published tree, PLAN.md 5.10: intermediate tools publish nothing
-                { assert [ 'cat', 'fq', 'salmon', 'bbmap', 'sortmerna' ].every { d -> !new File(outdir, d).exists() } },
-                { assert [ 'fastqc', 'fastp', 'star', 'quant' ].every { d -> new File(outdir, d).isDirectory() } },
-                { assert !new File(outdir, 'star').list().any { n -> n.endsWith('.bam') || n.endsWith('.fastq.gz') } },
-                { assert !new File(outdir, 'fastp').list().any { n -> n.endsWith('.fastq.gz') } },
-                { assert !new File(outdir, 'quant/salmon').list().any { n -> n.endsWith('.json') } },
+                // Published tree: no JSON at the top of primary/salmon/
+                { assert !new File(outdir, 'primary/salmon').list().any { n -> n.endsWith('.json') } },
                 // No versions.yml is published by the processes of this stage
-                { assert [ 'fastqc', 'fastp', 'star', 'quant' ].every { d ->
+                { assert [ 'primary' ].every { d ->
                     def found = []
                     new File(outdir, d).eachFileRecurse { f -> if (f.name == 'versions.yml') { found << f } }
                     found.isEmpty()
@@ -84,7 +93,7 @@ nextflow_pipeline {
                 .collect { line -> line.split('\t', -1) as List }
                 .collectEntries { row -> [ (row[0]): row ] }
             def num_reads = { id ->
-                def lines = new File(outdir, "quant/salmon/${id}/quant.sf").readLines()
+                def lines = new File(outdir, "primary/salmon/${id}/quant.sf").readLines()
                 def column = lines[0].split('\t').toList().indexOf('NumReads')
                 lines.drop(1).sum(0.0d) { line -> line.split('\t')[column] as double }
             }
@@ -123,14 +132,14 @@ nextflow_pipeline {
             def outdir = new File(params.outdir)
             assert workflow.success
             assertAll(
-                { assert new File(outdir, 'quant/salmon/PRJ042_D02/quant.sf').exists() },
-                { assert !new File(outdir, 'quant/salmon/PRJ042_D01').exists() },
+                { assert new File(outdir, 'primary/salmon/PRJ042_D02/quant.sf').exists() },
+                { assert !new File(outdir, 'primary/salmon/PRJ042_D01').exists() },
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ042_D01\ttrimming\tno_reads\n" },
                 { assert new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines() == [
                     "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus",
                     "PRJ042_D02\treverse\treverse\tNA\tNA\tdeclared"
                 ] },
-                { assert !new File(outdir, 'star/PRJ042_D01.Log.final.out').exists() }
+                { assert !workflow.trace.tasks().any { t -> t.name.contains('STAR_ALIGN (PRJ042_D01)') } }
             )
         }
     }

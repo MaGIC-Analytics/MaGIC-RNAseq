@@ -1,0 +1,5 @@
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG01.1"; transcript_id "ENST01.1"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG02.1"; transcript_id "ENST02.3"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG03.1"; transcript_id "ENST03.1"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG04.2"; transcript_id "ENST04.2"; transcript_type "decoy_rRNA";
+chr1	synthetic	exon	1	100	.	+	.	gene_id "ENSG05.1"; transcript_id "ENST05.1"; transcript_type "decoy_rRNA";

@@ -62,6 +62,8 @@ output:
       description: Channel with one file, pipeline_info/strandedness_summary.tsv
   - failed:
       description: Channel with one file, pipeline_info/failed_samples.tsv (header only when nothing was dropped)
+  - fastp_json:
+      description: Channel [ meta, json ], fastp JSON of every sample fastp processed, declared strandedness
   - multiqc_files:
       description: Channel of bare paths (FastQC raw and trimmed zips, fastp JSON, BBSplit stats, SortMeRNA logs)
 authors:

@@ -6,7 +6,10 @@
 // database. Local fixtures: tests/fixtures/task_10/ (see its README.md). The pipeline's
 // conf/modules.config and the test profile (bracken_read_length = 100) are in force.
 //
-// Input order: ch_unmapped_fastq, ch_trimmed_reads, ch_kraken_db, kraken_input, bracken_level.
+// Input order: ch_unmapped_fastq, ch_trimmed_reads, ch_kraken_db, kraken_input, bracken_level,
+// ch_star_log, ch_fastp_json. No STAR log or fastp JSON is given here, so the screening table has
+// no library size and no share of the library; the pipeline tests (tests/bamqc_multiqc.nf.test,
+// E2) check those against real files.
 //
 // Kraken2 report columns: percentage, clade reads, direct reads, rank code, taxid, name.
 //
@@ -46,6 +49,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'unmapped'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -55,8 +60,23 @@ nextflow_workflow {
             def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
             def tasks = workflow.trace.tasks().collect { t -> t.name }
             def kraken = rows(workflow.out.kraken_report[0][1])
+            def screen = new groovy.json.JsonSlurper().parse(new File(workflow.out.screen_mqc.find { item -> name(item).endsWith('_screening_mqc.json') }.toString()))
+            def k01 = screen.data.PRJ042_K01
+            def unclassified = kraken.findAll { row -> row[3] == 'U' }.sum(0L) { row -> row[1] as long }
+            def classified = kraken.findAll { row -> row[3] == 'R' && row[4].trim() == '1' }.sum(0L) { row -> row[1] as long }
+            def bracken_rows = new File(workflow.out.bracken_report[0][1].toString()).readLines().drop(1).collect { line -> line.split('\t', -1) as List }
+            def bracken_top = bracken_rows.max { row -> row[5] as long }
             assert workflow.success
             assertAll(
+                // Screening table: reads screened from the Kraken2 report, top taxon from Bracken's estimate,
+                // no STAR log so no library size and no share of the library
+                { assert workflow.out.screen_mqc.collect { item -> name(item) }.sort() == [ 'kraken_screen_library_mqc.json', 'kraken_screen_screening_mqc.json' ] },
+                { assert screen.data.keySet() == [ 'PRJ042_K01' ] as Set },
+                { assert k01.reads_screened == unclassified + classified },
+                { assert k01.counts_from == 'Bracken' && k01.rank == 'S' },
+                { assert k01.top1_name == bracken_top[0] && k01.top1_reads == (bracken_top[5] as long) },
+                { assert Math.abs(k01.top1_pct_screened - 100.0 * (bracken_top[5] as long) / k01.reads_screened) < 0.0001 },
+                { assert k01.unclassified_pct != null && !k01.containsKey('library_reads') && !k01.containsKey('top1_pct_library') },
                 // Precondition of the case: at least 10 reads at rank S under the pipeline's Kraken2 arguments
                 { assert kraken.any { row -> row[3] == 'S' && (row[1] as long) >= 10 } },
                 { assert new File(workflow.out.kraken_report[0][1].toString()).parentFile.listFiles().find { f -> f.name == '.command.sh' }.text.contains('--confidence 0.05 --minimum-hit-groups 3') },
@@ -104,6 +124,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'unmapped'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -113,8 +135,12 @@ nextflow_workflow {
             def rows = { report -> new File(report.toString()).readLines().collect { line -> line.split('\t', -1) as List } }
             def tasks = workflow.trace.tasks().collect { t -> t.name }
             def kraken = rows(workflow.out.kraken_report[0][1])
+            def screen = new groovy.json.JsonSlurper().parse(new File(workflow.out.screen_mqc.find { item -> name(item).endsWith('_screening_mqc.json') }.toString()))
             assert workflow.success
             assertAll(
+                // Screening table: all screened reads unclassified, no taxon, counts from Kraken2
+                { assert screen.data.PRJ042_K02.unclassified_pct == 100.0 && screen.data.PRJ042_K02.reads_screened > 0 },
+                { assert screen.data.PRJ042_K02.counts_from == 'Kraken2' && !screen.data.PRJ042_K02.containsKey('top1_name') },
                 // Nothing classified: only the unclassified line carries reads
                 { assert kraken.findAll { row -> row[3] != 'U' }.every { row -> (row[1] as long) == 0 } },
                 { assert kraken.any { row -> row[3] == 'U' && (row[1] as long) > 0 } },
@@ -155,6 +181,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'unmapped'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -205,6 +233,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'unmapped'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -218,6 +248,8 @@ nextflow_workflow {
                 { assert workflow.out.kraken_report.collect { item -> item[0].id } == [ 'PRJ042_K01' ] },
                 { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K01.kraken2.report_bracken.txt' ] },
                 { assert !workflow.out.multiqc_files.any { item -> name(item).contains('PRJ042_E01') } },
+                // The unscreened sample has no row in the screening table
+                { assert new groovy.json.JsonSlurper().parse(new File(workflow.out.screen_mqc.find { item -> name(item).endsWith('_screening_mqc.json') }.toString())).data.keySet() == [ 'PRJ042_K01' ] as Set },
                 { assert new File("${metaDir}/nextflow.log").text.contains("Sample 'PRJ042_E01': no reads to screen for contaminants (unmapped reads are empty)") },
                 { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
             )
@@ -255,6 +287,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'trimmed'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -310,6 +344,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'trimmed'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -364,6 +400,8 @@ nextflow_workflow {
                 input[2] = UNTAR.out.untar.collect()
                 input[3] = 'unmapped'
                 input[4] = 'S'
+                input[5] = channel.empty()
+                input[6] = channel.empty()
                 """
             }
         }
@@ -376,6 +414,9 @@ nextflow_workflow {
                 // Both guards are bypassed in stub runs, even for the empty FASTQ
                 { assert tasks.count { t -> t.contains('KRAKEN2_KRAKEN2') } == 2 },
                 { assert tasks.count { t -> t.contains('BRACKEN_BRACKEN') } == 2 },
+                // One screening-table task for both samples
+                { assert tasks.count { t -> t.contains('KRAKEN_SCREEN_TABLE') } == 1 },
+                { assert workflow.out.screen_mqc.size() == 2 },
                 { assert snapshot(
                     workflow.out.kraken_report.collect { item -> name(item[1]) }.sort(),
                     workflow.out.bracken_report.collect { item -> name(item[1]) }.sort(),

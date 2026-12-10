@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "kraken_screen_table"
+description: |
+  The contaminant screen of all screened samples as shares of the library, in one task
+  (PLAN.md 14.16 item 17), written as two MultiQC custom-content files: a table (its own section,
+  placed after the Kraken section) and two General Statistics columns. A local module of
+  magic-rnaseq. Python standard library only.
+
+  Per sample: `reads_screened` (classified plus unclassified in the Kraken2 report: what Kraken2
+  was given; read pairs for paired-end data); `unclassified_pct` (from the Kraken2 report, also
+  when Bracken ran); `screened_pool_reads` (for `kraken_input` `unmapped`: STAR input reads minus
+  uniquely mapped minus mapped to multiple loci, i.e. every read STAR did not align, all of which
+  are screened; for `trimmed`: the reads fastp kept, `read1_after_filtering.total_reads`, from
+  which the Kraken subsample is taken); `library_reads` (for `unmapped`: STAR `Number of input
+  reads`, the reads that entered alignment; for `trimmed`: the pool itself, the fastp output, so
+  `pct_library` equals `pct_screened` and never exceeds it when BBSplit or SortMeRNA remove reads
+  later); `counts_from` and `rank`; and for each of the top five
+  taxa at `rank` (Bracken's `new_est_reads` when Bracken ran, else the Kraken2 clade count at
+  exactly that rank code) `name`, `reads`, `pct_screened` = reads / `reads_screened` x 100 and
+  `pct_library` = `pct_screened` x `screened_pool_reads` / `library_reads` (left out when either
+  count is missing, e.g. an unmapped-mode sample without a STAR log). Percentages are rounded to four
+  decimals. The General Statistics file gives the top taxon's `pct_library`
+  (`top_taxon_pct_library`) and its name (`top_taxon_name`).
+keywords:
+  - kraken2
+  - bracken
+  - contamination
+  - multiqc
+tools:
+  - "python":
+      description: "Python programming language (standard library only)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map naming the task, e.g. `[ id:'kraken_screen' ]`; `meta.id` is the default prefix
+    - samples:
+        type: list
+        description: |
+          One map per screened sample: `id`, `single_end`, and the file names of its inputs
+          `kraken2` (required), `bracken`, `star`, `fastp` (each null when absent)
+    - kraken_reports:
+        type: file
+        description: Kraken2 reports (staged under `kraken2/`)
+        pattern: "*.kraken2.report.txt"
+    - bracken_reports:
+        type: file
+        description: Bracken abundance tables of the samples where Bracken ran (staged under `bracken/`), or `[]`
+        pattern: "*.tsv"
+    - star_logs:
+        type: file
+        description: STAR `Log.final.out` files of the aligned samples (staged under `star/`), or `[]`; read for `kraken_input` `unmapped`
+        pattern: "*Log.final.out"
+    - fastp_jsons:
+        type: file
+        description: fastp JSON reports (staged under `fastp/`), or `[]`; read for `kraken_input` `trimmed`
+        pattern: "*.json"
+        ontologies:
+          - edam: http://edamontology.org/format_3464 # JSON
+  - kraken_input:
+      type: string
+      description: "Which reads were screened: `unmapped` or `trimmed`"
+  - rank:
+      type: string
+      description: Rank code of the top taxa (`bracken_level`), one of S, G, F, O, C, P, K, D
+output:
+  mqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map naming the task, e.g. `[ id:'kraken_screen' ]`
+      - "${prefix}_screening_mqc.json":
+          type: file
+          description: |
+            MultiQC custom content, table `kraken_screening` (stored by MultiQC as
+            `multiqc_kraken_screening_table`, which SUMMARY_JSON reads)
+          pattern: "*_screening_mqc.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+      - "${prefix}_library_mqc.json":
+          type: file
+          description: |
+            MultiQC custom content, General Statistics columns `top_taxon_pct_library` and
+            `top_taxon_name`
+          pattern: "*_library_mqc.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version (runs upstream of MultiQC)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/python:3.14.5--63cd87da376d0b6e
+      build_id: bd-63cd87da376d0b6e_1
+      scan_id: sc-d6f25ed8585fa689_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/python:3.14.5--de7566bbce1bfa41
+      build_id: bd-de7566bbce1bfa41_1
+      scan_id: sc-8d27fb74624d60a5_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--9da127fe60f5d9e3
+      build_id: bd-9da127fe60f5d9e3_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/01/01e0e15b39748164d9a6dc87e4ffcfbecaac35dab3b8e6715d7c93b27914d039/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--c410ab7a0ef2f334
+      build_id: bd-c410ab7a0ef2f334_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/13/1340bf9bd68b2760272dfa0f7d62b3d6703505fd6899fd98407f2225e3917213/data
+  conda:
+    linux/amd64:
+      lock_file: modules/local/kraken_screen_table/.conda-lock/linux_amd64-bd-de7566bbce1bfa41_1.txt
+    linux/arm64:
+      lock_file: modules/local/kraken_screen_table/.conda-lock/linux_arm64-bd-63cd87da376d0b6e_1.txt
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

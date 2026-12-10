@@ -51,17 +51,17 @@ def mutations(summary):
     bad_status = copy.deepcopy(summary)
     if not bad_status["samples"]:
         bad_status["samples"].append({"id": "PRJ000_S01", "pipeline_status": "ok", "qc_status": "pass",
-                                      "flags": {"alignment": "pass", "read_depth": "pass", "quantification": "pass"},
-                                      "uniquely_mapped_pct": None, "aligned_reads": None, "salmon_mapped_pct": None,
-                                      "duplication_pct": None,
-                                      "kraken": {"status": "not_run", "unclassified_pct": None, "top_hits": []}})
+                                      "flags": {"alignment": "pass", "read_depth": "pass"},
+                                      "uniquely_mapped_pct": None, "aligned_reads": None, "duplication_pct": None,
+                                      "kraken": {"status": "not_run", "reads_screened": None, "unclassified_pct": None,
+                                                 "top_hits": []}})
     bad_status["samples"][0]["qc_status"] = "bad"
     yield "qc_status bad", bad_status
 
     six_hits = copy.deepcopy(bad_status)
     six_hits["samples"][0]["qc_status"] = "pass"
     six_hits["samples"][0]["kraken"]["top_hits"] = [
-        {"name": "Taxon " + str(i), "rank": "S", "pct": 1.0} for i in range(6)
+        {"name": "Taxon " + str(i), "rank": "S", "pct_screened": 1.0, "pct_library": 0.1} for i in range(6)
     ]
     yield "six top_hits", six_hits
 

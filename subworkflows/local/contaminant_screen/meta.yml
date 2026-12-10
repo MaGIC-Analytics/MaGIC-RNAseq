@@ -8,7 +8,10 @@ description: |
   exactly the requested rank has at least 10 reads (Bracken's default threshold). Each skipped
   sample gets a log warning. Both guards pass every sample in stub runs. MultiQC gets one file
   per screened sample: the Bracken kraken-style report when Bracken ran, otherwise the Kraken2
-  report.
+  report. KRAKEN_SCREEN_TABLE (one task for all screened samples) expresses the screen as shares
+  of the library (reads screened, % unclassified from the Kraken2 report, screened pool, library
+  reads, top taxa as % of the screened reads and % of the library) in two MultiQC custom-content
+  files.
 keywords:
   - kraken2
   - bracken
@@ -17,6 +20,9 @@ components:
   - fq/subsample
   - kraken2/kraken2
   - bracken/bracken
+  # the local module modules/local/kraken_screen_table/ (KRAKEN_SCREEN_TABLE), under the name
+  # nf-core lint derives from the process name
+  - kraken/screen/table
 input:
   - ch_unmapped_fastq:
       description: Channel [ meta, fastq | [ fastq, fastq ] ], STAR unmapped reads
@@ -28,6 +34,10 @@ input:
       description: String, 'unmapped' or 'trimmed'
   - bracken_level:
       description: String, Bracken rank code (e.g. 'S')
+  - ch_star_log:
+      description: Channel [ meta, Log.final.out ], STAR's final log of every aligned sample (for 'unmapped' the library size and the pool)
+  - ch_fastp_json:
+      description: Channel [ meta, json ], fastp JSON of every trimmed sample (for 'trimmed' the pool and the library)
 output:
   - kraken_report:
       description: Channel [ meta, <id>.kraken2.report.txt ]
@@ -35,6 +45,8 @@ output:
       description: Channel [ meta, <id>.tsv ]
   - multiqc_files:
       description: Channel of bare paths, one Kraken-type report per screened sample
+  - screen_mqc:
+      description: Channel of bare paths, the screening table (<prefix>_screening_mqc.json) and the General Statistics file (<prefix>_library_mqc.json) of KRAKEN_SCREEN_TABLE; empty when no sample was screened
 authors:
   - "MAGIC Bioinformatics Core"
 maintainers:
