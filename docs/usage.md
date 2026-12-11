@@ -4,7 +4,15 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+This page describes the inputs, the parameters that need explanation, and how to run the
+pipeline. The full parameter list is in [parameters.md](parameters.md), generated from
+`nextflow_schema.json`. Sample and project IDs must be opaque and de-identified (for example
+`PRJ042_S01`).
+
+> [!NOTE]
+> `-profile apptainer` has not been tested on the development workstation. Only
+> `-profile docker` has been run. Apptainer was checked per image with smoke tests, not for the
+> whole pipeline.
 
 ## Samplesheet input
 
@@ -65,6 +73,167 @@ Without `formula`, the design is `~ <variable>`, or `~ <batch_col> + <variable>`
 contrast_id,variable,reference,target,formula,comparison
 treated_vs_control,condition,control,treated,,
 ```
+
+A contrast with a `formula` and a `comparison` instead of `variable/reference/target` (an
+interaction term, for example):
+
+```csv
+contrast_id,variable,reference,target,formula,comparison
+interaction,condition,control,treated,~ batch + condition + batch:condition,batchb2.conditiontreated
+```
+
+### Batch column (`--batch_col`)
+
+`--batch_col <column>` adds a metadata column to the default design (`~ <batch_col> +
+<variable>`) of every contrast without a `formula`, and DESeq2 then also writes a
+batch-corrected VST matrix (limma `removeBatchEffect`) that the plots use for a second PCA. The
+column is a categorical factor. If it is confounded with a contrast's variable, the correction is
+skipped with a warning.
+
+### Genes of interest (`--genes_of_interest`)
+
+Either a comma-separated list (`--genes_of_interest 'GENE1,GENE2'`) or the path of a file with one
+gene per line. Each entry is matched against `gene_id`, the unversioned `gene_id` and
+`gene_name`; every match is plotted per tested contrast, and an entry that matches nothing is
+listed as `not_found` in the plots bundle (warning `requested_genes_not_found:<n>`).
+
+### Minimum replicates (`--de_min_replicates`)
+
+A contrast is tested only when its reference and target groups each have at least
+`--de_min_replicates` samples (default 2). Otherwise it is skipped: no results table,
+`resolved_as = skipped` in the resolved contrasts table, the warning
+`contrast_skipped_low_replicates:<contrast>` in the `deseq2` manifest, a warning box in the
+report, `de.skipped_contrasts` in `magic_summary.json`, and a console line. A tested contrast with
+a group of fewer than 3 samples gets `low_replication:<contrast>`. Rows that use `comparison` are
+not group-checked. If no contrast can be tested, DESeq2 ends `empty` with the reason
+`no_contrasts_testable`; the exploratory plots are still drawn.
+
+### Dropped samples
+
+A sample with no reads left after fastp (stage `trimming`) or after BBSplit / SortMeRNA (stage
+`filtering`) is dropped, listed in `pipeline_info/failed_samples.tsv` and in a "Failed samples"
+section at the top of the MultiQC report, and the run continues. Its metadata row is removed
+from the DESeq2 analysis (warning `samples_missing_from_matrix:<n>`, the table
+`de/tables/<analysis_id>.samples_removed.tsv`, and a report box naming the samples). If a whole
+group is lost, or the design can no longer be fitted, the contrasts of that design are skipped
+(`contrast_skipped_unfittable_design`) and size factors, normalized counts and the VST are
+computed under `~ 1` (`design_unfittable_after_drop`), so the exploratory figures are still drawn.
+
+### Console warnings
+
+After the differential analysis the pipeline prints one line `DE warning: <warning>` for each
+warning of the `deseq2` manifest whose code is `samples_missing_from_matrix`,
+`contrast_skipped_low_replicates`, `contrast_skipped_unfittable_design`,
+`design_unfittable_after_drop`, `low_replication`, `dispersion_fit_fallback` or
+`vst_log2_fallback`, in manifest order, for example
+`DE warning: low_replication:treated_vs_control`. The same conditions have warning boxes in the
+report. Other codes are recorded in the manifest only.
+
+## Species, gene sets and optional modules
+
+`--species` is `human`, `mouse` or `other` (or comes from the `--genome` entry) and is required
+when differential expression runs. Human and mouse use the MSigDB gene sets and STRING tables
+bundled in the images. For `other` nothing is bundled: pathway analysis needs `--pathway_gmt` (a
+GMT file, or a comma list of GMT files; identifiers of type `--pathway_gmt_id_type`) or
+`--pathway_geneset_db` (a directory holding `genesets.tsv.gz`), GSVA runs only when one of them is
+set, and STRING only with `--string_db_dir`. A requested module that cannot run is skipped with
+a start-up warning (`STRING_PPI will not run: ...`) and is `not_run` in the summary.
+
+`--pathway_dbs` and `--gsva_dbs` take any comma list of database keys, each matching
+`^[a-z0-9_]{1,64}$`, so the `db_key`s of a custom gene-set directory can be selected. The seven
+bundled keys `hallmark,c2,kegg,reactome,go_bp,go_mf,go_cc` are the default. A requested key the
+gene-set table lacks is the manifest warning `db_not_found:<key>`, not an error. `--gsva_dbs`
+falls back to `--pathway_dbs` when not set. GMT sets always form the database `custom`.
+
+GSVA (`--run_gsva`), WGCNA (`--run_wgcna`, skipped below `--wgcna_min_samples`, default 12) and
+the STRING network (`--run_string_ppi`) are off by default.
+
+### Which genes count as differentially expressed (`--de_alpha`, `--de_lfc`)
+
+A gene is a DEG when its adjusted p-value is below `--de_alpha` (default 0.05) and its
+(unshrunk) log2 fold change is not 0; it is up or down by the sign of the fold change. By
+default (`--de_lfc 0`) there is no fold-change cut-off. A positive `--de_lfc` adds one:
+`|log2FC| >= --de_lfc`. The same rule gives the DEG counts of the DE summary and
+`magic_summary.json`, the volcano plot, the STRING network and the ORA lists (all = every DEG,
+up and down by sign).
+
+### ORA minimum (`--pathway_ora_min_degs`)
+
+Over-representation analysis is run per contrast, database and direction (up, down, all) only
+when at least `--pathway_ora_min_degs` genes (default 25; `0` disables the rule) of the DEG list
+are annotated in that database's gene sets within the tested universe: the number the ORA table
+reports as `n_query`. The count is per database on purpose, so that the genes are both in the
+list and in the database, which keeps a short effective query from skewing the ORA statistics. A
+combination below the minimum has no ORA rows and no dot-plot panel, cannot enter
+`top_pathways`, and is reported as the `pathway` manifest warning
+`ora_skipped_few_degs:<contrast>:<database>:<direction>`. GSEA is unaffected; it ranks genes by
+the Wald statistic by default (`--gsea_rank stat`).
+
+## QC thresholds
+
+`magic_summary.json` flags every sample against two-tier thresholds: a flag is `pass` at or above
+the pass value, `warn` at or above the warn value, `fail` below it, and `na` when the metric is
+missing. A sample's `qc_status` is its worst flag (`fail > warn > na > pass`).
+
+| Flag | Metric | Parameters (pass / warn) |
+| --- | --- | --- |
+| `alignment` | STAR uniquely mapped reads, % of input reads | `--qc_pass_uniquely_mapped_pct` 80 / `--qc_warn_uniquely_mapped_pct` 50 |
+| `read_depth` | `aligned_reads`: STAR uniquely mapped plus multi-mapped reads (read pairs for paired-end data) | `--qc_pass_aligned_reads` 30000000 / `--qc_warn_aligned_reads` 5000000 |
+| replicate correlation (`de.replicate_correlation.flag`) | lowest pairwise Spearman correlation between replicates of a group | `--qc_pass_replicate_spearman` 0.9 / `--qc_warn_replicate_spearman` 0.8 |
+
+Read depth is measured after STAR, as ENCODE does, not on the trimmed reads. The 30 million
+depth bar and the 0.9 correlation bar follow ENCODE4; ENCODE sets no mapping-rate threshold. A
+warn value above its pass value stops the summary step with an error.
+
+## Contaminant screen
+
+`--kraken_db` (a Kraken2 database directory or `.tar.gz` holding the Bracken files for
+`--bracken_read_length`) is required unless `--skip_kraken` is set. `--kraken_input unmapped`
+(default) screens the reads STAR did not align; `--kraken_input trimmed` screens a subsample of
+`--kraken_subsample_n` trimmed reads taken before BBSplit and SortMeRNA (a sample dropped at stage
+`filtering` is still screened then). Bracken runs for a sample only when Kraken2 classified some
+of its reads at `--bracken_level`.
+
+With `--run_bbsplit`, STAR receives only the reads BBSplit kept for the primary genome, so every
+figure from STAR onward, and with `--kraken_input unmapped` the screened reads and the library
+of the screen, are counted after BBSplit; MultiQC and `magic_summary.json` show what BBSplit kept
+(see [output.md](output.md)).
+
+## References
+
+References come from `--genome` with the genome definitions of `magic-configs` loaded through
+`-c /path/to/magic-configs/nextflow.config`, or from explicit parameters (`--fasta`, `--gtf`,
+`--transcript_fasta`, `--star_index`, `--salmon_index`, `--gene_bed`, `--kraken_db`, ...); an
+explicit parameter wins over the `--genome` entry. No HPC path is kept in this repository.
+
+**Salmon 2.x index rule:** a Salmon index made with Salmon 1.x does not work with Salmon 2.11.0.
+Give `--salmon_index` only for an index built with Salmon 2.x; without one, the pipeline builds
+it when a sample has strandedness `auto`.
+
+## Published outputs
+
+A default run publishes `multiqc/`, `pipeline_info/`, `primary/`, `secondary/` (with differential
+expression) and, when the contaminant screen ran, `krona/` (see [output.md](output.md)).
+`--save_reference`, `--save_bam`, `--save_qc_files` and `--save_bigwig` add the reference files,
+the BAMs and STAR logs, the per-tool QC files (with the Kraken2 and Bracken reports in
+`kraken2/` and `bracken/`), and the bigWig tracks (which are computed only with this switch).
+`pipeline_info/magic_summary.json` is written in every run, also when no sample reached
+quantification. `--publish_manifests false` publishes the bundles under `secondary/` without
+their `manifest.json` (the report and the summary are unchanged).
+
+## Running the tests
+
+Nextflow, nf-test and nf-core are run through the workspace wrapper `nfx`, never from a host
+installation:
+
+```bash
+NFX=../magic-containers/containers/magic-devtools/nfx
+$NFX nf-test test tests/ --profile +docker
+$NFX nf-test test modules/local/ --profile +docker
+$NFX nextflow run . -profile test,docker -stub-run --outdir <OUTDIR>
+```
+
+The `+` in `--profile +docker` adds `docker` to the `test` profile that `nf-test.config` sets.
 
 ## Running the pipeline
 

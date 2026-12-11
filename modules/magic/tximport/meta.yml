@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "tximport"
+description: |
+  Summarise Salmon transcript-level quantifications with tximport and write the merged tables
+  nf-core/rnaseq writes. Each `quant.sf` is imported once at transcript level
+  (`type = "salmon"`, `txOut = TRUE`); every gene-level result is summarised from that object
+  with `summarizeToGene()`. Gene tables (`gene_id`, `gene_name`, then one column per sample,
+  sorted by sample ID; rows sorted by `gene_id`): estimated counts (unrounded,
+  `countsFromAbundance = "no"`), TPM, average transcript lengths, and counts with
+  `countsFromAbundance = "scaledTPM"` and `"lengthScaledTPM"`. Transcript tables (`tx`,
+  `gene_id`, then the samples; every quantified transcript in `quant.sf` order): Salmon's
+  `NumReads` and `TPM`. A transcript without a tx2gene entry is left out of the gene tables and
+  appears in the transcript tables with its own ID as `gene_id`; as in nf-core/rnaseq, it
+  counts towards the library size to which the two scaled tables are scaled. The gene-level
+  tximport list (`countsFromAbundance = "no"`) is written as an RDS file, which `DESEQ2` uses
+  for length offsets. Transcript IDs are matched exactly; only when no ID matches, matching is
+  repeated with a trailing version suffix (`.<digits>`) removed on both sides, which is
+  reported on standard error (an ambiguous match after removal is an error). The module takes
+  no `ext.args` options.
+keywords:
+  - rna-seq
+  - salmon
+  - tximport
+  - gene
+  - quantification
+tools:
+  - "tximport":
+      description: "Import and summarise transcript-level estimates for transcript- and gene-level analysis"
+      homepage: "https://bioconductor.org/packages/release/bioc/html/tximport.html"
+      documentation: "https://bioconductor.org/packages/release/bioc/vignettes/tximport/inst/doc/tximport.html"
+      tool_dev_url: "https://github.com/thelovelab/tximport"
+      doi: "10.12688/f1000research.7563.1"
+      licence: ["LGPL-2.0-or-later"]
+      identifier: biotools:tximport
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+    - "quants/*":
+        type: directory
+        description: |
+          Salmon quantification directories, each holding `quant.sf`. The directory name
+          is the sample ID.
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map with reference information, e.g. `[ id:'genome' ]`
+    - tx2gene:
+        type: file
+        description: |
+          Tab-separated transcript-to-gene table with a header row, as written by nf-core
+          `custom/tx2gene`. Columns are read by position: transcript ID, gene ID and,
+          optionally, gene name.
+        pattern: "*.tsv"
+        ontologies:
+          - edam: http://edamontology.org/format_3475 # TSV
+output:
+  counts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.gene_counts.tsv":
+          type: file
+          description: Gene-level estimated counts (unrounded, not scaled; `countsFromAbundance = "no"`)
+          pattern: "*.gene_counts.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  tpm:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.gene_tpm.tsv":
+          type: file
+          description: Gene-level abundance (TPM), the tximport `abundance` element
+          pattern: "*.gene_tpm.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  lengths:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.gene_lengths.tsv":
+          type: file
+          description: Gene-level average transcript lengths, the tximport `length` element
+          pattern: "*.gene_lengths.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  counts_scaled:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.gene_counts_scaled.tsv":
+          type: file
+          description: Gene-level counts from TPM scaled to library size (`countsFromAbundance = "scaledTPM"`)
+          pattern: "*.gene_counts_scaled.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  counts_length_scaled:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.gene_counts_length_scaled.tsv":
+          type: file
+          description: Gene-level counts from TPM scaled by average transcript length, then to library size (`countsFromAbundance = "lengthScaledTPM"`)
+          pattern: "*.gene_counts_length_scaled.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  transcript_counts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.transcript_counts.tsv":
+          type: file
+          description: Transcript-level estimated counts (Salmon `NumReads`); columns `tx`, `gene_id`, then the samples
+          pattern: "*.transcript_counts.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  transcript_tpm:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.transcript_tpm.tsv":
+          type: file
+          description: Transcript-level abundance (Salmon `TPM`); columns `tx`, `gene_id`, then the samples
+          pattern: "*.transcript_tpm.tsv"
+          ontologies:
+            - edam: http://edamontology.org/format_3475 # TSV
+  txi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "${prefix}.txi.rds":
+          type: file
+          description: |
+            The gene-level tximport list, as `tximport(txOut = FALSE)` returns it (`abundance`, `counts`, `length`,
+            `countsFromAbundance = "no"`); row names are gene IDs, column names sample IDs,
+            in the same order as the gene tables
+          pattern: "*.txi.rds"
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing versions of tools used in the module
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: string
+        description: The name of the process
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

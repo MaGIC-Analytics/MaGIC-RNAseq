@@ -8,9 +8,10 @@ description: |
 
   Per sample: `reads_screened` (classified plus unclassified in the Kraken2 report: what Kraken2
   was given; read pairs for paired-end data); `unclassified_pct` (from the Kraken2 report, also
-  when Bracken ran); `screened_pool_reads` (for `kraken_input` `unmapped`: STAR input reads minus
-  uniquely mapped minus mapped to multiple loci, i.e. every read STAR did not align, all of which
-  are screened; for `trimmed`: the reads fastp kept, `read1_after_filtering.total_reads`, from
+  when Bracken ran); `screened_pool_reads` (for `kraken_input` `unmapped`: the reads screened
+  themselves, since every read of STAR's unmapped output is screened; that output also holds
+  pairs with one mate aligned, so STAR's input minus uniquely and multi-mapped reads would be
+  slightly too small; for `trimmed`: the reads fastp kept, `read1_after_filtering.total_reads`, from
   which the Kraken subsample is taken); `library_reads` (for `unmapped`: STAR `Number of input
   reads`, the reads that entered alignment; for `trimmed`: the pool itself, the fastp output, so
   `pct_library` equals `pct_screened` and never exceeds it when BBSplit or SortMeRNA remove reads
@@ -21,6 +22,11 @@ description: |
   count is missing, e.g. an unmapped-mode sample without a STAR log). Percentages are rounded to four
   decimals. The General Statistics file gives the top taxon's `pct_library`
   (`top_taxon_pct_library`) and its name (`top_taxon_name`).
+
+  `task.ext.args` may hold `--after_bbsplit` (the pipeline sets it when BBSplit ran): with
+  `kraken_input` `unmapped` the library, STAR's input, is then what BBSplit kept, and the
+  titles and descriptions of `library_reads` and `top_taxon_pct_library` say "after BBSplit";
+  with `trimmed` the option changes nothing (the library is the fastp output).
 keywords:
   - kraken2
   - bracken

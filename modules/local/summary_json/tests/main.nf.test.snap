@@ -34,6 +34,20 @@
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
                         "duplication_pct": 42.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -83,6 +97,20 @@
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
                         "duplication_pct": 35.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -132,6 +160,20 @@
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
                         "duplication_pct": 50.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 625000,
@@ -169,6 +211,20 @@
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
                         "duplication_pct": 61.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -206,6 +262,20 @@
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
                         "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -243,6 +313,20 @@
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
                         "duplication_pct": 28.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "no_data",
                             "reads_screened": null,
@@ -288,7 +372,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-09T20:23:36.756599022",
+        "timestamp": "2026-12-11T02:40:54.968120955",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -329,6 +413,20 @@
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
                         "duplication_pct": 42.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -378,6 +476,20 @@
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
                         "duplication_pct": 35.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -427,6 +539,20 @@
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
                         "duplication_pct": 50.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 625000,
@@ -464,6 +590,20 @@
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
                         "duplication_pct": 61.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -501,6 +641,20 @@
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
                         "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -538,6 +692,20 @@
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
                         "duplication_pct": 28.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "no_data",
                             "reads_screened": null,
@@ -672,7 +840,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-09T20:23:33.707487073",
+        "timestamp": "2026-12-11T02:40:51.848459531",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -713,6 +881,20 @@
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
                         "duplication_pct": 42.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -762,6 +944,20 @@
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
                         "duplication_pct": 35.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -811,6 +1007,20 @@
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
                         "duplication_pct": 50.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 625000,
@@ -848,6 +1058,20 @@
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
                         "duplication_pct": 61.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -885,6 +1109,20 @@
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
                         "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -922,6 +1160,20 @@
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
                         "duplication_pct": 28.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "no_data",
                             "reads_screened": null,
@@ -1005,7 +1257,7 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-09T20:23:42.862437519",
+        "timestamp": "2026-12-11T02:41:01.172125453",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -1079,6 +1331,20 @@
                         "uniquely_mapped_pct": 88.2,
                         "aligned_reads": 36880000,
                         "duplication_pct": 42.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -1128,6 +1394,20 @@
                         "uniquely_mapped_pct": 79.5,
                         "aligned_reads": 29700000,
                         "duplication_pct": 35.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -1177,6 +1457,20 @@
                         "uniquely_mapped_pct": 45.0,
                         "aligned_reads": 5000000,
                         "duplication_pct": 50.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 625000,
@@ -1214,6 +1508,20 @@
                         "uniquely_mapped_pct": 85.0,
                         "aligned_reads": 4895000,
                         "duplication_pct": 61.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -1251,6 +1559,20 @@
                         "uniquely_mapped_pct": 91.0,
                         "aligned_reads": null,
                         "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "ok",
                             "reads_screened": 1000000,
@@ -1288,6 +1610,20 @@
                         "uniquely_mapped_pct": 80.0,
                         "aligned_reads": 30000000,
                         "duplication_pct": 28.0,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
                         "kraken": {
                             "status": "no_data",
                             "reads_screened": null,
@@ -1333,7 +1669,518 @@
                 "versions.yml:md5,79b51df71a8958e939c4f4c221a94dbf"
             ]
         ],
-        "timestamp": "2026-12-09T20:23:39.868256917",
+        "timestamp": "2026-12-11T02:40:58.045399466",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "BBSplit - figures from the BBSplit table": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": null,
+                "analysis_id": "PRJ042",
+                "sample_count": 6,
+                "qc": {
+                    "n_pass": 2,
+                    "n_warn": 1,
+                    "n_fail": 2,
+                    "n_na": 1,
+                    "n_dropped": 0,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S01",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass"
+                        },
+                        "uniquely_mapped_pct": 88.2,
+                        "aligned_reads": 36880000,
+                        "duplication_pct": 42.0,
+                        "bbsplit": {
+                            "status": "ok",
+                            "unit": "pairs",
+                            "reads_in": 30000000,
+                            "reads_kept": 21500000,
+                            "pct_kept": 71.67,
+                            "reads_ambiguous": 500000,
+                            "reads_other_only": 8000000,
+                            "reads_unassigned": 500000,
+                            "pct_unassigned": 1.67,
+                            "other_genomes": [
+                                {
+                                    "name": "human",
+                                    "reads_assigned": 8500000,
+                                    "pct_assigned": 28.33
+                                },
+                                {
+                                    "name": "sarscov2",
+                                    "reads_assigned": 0,
+                                    "pct_assigned": 0.0
+                                }
+                            ]
+                        },
+                        "kraken": {
+                            "status": "ok",
+                            "reads_screened": 1000000,
+                            "unclassified_pct": 71.3,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct_screened": 12.4,
+                                    "pct_library": 0.97
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct_screened": 4.0,
+                                    "pct_library": 0.31
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct_screened": 2.5,
+                                    "pct_library": 0.2
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct_screened": 1.2,
+                                    "pct_library": 0.09
+                                },
+                                {
+                                    "name": "Saccharomyces cerevisiae",
+                                    "rank": "S",
+                                    "pct_screened": 0.6,
+                                    "pct_library": 0.05
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S02",
+                        "pipeline_status": "ok",
+                        "qc_status": "warn",
+                        "flags": {
+                            "alignment": "warn",
+                            "read_depth": "warn"
+                        },
+                        "uniquely_mapped_pct": 79.5,
+                        "aligned_reads": 29700000,
+                        "duplication_pct": 35.0,
+                        "bbsplit": {
+                            "status": "ok",
+                            "unit": "pairs",
+                            "reads_in": 1000000,
+                            "reads_kept": 0,
+                            "pct_kept": 0.0,
+                            "reads_ambiguous": 0,
+                            "reads_other_only": 1000000,
+                            "reads_unassigned": 0,
+                            "pct_unassigned": 0.0,
+                            "other_genomes": [
+                                {
+                                    "name": "human",
+                                    "reads_assigned": 1000000,
+                                    "pct_assigned": 100.0
+                                },
+                                {
+                                    "name": "sarscov2",
+                                    "reads_assigned": 0,
+                                    "pct_assigned": 0.0
+                                }
+                            ]
+                        },
+                        "kraken": {
+                            "status": "ok",
+                            "reads_screened": 1000000,
+                            "unclassified_pct": 82.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct_screened": 6.0,
+                                    "pct_library": 1.05
+                                },
+                                {
+                                    "name": "name_1",
+                                    "rank": "S",
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.53
+                                },
+                                {
+                                    "name": "[Clostridium] scindens",
+                                    "rank": "S",
+                                    "pct_screened": 1.5,
+                                    "pct_library": 0.26
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct_screened": 0.9,
+                                    "pct_library": 0.16
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct_screened": 0.5,
+                                    "pct_library": 0.09
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S03",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "fail",
+                            "read_depth": "warn"
+                        },
+                        "uniquely_mapped_pct": 45.0,
+                        "aligned_reads": 5000000,
+                        "duplication_pct": 50.0,
+                        "bbsplit": {
+                            "status": "ok",
+                            "unit": "pairs",
+                            "reads_in": 8000000,
+                            "reads_kept": 6000000,
+                            "pct_kept": 75.0,
+                            "reads_ambiguous": 0,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                {
+                                    "name": "name_2",
+                                    "reads_assigned": 2000000,
+                                    "pct_assigned": 25.0
+                                },
+                                {
+                                    "name": "sarscov2",
+                                    "reads_assigned": 0,
+                                    "pct_assigned": 0.0
+                                }
+                            ]
+                        },
+                        "kraken": {
+                            "status": "ok",
+                            "reads_screened": 625000,
+                            "unclassified_pct": 20.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct_screened": 64.0,
+                                    "pct_library": 32.0
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct_screened": 8.0,
+                                    "pct_library": 4.0
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct_screened": 3.2,
+                                    "pct_library": 1.6
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S04",
+                        "pipeline_status": "ok",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "fail"
+                        },
+                        "uniquely_mapped_pct": 85.0,
+                        "aligned_reads": 4895000,
+                        "duplication_pct": 61.0,
+                        "bbsplit": {
+                            "status": "ok",
+                            "unit": "reads",
+                            "reads_in": 12000000,
+                            "reads_kept": 11000000,
+                            "pct_kept": 91.67,
+                            "reads_ambiguous": 0,
+                            "reads_other_only": 231,
+                            "reads_unassigned": 999769,
+                            "pct_unassigned": 8.33,
+                            "other_genomes": [
+                                {
+                                    "name": "g01",
+                                    "reads_assigned": 1,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g02",
+                                    "reads_assigned": 2,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g03",
+                                    "reads_assigned": 3,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g04",
+                                    "reads_assigned": 4,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g05",
+                                    "reads_assigned": 5,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g06",
+                                    "reads_assigned": 6,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g07",
+                                    "reads_assigned": 7,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g08",
+                                    "reads_assigned": 8,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g09",
+                                    "reads_assigned": 9,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g10",
+                                    "reads_assigned": 10,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g11",
+                                    "reads_assigned": 11,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g12",
+                                    "reads_assigned": 12,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g13",
+                                    "reads_assigned": 13,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g14",
+                                    "reads_assigned": 14,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g15",
+                                    "reads_assigned": 15,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g16",
+                                    "reads_assigned": 16,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g17",
+                                    "reads_assigned": 17,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g18",
+                                    "reads_assigned": 18,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g19",
+                                    "reads_assigned": 19,
+                                    "pct_assigned": 0.0
+                                },
+                                {
+                                    "name": "g20",
+                                    "reads_assigned": 20,
+                                    "pct_assigned": 0.0
+                                }
+                            ]
+                        },
+                        "kraken": {
+                            "status": "ok",
+                            "reads_screened": 1000000,
+                            "unclassified_pct": 65.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct_screened": 21.0,
+                                    "pct_library": 2.31
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct_screened": 6.0,
+                                    "pct_library": 0.66
+                                },
+                                {
+                                    "name": "Staphylococcus epidermidis",
+                                    "rank": "S",
+                                    "pct_screened": 3.0,
+                                    "pct_library": 0.33
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S05",
+                        "pipeline_status": "ok",
+                        "qc_status": "na",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "na"
+                        },
+                        "uniquely_mapped_pct": 91.0,
+                        "aligned_reads": null,
+                        "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "ok",
+                            "unit": "pairs",
+                            "reads_in": null,
+                            "reads_kept": 5000000,
+                            "pct_kept": null,
+                            "reads_ambiguous": 100000,
+                            "reads_other_only": 8900000,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                {
+                                    "name": "human",
+                                    "reads_assigned": 9000000,
+                                    "pct_assigned": null
+                                },
+                                {
+                                    "name": "sarscov2",
+                                    "reads_assigned": 0,
+                                    "pct_assigned": null
+                                }
+                            ]
+                        },
+                        "kraken": {
+                            "status": "ok",
+                            "reads_screened": 1000000,
+                            "unclassified_pct": 90.0,
+                            "top_hits": [
+                                {
+                                    "name": "Homo sapiens",
+                                    "rank": "S",
+                                    "pct_screened": 7.0,
+                                    "pct_library": null
+                                },
+                                {
+                                    "name": "Cutibacterium acnes",
+                                    "rank": "S",
+                                    "pct_screened": 1.2,
+                                    "pct_library": null
+                                },
+                                {
+                                    "name": "Escherichia coli",
+                                    "rank": "S",
+                                    "pct_screened": 0.8,
+                                    "pct_library": null
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S06",
+                        "pipeline_status": "ok",
+                        "qc_status": "pass",
+                        "flags": {
+                            "alignment": "pass",
+                            "read_depth": "pass"
+                        },
+                        "uniquely_mapped_pct": 80.0,
+                        "aligned_reads": 30000000,
+                        "duplication_pct": 28.0,
+                        "bbsplit": {
+                            "status": "no_data",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
+                        "kraken": {
+                            "status": "no_data",
+                            "reads_screened": null,
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "not_run",
+                    "status_reason": null,
+                    "contrasts": [
+                        
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": null,
+                        "flag": "na",
+                        "groups": [
+                            
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "not_run",
+                    "wgcna": "not_run",
+                    "string_ppi": "not_run"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 2
+                }
+            }
+        ],
+        "timestamp": "2026-12-11T02:42:14.198427452",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"
@@ -1463,6 +2310,137 @@
             ]
         ],
         "timestamp": "2026-12-08T17:18:42.614976919",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "no sample quantified - differential analysis requested": {
+        "content": [
+            {
+                "schema_version": "1.0",
+                "pipeline": "magic-rnaseq",
+                "pipeline_version": null,
+                "analysis_id": "PRJ042",
+                "sample_count": 2,
+                "qc": {
+                    "n_pass": 0,
+                    "n_warn": 0,
+                    "n_fail": 2,
+                    "n_na": 0,
+                    "n_dropped": 2,
+                    "thresholds": {
+                        "pass_uniquely_mapped_pct": 80.0,
+                        "warn_uniquely_mapped_pct": 50.0,
+                        "pass_aligned_reads": 30000000,
+                        "warn_aligned_reads": 5000000,
+                        "pass_replicate_spearman": 0.9,
+                        "warn_replicate_spearman": 0.8
+                    }
+                },
+                "samples": [
+                    {
+                        "id": "PRJ042_S07",
+                        "pipeline_status": "dropped_no_reads",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "na",
+                            "read_depth": "na"
+                        },
+                        "uniquely_mapped_pct": null,
+                        "aligned_reads": null,
+                        "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
+                        "kraken": {
+                            "status": "not_run",
+                            "reads_screened": null,
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    },
+                    {
+                        "id": "PRJ042_S08",
+                        "pipeline_status": "dropped_no_reads",
+                        "qc_status": "fail",
+                        "flags": {
+                            "alignment": "na",
+                            "read_depth": "na"
+                        },
+                        "uniquely_mapped_pct": null,
+                        "aligned_reads": null,
+                        "duplication_pct": null,
+                        "bbsplit": {
+                            "status": "not_run",
+                            "unit": null,
+                            "reads_in": null,
+                            "reads_kept": null,
+                            "pct_kept": null,
+                            "reads_ambiguous": null,
+                            "reads_other_only": null,
+                            "reads_unassigned": null,
+                            "pct_unassigned": null,
+                            "other_genomes": [
+                                
+                            ]
+                        },
+                        "kraken": {
+                            "status": "not_run",
+                            "reads_screened": null,
+                            "unclassified_pct": null,
+                            "top_hits": [
+                                
+                            ]
+                        }
+                    }
+                ],
+                "de": {
+                    "status": "empty",
+                    "status_reason": "no_samples_quantified",
+                    "contrasts": [
+                        
+                    ],
+                    "skipped_contrasts": [
+                        
+                    ],
+                    "warnings": [
+                        
+                    ],
+                    "replicate_correlation": {
+                        "min_spearman": null,
+                        "flag": "na",
+                        "groups": [
+                            
+                        ]
+                    }
+                },
+                "optional_modules": {
+                    "gsva": "not_run",
+                    "wgcna": "not_run",
+                    "string_ppi": "not_run"
+                },
+                "omitted": {
+                    "sample_ids": 0,
+                    "contrast_ids": 0,
+                    "names_replaced": 0
+                }
+            }
+        ],
+        "timestamp": "2026-12-11T02:42:20.364896414",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"

@@ -1,0 +1,61 @@
+java -ea  --add-modules jdk.incubator.vector -Xmx12288m -Xms12288m -cp /opt/wave/.pixi/envs/default/opt/bbmap-40.06-0/current/ align2.BBSplitter ow=t fastareadlen=500 minhits=1 minratio=0.56 maxindel=20 qtrim=rl untrim=t trimq=6 -Xmx12288M path=index_writable threads=4 in=PRJ001_S03.fastp.fastq.gz basename=PRJ001_S03_%.fastq.gz refstats=PRJ001_S03.stats.txt build=1 ambiguous2=all maxindel=150000 ow=f
+WARNING: Using incubator modules: jdk.incubator.vector
+Executing align2.BBSplitter [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, -Xmx12288M, path=index_writable, threads=4, in=PRJ001_S03.fastp.fastq.gz, basename=PRJ001_S03_%.fastq.gz, refstats=PRJ001_S03.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f]
+
+Merged reference file index_writable/ref/genome/1/merged_ref_8374379829187813017.fa.gz already exists; skipping merge.
+Ref merge time:     	0.008 seconds.
+Executing align2.BBMap [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, threads=4, in=PRJ001_S03.fastp.fastq.gz, refstats=PRJ001_S03.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f, ref=index_writable/ref/genome/1/merged_ref_8374379829187813017.fa.gz, out_primary=PRJ001_S03_primary.fastq.gz, out_sarscov2=PRJ001_S03_sarscov2.fastq.gz, out_human=PRJ001_S03_human.fastq.gz]
+Version 40.06
+
+Set MINIMUM_ALIGNMENT_SCORE_RATIO to 0.560
+Set threads to 4
+Reference set statistics will be written to PRJ001_S03.stats.txt
+Retaining first best site only for ambiguous mappings.
+NOTE:	Ignoring reference file because it already appears to have been processed.
+NOTE:	If you wish to regenerate the index, please manually delete index_writable/ref/genome/1/summary.txt
+Set genome to 1
+
+Loaded Reference:	0.010 seconds.
+Loading index for chunk 1-1, build 1
+Generated Index:	0.175 seconds.
+Analyzed Index:   	1.654 seconds.
+Reads that map to multiple references will be written to all relevant output streams.
+Creating ref-set statistics table:    	0.011 seconds.
+Cleared Memory:    	0.130 seconds.
+Processing reads in single-ended mode.
+Started read stream.
+Started 4 mapping threads.
+Detecting finished threads: 0, 1, 2, 3
+
+   ------------------   Results   ------------------   
+
+Genome:                	1
+Key Length:            	13
+Max Indel:             	150000
+Minimum Score Ratio:  	0.56
+Mapping Mode:         	normal
+Reads Used:           	48911	(4876317 bases)
+
+Mapping:          	1.631 seconds.
+Reads/sec:       	29987.43
+kBases/sec:      	2989.68
+
+
+Read 1 data:      	pct reads	num reads 	pct bases	   num bases
+
+mapped:          	 97.3871% 	    47633 	 97.3601% 	     4747589
+unambiguous:     	 95.6083% 	    46763 	 95.5810% 	     4660834
+ambiguous:       	  1.7787% 	      870 	  1.7791% 	       86755
+low-Q discards:  	  0.0000% 	        0 	  0.0000% 	           0
+
+perfect best site:	 61.4218% 	    30042 	 61.3229% 	     2990300
+semiperfect site:	 61.4218% 	    30042 	 61.3229% 	     2990300
+
+Match Rate:      	      NA 	       NA 	 92.3329% 	     4674512
+Error Rate:      	 36.5200% 	    17576 	  7.6658% 	      388096
+Sub Rate:        	 35.1466% 	    16915 	  1.4178% 	       71781
+Del Rate:        	  2.3106% 	     1112 	  6.2236% 	      315082
+Ins Rate:        	  0.9496% 	      457 	  0.0244% 	        1233
+N Rate:          	  0.0603% 	       29 	  0.0012% 	          63
+
+Total time:     	3.629 seconds.

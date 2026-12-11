@@ -57,7 +57,9 @@ nextflow_process {
             def screened = report.findAll { r -> r[3] == 'U' || (r[3] == 'R' && r[4] == '1') }.sum(0L) { r -> r[1] as long }
             def star = fixture(moduleTestDir, 'star/PRJ001_KPOS.Log.final.out')
             def library_reads = starCount(star, 'Number of input reads')
-            def pool = library_reads - starCount(star, 'Uniquely mapped reads number') - starCount(star, 'Number of reads mapped to multiple loci')
+            // Unmapped pool: the reads screened (STAR's unmapped output also holds pairs with one
+            // mate aligned, so input - uniquely mapped - multi-mapped would be too small)
+            def pool = screened
             def bracken = fixture(moduleTestDir, 'bracken/PRJ001_KPOS.tsv').readLines()[1].split('\t')
             assertAll(
                 { assert process.success },
@@ -67,8 +69,11 @@ nextflow_process {
                 // Reads screened: classified + unclassified of the Kraken2 report; unclassified share from it too
                 { assert kpos.reads_screened == screened && screened == 3706 },
                 { assert near(kpos.unclassified_pct, 100.0 * 3608 / 3706) },
-                // Unmapped pool: STAR input - uniquely mapped - multi-mapped; library: STAR input
+                // Unmapped pool: the reads screened; library: STAR input
                 { assert kpos.library_reads == library_reads && kpos.screened_pool_reads == pool },
+                { assert pool >= library_reads - starCount(star, 'Uniquely mapped reads number') - starCount(star, 'Number of reads mapped to multiple loci') },
+                { assert near(kpos.top1_pct_library, 100.0 * kpos.top1_reads / library_reads) },
+                { assert s02.screened_pool_reads == s02.reads_screened },
                 // Top taxon from Bracken's new_est_reads
                 { assert kpos.counts_from == 'Bracken' && kpos.rank == 'S' },
                 { assert kpos.top1_name == bracken[0] && kpos.top1_reads == (bracken[5] as long) && !kpos.containsKey('top2_name') },
@@ -81,6 +86,7 @@ nextflow_process {
                 { assert g.plot_type == 'generalstats' && g.pconfig.collect { c -> c.keySet()[0] } == [ 'top_taxon_pct_library', 'top_taxon_name' ] },
                 { assert g.data == [ PRJ001_KPOS: [ top_taxon_name: kpos.top1_name, top_taxon_pct_library: kpos.top1_pct_library ] ] },
                 { assert g.pconfig[0].top_taxon_pct_library.title == 'Top species, % library' },
+                { assert t.headers.library_reads.title == 'Library reads' && !t.description.contains('BBSplit ran') },
                 { assert snapshot(process.out).match() }
             )
         }
@@ -105,6 +111,56 @@ nextflow_process {
                 // A sample dropped after trimming has no STAR log and still gets its library from fastp
                 { assert s02.library_reads == s02.screened_pool_reads && s02.screened_pool_reads > 0 },
                 { assert library(process).data.keySet() == [ 'PRJ001_KPOS' ] as Set }
+            )
+        }
+    }
+
+    test("unmapped after BBSplit - titles and descriptions say so") {
+        when {
+            params { screen_args = '--after_bbsplit' }
+            process { inputs(moduleTestDir, [KPOS, S02], 'unmapped', 'S') }
+        }
+        then {
+            def t = screening(process)
+            def g = library(process)
+            assertAll(
+                { assert process.success },
+                { assert g.pconfig[0].top_taxon_pct_library.title == 'Top species, % library (after BBSplit)' },
+                { assert g.pconfig[0].top_taxon_pct_library.description.contains('after BBSplit') },
+                { assert t.headers.library_reads.title == 'Library reads (after BBSplit)' },
+                { assert t.description.contains('BBSplit ran before STAR') },
+                // The figures do not change: the library is still STAR's input
+                { assert t.data.PRJ001_KPOS.library_reads == starCount(fixture(moduleTestDir, 'star/PRJ001_KPOS.Log.final.out'), 'Number of input reads') },
+                { assert near(t.data.PRJ001_KPOS.top1_pct_library, 100.0 * t.data.PRJ001_KPOS.top1_reads / t.data.PRJ001_KPOS.library_reads) }
+            )
+        }
+    }
+
+    test("trimmed after BBSplit - the library is the fastp output, nothing changes") {
+        when {
+            params { screen_args = '--after_bbsplit' }
+            process { inputs(moduleTestDir, [KPOS, S02], 'trimmed', 'S') }
+        }
+        then {
+            def t = screening(process)
+            def g = library(process)
+            assertAll(
+                { assert process.success },
+                { assert g.pconfig[0].top_taxon_pct_library.title == 'Top species, % library' },
+                { assert t.headers.library_reads.title == 'Library reads' && !t.description.contains('BBSplit ran') }
+            )
+        }
+    }
+
+    test("unknown option fails") {
+        when {
+            params { screen_args = '--no_such_option' }
+            process { inputs(moduleTestDir, [KPOS], 'unmapped', 'S') }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).join('\n').contains('KRAKEN_SCREEN_TABLE input error: ext.args') }
             )
         }
     }

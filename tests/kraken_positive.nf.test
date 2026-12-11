@@ -1,0 +1,73 @@
+// Real Kraken2 and Bracken output through magic_summary.json (task 12 brief, test T12; PLAN.md
+// 14.9 item 8; addendum section 3). Task 10's positive control: PRJ001_KPOS carries sarscov2
+// reads, PRJ001_S02 is yeast only (nothing classified). The summary reads the Kraken block from
+// the screening table in the MultiQC data (PLAN.md 14.16 item 17): shares of the screened reads
+// and of the library, and the unclassified share from the Kraken2 report also when Bracken ran.
+nextflow_pipeline {
+
+    name "Test pipeline Kraken positive control through the summary"
+    script "../main.nf"
+    tag "pipeline"
+    tag "kraken_positive"
+
+    test("T12 - Kraken positive control in magic_summary.json") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input  = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def slurp   = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def summary = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def screen  = slurp(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json')).report_saved_raw_data.multiqc_kraken_screening_table
+            def kpos    = summary.samples.find { s -> s.id == 'PRJ001_KPOS' }.kraken
+            def s02     = summary.samples.find { s -> s.id == 'PRJ001_S02' }.kraken
+            def ranks   = [ 'S', 'G', 'F', 'O', 'C', 'P', 'K', 'D' ]
+            def near    = { a, b -> Math.abs((a as double) - (b as double)) <= 0.0051 }
+            def krona   = { n -> new File(outdir, "krona/${n}").text }
+            def krona_kpos = krona('PRJ001_KPOS.krona.html')
+            def krona_s02  = krona('PRJ001_S02.krona.html')
+            def krona_all  = krona('kraken2_krona.html')
+            assert workflow.success
+            assertAll(
+                { assert summary.samples.collect { s -> s.id } as Set == [ 'PRJ001_KPOS', 'PRJ001_S02' ] as Set },
+                // PRJ001_KPOS: ok, with numbers (addendum section 3)
+                { assert kpos.status == 'ok' },
+                { assert kpos.top_hits.size() >= 1 && kpos.top_hits.size() <= 5 },
+                // The first populated rank of S, G, F, O, C, P, K, D is S (--bracken_level S)
+                { assert kpos.top_hits.every { h -> h.rank == ranks.find { r -> r == screen.PRJ001_KPOS.rank } && h.rank == 'S' } },
+                { assert kpos.top_hits.every { h -> h.pct_screened > 0 && h.pct_screened <= 100 && h.pct_library > 0 && h.pct_library <= 100 } },
+                { assert kpos.top_hits.every { h -> h.name ==~ /^[A-Za-z0-9 _.:()\[\]\/+-]{1,120}$/ } },
+                { assert kpos.top_hits[0].name == screen.PRJ001_KPOS.top1_name },
+                { assert near(kpos.top_hits[0].pct_screened, screen.PRJ001_KPOS.top1_pct_screened) && near(kpos.top_hits[0].pct_library, screen.PRJ001_KPOS.top1_pct_library) },
+                // Bracken ran for PRJ001_KPOS, and the unclassified share is still a number, from the Kraken2 report
+                { assert workflow.trace.tasks().any { t -> t.name.contains('BRACKEN_BRACKEN (PRJ001_KPOS)') } },
+                { assert kpos.unclassified_pct instanceof Number && near(kpos.unclassified_pct, screen.PRJ001_KPOS.unclassified_pct) },
+                { assert kpos.reads_screened == screen.PRJ001_KPOS.reads_screened },
+                // PRJ001_S02: nothing classified
+                { assert s02.status == 'no_data' && s02.top_hits == [] },
+                { assert summary.omitted.names_replaced == 0 },
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('BRACKEN_BRACKEN:') },
+                // BBSplit did not run: the block says so (PLAN.md 14.17 item 1)
+                { assert summary.samples.every { s -> s.bbsplit == [ status: 'not_run', unit: null, reads_in: null, reads_kept: null, pct_kept: null,
+                                                                  reads_ambiguous: null, reads_other_only: null, reads_unassigned: null, pct_unassigned: null, other_genomes: [] ] } },
+                // Krona (PLAN.md 14.17 item 9): published by default, one HTML per screened sample and one
+                // combined; kraken2/ and bracken/ are not published without --save_qc_files
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary' ] },
+                { assert new File(outdir, 'krona').list().sort() == [ 'PRJ001_KPOS.krona.html', 'PRJ001_S02.krona.html', 'kraken2_krona.html' ] },
+                { assert krona_kpos.size() > 100000 && krona_kpos.contains('<krona') && krona_kpos.contains('Severe_acute_respiratory_syndrome-related_coronavirus') },
+                // The sample without classified reads: a plot with only "Unclassified"
+                { assert krona_s02.contains('<krona') && krona_s02.contains('<node name="Unclassified">') && !krona_s02.contains('k__') },
+                // The combined plot: both samples as datasets, in sample-ID order
+                { assert (krona_all =~ /<dataset>([^<]+)<\/dataset>/).collect { m -> m[1] } == [ 'PRJ001_KPOS', 'PRJ001_S02' ] },
+                { assert krona_all.contains('Severe_acute_respiratory_syndrome-related_coronavirus') }
+            )
+        }
+    }
+}

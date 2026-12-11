@@ -2,59 +2,339 @@
 
 ## Introduction
 
-This document describes the output produced by the pipeline. Most of the plots are taken from the MultiQC report, which summarises results at the end of the pipeline.
-
-The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
-
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
+This document describes the results directory (`--outdir`) of a finished run. All paths are
+relative to it. `<analysis_id>` is the value of `--analysis_id` (default `magic_rnaseq`).
 
 ## Published directories
 
-A default run publishes only `multiqc/`, `pipeline_info/`, `primary/` (`primary/salmon/<sample>/`:
-the Salmon quantification directory of each sample) and, for the samples the contaminant screen
-ran on, `kraken2/` and `bracken/`. Every other file stays in the work directory; the statistics of
-the QC tools reach the MultiQC report either way. On request:
+```text
+<outdir>/
+  multiqc/                         MultiQC report and data
+  pipeline_info/                   execution reports, versions, strandedness_summary.tsv,
+                                   failed_samples.tsv, magic_summary.json
+  krona/                           contaminant screen as Krona plots, whenever the screen ran
+  primary/
+    salmon/<sample>/               Salmon quantification directory of each sample
+    salmon.merged.gene_counts.tsv
+    salmon.merged.gene_tpm.tsv
+    salmon.merged.gene_lengths.tsv
+    salmon.merged.gene_counts_scaled.tsv
+    salmon.merged.gene_counts_length_scaled.tsv
+    salmon.merged.transcript_counts.tsv
+    salmon.merged.transcript_tpm.tsv
+    salmon.merged.txi.rds
+    tx2gene.tsv
+  secondary/                       only when differential expression ran
+    magic_rnaseq_report.html       the Quarto report
+    de/                            DESeq2 bundle
+    plots/                         DE plots bundle
+    pathway/                       pathway enrichment bundle
+    gsva/  wgcna/  string_ppi/     only when enabled
+```
+
+Everything else stays in the work directory; the statistics of every QC tool still reach the
+MultiQC report. On request:
 
 | Option | Publishes |
 |---|---|
 | `--save_reference` | `reference/`: the prepared reference files and indices |
 | `--save_bam` | `star/` (STAR logs and splice-junction tables) and the duplicate-marked BAM with its index in `markduplicates/` |
-| `--save_qc_files` | `fastqc/`, `fastp/`, `rseqc/`, `qualimap/`, `dupradar/`, and the Picard metrics and samtools statistics in `markduplicates/` |
+| `--save_qc_files` | `fastqc/raw/`, `fastqc/trimmed/`, `fastp/`, `rseqc/`, `qualimap/`, `dupradar/`, the Picard metrics and samtools statistics (`markduplicates/samtools_stats/`) in `markduplicates/`, and the contaminant screen's `kraken2/` and `bracken/` |
 | `--save_bigwig` | `bigwig/`; without this option the coverage tracks are not computed |
 
-## Pipeline overview
+No `versions.yml` of a single process is published; the collated versions are in
+`pipeline_info/`.
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+## MultiQC
 
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+- `multiqc/multiqc_report.html`: the QC report of the run.
+- `multiqc/multiqc_data/`: the parsed statistics, including `multiqc_data.json`, which
+  `magic_summary.json` is built from.
+- `multiqc/multiqc_plots/`: the report's plots as static images.
 
-### MultiQC
+The report opens with a **Failed samples** section only when a sample was dropped (see
+`failed_samples.tsv` below); with nothing dropped the section is absent.
 
-<details markdown="1">
-<summary>Output files</summary>
+General Statistics begin with Total reads, Reads after filtering, % rRNA, % Duplication
+(Picard; fastp's figure is hidden), % PF reads, % Adapter, Aligned reads, Uniq aligned reads
+and % Aligned (STAR's uniquely mapped percentage). Read counts from FastQC and fastp count both
+mates of paired-end data; STAR counts read pairs.
 
-- `multiqc/`
-  - `multiqc_report.html`: a standalone HTML file that can be viewed in your web browser.
-  - `multiqc_data/`: directory containing parsed statistics from the different tools used in the pipeline.
-  - `multiqc_plots/`: directory containing static images from the report in various formats.
+- **BBSplit** (`--run_bbsplit`): **% Kept by BBSplit** stands directly before the STAR columns:
+  the reads BBSplit kept for the primary genome in percent of the reads it was given (the fastp
+  output). **Reads kept by BBSplit** and one **Assigned to `<genome>`** column per other genome
+  of `--bbsplit_fasta_list` follow the front columns. These counts are in STAR's unit, read
+  pairs for paired-end data and reads for single-end data (BBSplit itself counts both mates; the
+  pipeline halves its counts for paired-end samples). Reads kept include the reads that map
+  equally well to the primary and another genome (`ambiguous2=all` writes them to both), so they
+  are exactly what STAR receives; such reads also count for every other genome they map to, so
+  the shares can add up to more than 100 %. Reads that map to none of the genomes are not kept
+  either, as in nf-core/rnaseq: they are never aligned, and with `--kraken_input unmapped` never
+  screened, so a contaminant that matches none of the genomes cannot show in the screen of a
+  BBSplit run (`--kraken_input trimmed` screens the reads before BBSplit). MultiQC's stock BBSplit columns (reads with both mates counted, and an ambiguous read
+  counted for one genome only) are hidden; the BBTools section still shows BBSplit's own
+  figures, and the **BBSplit, reads kept** table after it gives reads in, reads kept, % kept and
+  the reads and share per other genome.
+- **How to read a BBSplit run:** STAR receives only the reads BBSplit kept, so **every figure
+  from STAR onward is a share of the reads left after BBSplit**: the aligned and uniquely
+  aligned reads, % Aligned, the Salmon, Picard, RSeQC and Qualimap figures, and, with
+  `--kraken_input unmapped`, the screened reads and the library of the contaminant screen. A
+  sample that lost most of its reads to another genome can therefore show a high % Aligned;
+  % Kept by BBSplit and the read depth show the loss. With BBSplit the titles of the three STAR
+  front columns and of the share-of-library column end in "(after BBSplit)", and the Kraken
+  section says so (a second MultiQC configuration, `assets/multiqc_config_bbsplit.yml`, that the
+  pipeline adds only when BBSplit runs).
 
-</details>
+- **% rRNA and % Mt rRNA**: the share of Salmon's assigned reads that fall on transcripts of
+  genes of type `rRNA` or `rRNA_pseudogene` (and, separately, `Mt_rRNA`), from the GTF attribute
+  `gene_type` (GENCODE) or `gene_biotype` (Ensembl). Only reads that align to annotated rRNA genes
+  are counted. **Limit on human annotations:** the human GENCODE annotation holds almost none of
+  the 45S rDNA copies, so a human library can show about 0 % however much rRNA it contains; on
+  mouse (GENCODE M39) the figure is informative. With no gene type in the GTF the columns are
+  left out.
+- **Insert size**: Salmon's mean fragment length (`frag_length_mean` in
+  `aux_info/meta_info.json`), shown for paired-end samples only, next to the Salmon columns.
+- **Top species, % library**: the most abundant screened taxon as a share of the whole library
+  (see the contaminant screen below); MultiQC's stock Kraken columns, which are shares of the
+  screened reads, are hidden.
 
-[MultiQC](http://multiqc.info) is a visualization tool that generates a single HTML report summarising all samples in your project. Most of the pipeline QC results are visualised in the report and further statistics are available in the report data directory.
+## Pipeline information
 
-Results generated by MultiQC collate pipeline QC from supported tools e.g. FastQC. The pipeline has special steps which also allow the software versions to be reported in the MultiQC output for future traceability. For more information about how to use MultiQC reports, see <http://multiqc.info>.
+- `pipeline_info/execution_report_<time>.html`, `execution_timeline_<time>.html`,
+  `execution_trace_<time>.txt`, `pipeline_dag_<time>.html`: Nextflow's reports.
+- `pipeline_info/params_<time>.json`: the parameters of the run.
+- `pipeline_info/software_versions.yml` (and the identical copy MultiQC reads,
+  `rnaseq_software_mqc_versions.yml`): the versions of every tool, collected from the `versions`
+  topic. `SUMMARY_JSON` is absent from it by design: it runs after MultiQC, and a process
+  downstream of MultiQC must not emit on the topic, because MultiQC waits for the topic to close.
+- `pipeline_info/strandedness_summary.tsv`: columns `sample, declared, resolved, forward_pct,
+  reverse_pct, status`, one row per sample sorted by sample ID. `status` is `declared` (taken
+  from the samplesheet), `inferred` (resolved from a Salmon run on a subsample for an `auto`
+  sample) or `undetermined` (treated as unstranded); the two percentages are filled for inferred
+  samples (two decimals) and `NA` otherwise.
+- `pipeline_info/failed_samples.tsv`: columns `sample, stage, reason`. `stage` is `trimming` (no
+  reads left after fastp) or `filtering` (none left after BBSplit or SortMeRNA); `reason` is
+  `no_reads`. The file holds only its header when nothing was dropped. A sample dropped at stage
+  `filtering` still has its trimmed reads, so it is still screened when `--kraken_input trimmed`.
+- `pipeline_info/magic_summary.json`: the run summary, described below.
 
-### Pipeline information
+## primary/
 
-<details markdown="1">
-<summary>Output files</summary>
+- `salmon/<sample>/`: Salmon's quantification directory per sample (`quant.sf`, `aux_info/`,
+  `lib_format_counts.json`, `cmd_info.json`, logs). The directory name is the sample ID.
+- `salmon.merged.gene_counts.tsv`, `salmon.merged.gene_tpm.tsv`,
+  `salmon.merged.gene_lengths.tsv`, `salmon.merged.gene_counts_scaled.tsv`,
+  `salmon.merged.gene_counts_length_scaled.tsv`: gene-level tables from tximport, columns
+  `gene_id`, `gene_name`, then the samples that reached quantification in sorted order (a dropped
+  sample has no column). The scaled tables follow nf-core/rnaseq.
+- `salmon.merged.transcript_counts.tsv`, `salmon.merged.transcript_tpm.tsv`: transcript-level
+  tables, columns `tx`, `gene_id`, then the samples.
+- `salmon.merged.txi.rds`: the tximport object (R), the input of DESeq2.
+- `tx2gene.tsv`: the transcript-to-gene table derived from the GTF, header
+  `transcript_id, gene_id, gene_name`.
 
-- `pipeline_info/`
-  - Reports generated by Nextflow: `execution_report.html`, `execution_timeline.html`, `execution_trace.txt` and `pipeline_dag.dot`/`pipeline_dag.svg`.
-  - Reformatted samplesheet files used as input to the pipeline: `samplesheet.valid.csv`.
-  - Parameters used by the pipeline run: `params.json`.
+These files are written in every run, QC-only runs included.
 
-</details>
+## secondary/
 
-[Nextflow](https://docs.seqera.io/platform-cloud/reports/overview) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
+Present only when differential expression ran (`--metadata` and `--contrasts`).
+
+### Bundles
+
+Every downstream module writes one bundle directory, published under its publish name:
+
+| Directory | Module | Content |
+|---|---|---|
+| `de/` | DESeq2 | `manifest.json`, `tables/` (per-contrast results `<analysis_id>.<contrast>.deseq2.results.tsv`, normalized counts, VST, batch-corrected VST with `--batch_col`, size factors, sample metadata, resolved contrasts, DE summary, and `<analysis_id>.samples_removed.tsv` only when samples were removed), `<analysis_id>.dds.rds` |
+| `plots/` | DE plots | `manifest.json`; at the top the whole-analysis figures (PCA, PCA of the batch-corrected VST with `--batch_col`, sample distances, Venn and UpSet across contrasts) and `<analysis_id>.requested_genes.tsv` when genes were requested; one folder `<contrast_id>/` per tested contrast with its volcano plot, top-DEG heatmap and gene-expression pages (box-and-whisker plots per group with every sample as a point) of the top and the requested genes. Every figure as PNG and PDF |
+| `pathway/` | pathway enrichment | `manifest.json`; one folder per gene-set database, `<db>/tables/` (GSEA and ORA table per contrast, `<analysis_id>.<contrast_id>.<db>.{gsea,ora}.tsv`) and `<db>/plots/` (dot plots and GSEA curves, only when a contrast has an enriched set); a database without any GSEA or ORA row has no folder |
+| `gsva/`, `wgcna/`, `string_ppi/` | optional modules | `manifest.json` and their tables and plots |
+
+A real tree, from a test run with two tested contrasts and the GMT database `custom` (no
+enriched set, so no `pathway/custom/plots/`; `<analysis_id>` is `magic_rnaseq`):
+
+```text
+secondary/de/magic_rnaseq.dds.rds
+secondary/de/manifest.json
+secondary/de/tables/magic_rnaseq.contrasts.resolved.tsv
+secondary/de/tables/magic_rnaseq.de_summary.tsv
+secondary/de/tables/magic_rnaseq.normalized_counts.tsv
+secondary/de/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.deseq2.results.tsv
+secondary/de/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.deseq2.results.tsv
+secondary/de/tables/magic_rnaseq.sample_metadata.tsv
+secondary/de/tables/magic_rnaseq.size_factors.tsv
+secondary/de/tables/magic_rnaseq.vst.tsv
+secondary/magic_rnaseq_report.html
+secondary/pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.gsea.tsv
+secondary/pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.ora.tsv
+secondary/pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.gsea.tsv
+secondary/pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.ora.tsv
+secondary/pathway/manifest.json
+secondary/plots/magic_rnaseq.pca.pdf
+secondary/plots/magic_rnaseq.pca.png
+secondary/plots/magic_rnaseq.sample_distance.pdf
+secondary/plots/magic_rnaseq.sample_distance.png
+secondary/plots/magic_rnaseq.upset.pdf
+secondary/plots/magic_rnaseq.upset.png
+secondary/plots/magic_rnaseq.venn.pdf
+secondary/plots/magic_rnaseq.venn.png
+secondary/plots/manifest.json
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.pdf
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.png
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.pdf
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.png
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.pdf
+secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.png
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.pdf
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.png
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.pdf
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.png
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.pdf
+secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.png
+```
+
+With `--publish_manifests false` the same tree is published without the bundles'
+`manifest.json` files (the copies are made by the local module `bundle_without_manifest`,
+because a published directory cannot leave out a file inside it); the report and
+`magic_summary.json` are built from the bundles in the work directory and are unchanged.
+
+A DEG is a gene with `padj < --de_alpha` (default 0.05) and a non-zero (unshrunk) log2 fold
+change, up or down by its sign; `--de_lfc` (default 0, no cut-off) adds `|log2FC| >= --de_lfc`.
+The DEG counts of the DE summary and `magic_summary.json`, the volcano plot, the STRING network
+and the ORA lists all use this rule.
+
+File names inside a bundle keep the `<analysis_id>.` prefix. `manifest.json` (schema version
+`1.0`) records the module, its `status` (`ok`; `empty`: ran, nothing to report; `skipped`: a
+guard was not met, such as WGCNA with fewer than `--wgcna_min_samples` samples), a
+`status_reason`, the parameters used, every artifact (`id`, `type`, `format`, `path` relative to
+the bundle, `section`, `kind`, `contrast_id`, `title`, `caption`), metrics (for DESeq2 the
+tested, up and down counts per contrast and the replicate correlation per group) and the
+warnings, as `code` or `code:<id>` strings.
+
+`de/tables/<analysis_id>.samples_removed.tsv` (one column, `sample`) lists the metadata samples
+that had no expression data because they were dropped earlier in the run.
+
+### Report
+
+`magic_rnaseq_report.html` is a self-contained Quarto report of all bundles. Before the overview
+it shows one warning box per condition, in this order:
+
+- **Samples removed** (`samples_missing_from_matrix`): names the dropped samples.
+- **Design could not be fitted** (`design_unfittable_after_drop`): the size factors and VST
+  were computed under `~ 1`.
+- **Contrasts not tested: too few replicates** (`contrast_skipped_low_replicates`) and
+  **design could not be fitted** (`contrast_skipped_unfittable_design`): name the contrasts;
+  when no contrast could be tested the box says so.
+- **Low replication** (`low_replication`): contrasts tested with fewer than 3 samples in a
+  group; fold changes and p-values are imprecise.
+- **Dispersion trend could not be fitted** (`dispersion_fit_fallback`): gene-wise dispersions
+  were used without trend shrinkage, so p-values are unreliable and typically anti-conservative
+  (too many genes look significant).
+- **Expression values are not variance-stabilised** (`vst_log2_fallback`): `log2(normalized +
+  1)` was used, so PCA and heatmaps over-weight noisy low-count genes.
+
+The two small-matrix fallbacks should not occur on a real transcriptome. The same seven
+conditions are printed to the console as `DE warning: <warning>` lines.
+
+## Contaminant screen
+
+Published whenever the screen ran (not with `--skip_kraken`):
+
+- `krona/<sample>.krona.html`: an interactive Krona plot of the sample's Kraken2 report
+  (converted with KrakenTools' `kreport2krona`, rendered with `ktImportText`). A sample without
+  classified reads gets a plot with only "Unclassified".
+- `krona/kraken2_krona.html`: one Krona plot holding every screened sample as a dataset, in
+  sample-ID order (choose the sample in the plot's dataset list).
+
+The Krona plots do not draw the reads Kraken2 classified only at `root` or at "cellular
+organisms": KrakenTools' converter keeps the standard ranks only. A plot's total can therefore be
+a few percent below the reads screened (0.9 % to 5.4 % in a mouse run); the unclassified wedge is
+there. MultiQC and `magic_summary.json` are not affected: they read the Kraken2 and Bracken
+reports themselves.
+
+With `--save_qc_files` also:
+
+- `kraken2/<sample>.kraken2.report.txt`: the Kraken2 report of every screened sample.
+- `bracken/<sample>.tsv`, `bracken/<sample>.kraken2.report_bracken.txt`: Bracken's abundance
+  re-estimate at `--bracken_level`, only for samples where Kraken2 classified reads at that
+  rank.
+
+The Kraken section, the screening table and the screening columns of the General Statistics are
+in the MultiQC report in every case.
+
+How to read the figures: the screen runs on the reads STAR did not align (`--kraken_input
+unmapped`, the default) or on a subsample of the trimmed reads (`trimmed`). The MultiQC Kraken
+section shows shares of the **screened** reads, and for samples where Bracken ran, shares of the
+classified screened reads only. The **Kraken screening table** (its own MultiQC section) and the
+General Statistics give the top taxa also as a **share of the library**: `pct_library =
+pct_screened x screened pool / library reads`. For `unmapped` the pool is the number of reads
+screened (every read in STAR's unmapped output is screened; that output also holds pairs with
+one mate aligned, so STAR's input minus its uniquely and multi-mapped reads would be slightly
+too small), and the library is all reads entering STAR, so `pct_library` is the taxon's reads
+over STAR's input; with BBSplit that input is what BBSplit kept, and the titles say "after
+BBSplit". For `trimmed` both are the reads fastp kept (so the two shares are equal; the
+subsample is taken before BBSplit). The unclassified share always comes from the Kraken2
+report, also when Bracken ran.
+
+## magic_summary.json
+
+A sanitized summary for downstream tools. Its contract is `assets/summary.schema.json`; every
+object is closed and every key always present.
+
+- Top level: `schema_version` (`"1.0"`), `pipeline` (`magic-rnaseq`), `pipeline_version`,
+  `analysis_id`, `sample_count`, `qc`, `samples`, `de`, `optional_modules`, `omitted`.
+- `qc`: `n_pass`, `n_warn`, `n_fail`, `n_na` (summing to `sample_count`), `n_dropped`, and
+  `thresholds` with the six threshold values of the run.
+- `samples[]`: `id`, `pipeline_status` (`ok` or `dropped_no_reads`), `qc_status` (the worst flag),
+  `flags` (`alignment`, `read_depth`: `pass`, `warn`, `fail` or `na`), `uniquely_mapped_pct`,
+  `aligned_reads` (STAR uniquely mapped plus multi-mapped reads; read pairs for paired-end data),
+  `duplication_pct` (Picard), `bbsplit` and `kraken`.
+  - `bbsplit`: `status` (`ok` when the sample has BBSplit figures, `no_data` when BBSplit ran
+    but no figures were found for the sample, e.g. a sample dropped at trimming, `not_run` when
+    BBSplit did not run in this run), `unit` (`pairs` for paired-end samples, `reads` for
+    single-end samples: all counts of the block are in this unit, the unit of `aligned_reads`),
+    `reads_in` (the reads given to BBSplit), `reads_kept` (kept for the primary genome,
+    ambiguous reads included: what STAR receives), `pct_kept` (`reads_kept / reads_in x 100`),
+    `reads_ambiguous` (the kept reads that BBSplit also wrote to another genome; part of
+    `reads_kept`), `reads_other_only` (reads written only to other genomes: removed),
+    `reads_unassigned` (reads that mapped to no genome: dropped) with `pct_unassigned` (share of
+    `reads_in`), and `other_genomes[]` (at most 20, in the index's order) of `name`,
+    `reads_assigned` (ambiguous reads included) and `pct_assigned` (share of `reads_in`).
+    Every read given to BBSplit is counted once in `reads_kept`, `reads_other_only` or
+    `reads_unassigned`, so `reads_in = reads_kept + reads_other_only + reads_unassigned` holds
+    exactly for any number of genomes. The per-genome `reads_assigned` overlap (an ambiguous read
+    counts for every genome it maps to), so `reads_in - reads_kept - sum(reads_assigned)` is not
+    the dropped count; `reads_unassigned` is. These counts come from BBSplit's refstats file and
+    log: `reads_ambiguous` is the primary genome's `ambiguousReads`; BBSplit adds every read it
+    assigns to the `assignedReads` of exactly one genome, so their sum minus `reads_kept` is
+    `reads_other_only`, and "Reads Used" minus that sum is `reads_unassigned`. The BBSplit table
+    in MultiQC shows the same four counts. Every other key is null or empty unless `status` is
+    `ok`. With BBSplit, `aligned_reads`, `uniquely_mapped_pct` and
+    the Kraken shares of the library are counted after BBSplit. No QC flag is derived from this
+    block.
+  - `kraken`: `status` (`ok`, `no_data` when the sample has no classified reads or no screen
+    result, `not_run` when no screen ran), `reads_screened`, `unclassified_pct`, and at most 5
+    `top_hits` of `name`, `rank`, `pct_screened`, `pct_library`. With BBSplit and
+    `--kraken_input unmapped`, `pct_library` is a share of the reads BBSplit kept (counted after
+    BBSplit).
+
+  A dropped sample has `qc_status` `fail`, both flags `na`, null metrics, and still its Kraken
+  and BBSplit blocks when it was screened or reached BBSplit.
+- `de`: `status` (`ok`, `empty` or `not_run`), `status_reason` (when `empty`: the DESeq2 reason,
+  `no_genes_pass_filter` or `no_contrasts_testable`, or `no_samples_quantified` when differential
+  analysis was requested and no sample reached quantification; otherwise null), `contrasts[]` of tested contrasts (`contrast_id`, `n_up`, `n_down`, `alpha`,
+  `lfc_threshold`, at most 5 `top_pathways` of `db`, `name`, `method`, `direction`, `nes`,
+  `padj`), `skipped_contrasts`, `warnings` (`code` or `code:<id>`), and `replicate_correlation`
+  (`min_spearman`, the lowest group value; `flag`; `groups[]` of `group`, `n`, `min_spearman`).
+- `optional_modules`: `gsva`, `wgcna`, `string_ppi`, each `ok`, `empty`, `skipped` or `not_run`.
+- `omitted`: counts of `sample_ids`, `contrast_ids` and `names_replaced` that failed the
+  sanitization rules.
+
+The summary is written in every run, also when no sample reached quantification: every
+sample is then listed with `pipeline_status` `dropped_no_reads`, and with differential analysis
+requested `de` is `empty` with `status_reason` `no_samples_quantified` (`secondary/` is not
+written).
+
+Sanitization: numbers are finite or null; IDs match `^[A-Za-z0-9_.-]{1,64}$`; taxon, gene-set
+and genome names match `^[A-Za-z0-9 _.:()\[\]/+-]{1,120}$` and are otherwise replaced by `name_<n>`; the file
+holds no file paths, metadata values, free text or timestamps.

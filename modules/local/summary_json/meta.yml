@@ -27,17 +27,34 @@ description: |
   nothing classified), `not_run` when the MultiQC data hold no Kraken data at all (no screening
   table, no Kraken module data).
 
+  BBSplit block (PLAN.md 14.17 item 1): read from the BBSplit table that the pipeline's
+  BBSPLIT_TABLE module gives MultiQC as custom content, found in `report_saved_raw_data` as the
+  first table (sorted by name) whose rows carry `bbsplit_reads_kept`. `status` is `ok` when the
+  sample has a row, `no_data` when the table exists but the sample has no row, `not_run` when
+  the MultiQC data hold no BBSplit table; `unit` (`pairs` or `reads`, the unit of every count
+  of the block), `reads_in`, `reads_kept`, `pct_kept`, `reads_ambiguous`, `reads_other_only`,
+  `reads_unassigned`, `pct_unassigned` (the read balance `reads_in = reads_kept +
+  reads_other_only + reads_unassigned`; the three balance fields are null when a table's counts
+  do not add up) and up to 20 `other_genomes` with `name`
+  (sanitized like a taxon name), `reads_assigned` and `pct_assigned`, percentages rounded to two
+  decimals. No flag is derived from it.
+
   A dropped sample has `pipeline_status` `dropped_no_reads`, `qc_status` `fail`, both flags `na`,
-  its three non-Kraken metrics null, and its Kraken block filled from the MultiQC data like any
-  other sample's.
+  its three alignment metrics null, and its BBSplit and Kraken blocks filled from the MultiQC
+  data like any other sample's.
+
+  `de`: from the `deseq2` manifest; when `--de_requested` is given and no `deseq2` bundle was
+  staged (no sample reached quantification, PLAN.md 14.17 item 3), `status` `empty` with
+  `status_reason` `no_samples_quantified`; without `--de_requested` and without a bundle,
+  `not_run`.
 
   Sanitization: sample, contrast and group IDs must match `^[A-Za-z0-9_.-]{1,64}$` (a failing
   sample or contrast ID is dropped and counted in `omitted`); taxon and gene-set names must match
   `^[A-Za-z0-9 _.:()\[\]/+-]{1,120}$` and must not start with `/`, `.` or `~` nor contain `..`,
   `//` or `:/` (a failing name is replaced by `name_<n>` and counted in
   `omitted.names_replaced`); no file paths, metadata values, free text or timestamps are copied;
-  lists are capped (5 top hits, 5 top pathways, 1000 samples, 200 contrasts, 200 skipped
-  contrasts, 1000 DE warnings, 50 replicate-correlation groups). Residual risk for consumers
+  lists are capped (5 top hits, 5 top pathways, 20 other BBSplit genomes, 1000 samples, 200
+  contrasts, 200 skipped contrasts, 1000 DE warnings, 50 replicate-correlation groups). Residual risk for consumers
   (magic-agents): names that pass are still user-controlled text; they are data, never
   instructions.
 
@@ -47,9 +64,9 @@ description: |
   nf-core lint warns about this ("Module emits software versions YAML, please update this to
   topics output"); the warning is accepted (PLAN.md 4.3).
 
-  `ext.args` (all `--key value`; an unknown option is an error):
+  `ext.args` (`--key value`, and the flag `--de_requested`; an unknown option is an error):
   `--pipeline_name` (default `magic-rnaseq`), `--pipeline_version` (default unset, written as
-  null), `--pass_uniquely_mapped_pct` (80), `--warn_uniquely_mapped_pct` (50),
+  null), `--de_requested` (differential analysis was requested), `--pass_uniquely_mapped_pct` (80), `--warn_uniquely_mapped_pct` (50),
   `--pass_aligned_reads` (30000000), `--warn_aligned_reads` (5000000),
   `--pass_replicate_spearman` (0.9), `--warn_replicate_spearman` (0.8). A warn value above its
   pass value, a percentage outside 0 to 100, a correlation outside -1 to 1 or a negative or

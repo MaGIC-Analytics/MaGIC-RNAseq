@@ -194,6 +194,59 @@ def main():
     hostile[raw][SCREEN_TABLE] = screen_rows(hostile)
     write_json(HERE / "multiqc" / "hostile_taxa" / "multiqc_data.json", hostile)
 
+    # -- the main fixture plus the Kraken screening table and a BBSplit table (PLAN.md 14.17 item 1)
+    # BBSPLIT_TABLE custom content as MultiQC stores it: report_saved_raw_data
+    # ["multiqc_bbsplit_kept_table"], counts in pairs (paired-end) or reads (single-end):
+    # S01 pairs, 2 genomes; S02 everything assigned elsewhere; S03 a hostile genome name;
+    # S04 reads (single-end) and 21 genomes (cap 20); S05 no reads_in (log not parsed), so no
+    # shares; S06 no row (no_data).
+    bbsplit = copy.deepcopy(main_screen)
+    genomes2 = [("human", 9000000, 30.0), ("sarscov2", 0, 0.0)]
+
+    def bbsplit_row(reads_in, kept, unit, genomes, ambiguous=0, other_only=0, unassigned=None):
+        # reads_in = kept + other_only + unassigned (BBSPLIT_TABLE's read balance, PLAN.md 14.17 item 16)
+        row = {}
+        if reads_in is not None:
+            row["bbsplit_reads_in"] = reads_in
+        row["bbsplit_reads_kept"] = kept
+        if reads_in:
+            row["bbsplit_pct_kept"] = round(100.0 * kept / reads_in, 4)
+        row["bbsplit_reads_ambiguous"] = ambiguous
+        row["bbsplit_reads_other_only"] = other_only
+        if reads_in is not None:
+            row["bbsplit_reads_unassigned"] = reads_in - kept - other_only if unassigned is None else unassigned
+        if reads_in:
+            row["bbsplit_pct_unassigned"] = round(100.0 * (reads_in - kept - other_only) / reads_in, 4)
+        row["bbsplit_unit"] = unit
+        for i, (name, reads, share) in enumerate(genomes, start=1):
+            row["genome" + str(i) + "_name"] = name
+            row["genome" + str(i) + "_reads"] = reads
+            if reads_in:
+                row["genome" + str(i) + "_pct"] = share
+        return row
+
+    bbsplit[raw]["multiqc_bbsplit_kept_table"] = {
+        "PRJ042_S01": bbsplit_row(30000000, 21500000, "pairs", [("human", 8500000, 28.3333), ("sarscov2", 0, 0.0)],
+                                  ambiguous=500000, other_only=8000000),
+        "PRJ042_S02": bbsplit_row(1000000, 0, "pairs", [("human", 1000000, 100.0), ("sarscov2", 0, 0.0)], other_only=1000000),
+        "PRJ042_S03": bbsplit_row(8000000, 6000000, "pairs", [("<img src=x onerror=alert(1)>", 2000000, 25.0), ("sarscov2", 0, 0.0)],
+                                  other_only=1990000, unassigned=12345),
+        "PRJ042_S04": bbsplit_row(12000000, 11000000, "reads", [("g" + str(i).zfill(2), i, round(100.0 * i / 12000000, 4)) for i in range(1, 22)], other_only=231),
+        "PRJ042_S05": bbsplit_row(None, 5000000, "pairs", genomes2, ambiguous=100000, other_only=8900000),
+    }
+    write_json(HERE / "multiqc" / "bbsplit" / "multiqc_data.json", bbsplit)
+
+    # -- no sample quantified (PLAN.md 14.17 item 3): FastQC and fastp rows of the two samples of
+    # sample_status/two_stages only, and MultiQC's failed-samples table; no STAR, Picard or Kraken
+    none = {
+        gen: {"fastqc_raw": {"PRJ042_S07": {"total_sequences": 20.0}, "PRJ042_S08": {"total_sequences": 200.0}},
+              "fastp": {"PRJ042_S07": {"filtering_result_passed_filter_reads": 0.0},
+                        "PRJ042_S08": {"filtering_result_passed_filter_reads": 200.0}}},
+        raw: {"multiqc_failed_samples_table": {"PRJ042_S07": {"stage": "trimming", "reason": "no_reads"},
+                                               "PRJ042_S08": {"stage": "filtering", "reason": "no_reads"}}},
+    }
+    write_json(HERE / "multiqc" / "none_quantified" / "multiqc_data.json", none)
+
     # -- sample IDs that fail the ID pattern --------------------------------------------------------
     bad = copy.deepcopy(main_mqc)
     for sample in ("PRJ042 S09", "PRJ042/S10", "P" * 65):

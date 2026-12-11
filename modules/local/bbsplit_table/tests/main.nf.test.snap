@@ -1,0 +1,72 @@
+{
+    "single-end - all reads kept, and a sample with every read assigned to another genome": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "bbsplit"
+                        },
+                        "bbsplit_kept_mqc.json:md5,b11e826223de67e8feea695c9fd41c58",
+                        "bbsplit_general_mqc.json:md5,8beaa02bfdd498ea721413b612b978fc"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,547b09ea04fb153f765db90246e20ef6"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "bbsplit"
+                        },
+                        "bbsplit_kept_mqc.json:md5,b11e826223de67e8feea695c9fd41c58",
+                        "bbsplit_general_mqc.json:md5,8beaa02bfdd498ea721413b612b978fc"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,547b09ea04fb153f765db90246e20ef6"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-11T02:40:30.508920184",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "bbsplit"
+                        },
+                        "bbsplit_kept_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "bbsplit_general_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,547b09ea04fb153f765db90246e20ef6"
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "bbsplit"
+                        },
+                        "bbsplit_kept_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "bbsplit_general_mqc.json:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,547b09ea04fb153f765db90246e20ef6"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-10T21:49:16.403789449",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

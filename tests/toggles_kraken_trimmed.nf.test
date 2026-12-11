@@ -1,0 +1,38 @@
+// The optional read filters and the trimmed Kraken input in one stub run of the complete
+// pipeline (task 12 brief, test T8). Test data paths in `params { }` are built from
+// MAGIC_TESTDATA_BASE, because params.magic_testdata_base is null there (PLAN.md section 15).
+nextflow_pipeline {
+
+    name "Test pipeline toggles with the trimmed Kraken input"
+    script "../main.nf"
+    tag "pipeline"
+    tag "toggles"
+
+    test("T8 - BBSplit, SortMeRNA and kraken_input trimmed - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                run_bbsplit          = true
+                run_sortmerna        = true
+                kraken_input         = 'trimmed'
+                bbsplit_fasta_list   = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/bbsplit_fasta_list.txt"
+                sortmerna_fasta_list = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/sortmerna_fasta_list.txt"
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def versions = new File(params.outdir, 'pipeline_info/software_versions.yml').readLines()
+                .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert workflow.success
+            assertAll(
+                { assert [ 'BBMAP_BBSPLIT', 'SORTMERNA', 'FQ_SUBSAMPLE_KRAKEN', 'KRAKEN2_KRAKEN2', 'MULTIQC', 'SUMMARY_JSON' ].every { p -> ran(p) } },
+                { assert [ 'BBMAP_BBSPLIT', 'SORTMERNA', 'KRAKEN2_KRAKEN2' ].every { p -> versions.contains(p) } },
+                { assert new File(params.outdir, 'pipeline_info/magic_summary.json').isFile() }
+            )
+        }
+    }
+}

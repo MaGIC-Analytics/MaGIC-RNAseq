@@ -1,0 +1,122 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "bbsplit_table"
+description: |
+  What BBSplit kept for the primary genome and assigned to each other genome, for all samples in
+  one task (PLAN.md 14.17 items 1 and 2), written as two MultiQC custom-content files: a table
+  (its own section, after the BBTools section) and General Statistics columns. A local module of
+  magic-rnaseq. Python standard library only.
+
+  Counts are read pairs for paired-end samples and reads for single-end samples, the unit of
+  STAR's counts: BBSplit counts both mates, so its counts are halved for paired-end samples (an
+  odd count is an input error). Per sample: `bbsplit_reads_in` ("Reads Used" of the BBSplit log:
+  the reads given to BBSplit); `bbsplit_reads_kept` (refstats `unambiguousReads` +
+  `ambiguousReads` of `primary`: the reads written to the primary genome's output, which STAR
+  receives; with `ambiguous2=all` an ambiguous read is written to every genome it maps to, and
+  BBSplit's `assignedReads` counts it for one genome only, so it is not used);
+  `bbsplit_pct_kept` (kept / in x 100); `bbsplit_reads_ambiguous` (refstats `ambiguousReads` of
+  `primary`: kept reads also written to another genome); `bbsplit_reads_other_only` (the sum of
+  `assignedReads` over all genomes, which counts every assigned read exactly once, minus the
+  reads kept: reads written only to other genomes); `bbsplit_reads_unassigned` (reads in minus
+  that sum: reads that mapped to no genome and were dropped) and `bbsplit_pct_unassigned`; so
+  `bbsplit_reads_in = bbsplit_reads_kept + bbsplit_reads_other_only + bbsplit_reads_unassigned`
+  exactly, for any number of genomes; `bbsplit_unit` (`pairs` or `reads`); and for each other
+  genome `genome<i>_name`, `genome<i>_reads` (reads written to its output, ambiguous reads
+  included) and `genome<i>_pct` (share of the reads given to BBSplit). The genomes are those named
+  in the log (`out_<name>=`, the index's genomes in output order), then any other name of a
+  refstats file; a genome missing from a refstats file (BBSplit leaves out genomes without reads)
+  counts 0. Percentages are rounded to four decimals.
+keywords:
+  - bbsplit
+  - bbmap
+  - multiqc
+tools:
+  - "python":
+      description: "Python programming language (standard library only)"
+      homepage: "https://www.python.org/"
+      documentation: "https://docs.python.org/3/"
+      tool_dev_url: "https://github.com/python/cpython"
+      licence: ["PSF-2.0"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map naming the task, e.g. `[ id:'bbsplit' ]`; `meta.id` is the default prefix
+    - samples:
+        type: list
+        description: |
+          One map per sample BBSplit ran on: `id`, `single_end`, and the file names of its
+          refstats file `stats` and its log `log`
+    - stats:
+        type: file
+        description: BBSplit refstats files (staged under `stats/`)
+        pattern: "*.stats.txt"
+    - logs:
+        type: file
+        description: BBSplit logs, its standard error (staged under `logs/`)
+        pattern: "*.log"
+output:
+  mqc:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map naming the task, e.g. `[ id:'bbsplit' ]`
+      - "${prefix}_kept_mqc.json":
+          type: file
+          description: |
+            MultiQC custom content, table `bbsplit_kept` (stored by MultiQC as
+            `multiqc_bbsplit_kept_table`, which SUMMARY_JSON reads)
+          pattern: "*_kept_mqc.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+      - "${prefix}_general_mqc.json":
+          type: file
+          description: |
+            MultiQC custom content, General Statistics columns `bbsplit_pct_kept`,
+            `bbsplit_reads_kept` and `bbsplit_genome<i>_reads`
+          pattern: "*_general_mqc.json"
+          ontologies:
+            - edam: http://edamontology.org/format_3464 # JSON
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing the Python version (runs upstream of MultiQC)
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+containers:
+  docker:
+    linux/arm64:
+      name: community.wave.seqera.io/library/python:3.14.5--63cd87da376d0b6e
+      build_id: bd-63cd87da376d0b6e_1
+      scan_id: sc-d6f25ed8585fa689_1
+    linux/amd64:
+      name: community.wave.seqera.io/library/python:3.14.5--de7566bbce1bfa41
+      build_id: bd-de7566bbce1bfa41_1
+      scan_id: sc-8d27fb74624d60a5_1
+  singularity:
+    linux/arm64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--9da127fe60f5d9e3
+      build_id: bd-9da127fe60f5d9e3_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/01/01e0e15b39748164d9a6dc87e4ffcfbecaac35dab3b8e6715d7c93b27914d039/data
+    linux/amd64:
+      name: oras://community.wave.seqera.io/library/python:3.14.5--c410ab7a0ef2f334
+      build_id: bd-c410ab7a0ef2f334_1
+      https: https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/13/1340bf9bd68b2760272dfa0f7d62b3d6703505fd6899fd98407f2225e3917213/data
+  conda:
+    linux/amd64:
+      lock_file: modules/local/bbsplit_table/.conda-lock/linux_amd64-bd-de7566bbce1bfa41_1.txt
+    linux/arm64:
+      lock_file: modules/local/bbsplit_table/.conda-lock/linux_arm64-bd-63cd87da376d0b6e_1.txt
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

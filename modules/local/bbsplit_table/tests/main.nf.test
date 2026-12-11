@@ -1,0 +1,173 @@
+nextflow_process {
+
+    name "Test Process BBSPLIT_TABLE"
+    script "../main.nf"
+    process "BBSPLIT_TABLE"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "bbsplit_table"
+
+    // ---------------------------------------------------------------------------------------
+    // Fixtures (fixtures/README.md): BBSplit refstats files and logs of real runs. se/: single-end,
+    // genomes primary, sarscov2, human; pe/PRJ042_S01: paired-end, same genomes; pe/PRJ042_AMB:
+    // paired-end, genomes primary and copy, with reads ambiguous between them.
+    // Inputs are built as Nextflow code text.
+    // ---------------------------------------------------------------------------------------
+    def S03   = [ id: 'PRJ001_S03',   dir: 'se', single_end: true  ]
+    def FDROP = [ id: 'PRJ001_FDROP', dir: 'se', single_end: true  ]
+    def S01   = [ id: 'PRJ042_S01',   dir: 'pe', single_end: false ]
+    def AMB   = [ id: 'PRJ042_AMB',   dir: 'pe', single_end: false ]
+    def AM2   = [ id: 'PRJ042_AM2',   dir: 'pe', single_end: false ]
+    def SAM2  = [ id: 'PRJ001_AM2',   dir: 'se', single_end: true  ]
+    // Every read given to BBSplit in exactly one of kept, other genomes only, unassigned
+    def balanced = { row -> row.bbsplit_reads_in == row.bbsplit_reads_kept + row.bbsplit_reads_other_only + row.bbsplit_reads_unassigned }
+    def inputs = { Object dir, List samples ->
+        def list = '[ ' + samples.collect { s ->
+            "[ id: '${s.id}', single_end: ${s.single_end}, stats: '${s.stats ?: s.id + '.stats.txt'}', log: '${s.id}.log' ]"
+        }.join(', ') + ' ]'
+        def stats = '[ ' + samples.collect { s -> "file('${dir}/fixtures/${s.dir}/${s.stats ?: s.id + '.stats.txt'}', checkIfExists: true)" }.join(', ') + ' ]'
+        def logs  = '[ ' + samples.collect { s -> "file('${dir}/fixtures/${s.dir}/${s.id}.log', checkIfExists: true)" }.join(', ') + ' ]'
+        "input[0] = [ [ id:'bbsplit' ], ${list}, ${stats}, ${logs} ]".toString()
+    }
+
+    def table   = { proc -> new groovy.json.JsonSlurper().parse(new File(proc.out.mqc[0][1].toString())) }
+    def general = { proc -> new groovy.json.JsonSlurper().parse(new File(proc.out.mqc[0][2].toString())) }
+    def near = { a, b -> Math.abs((a as double) - (b as double)) < 0.0001 }
+
+    test("single-end - all reads kept, and a sample with every read assigned to another genome") {
+        when {
+            process { inputs(moduleTestDir, [S03, FDROP]) }
+        }
+        then {
+            def t = table(process)
+            def g = general(process)
+            def s03 = t.data.PRJ001_S03
+            def fdrop = t.data.PRJ001_FDROP
+            assertAll(
+                { assert process.success },
+                { assert t.id == 'bbsplit_kept' && t.plot_type == 'table' && t.pconfig.id == 'bbsplit_kept_table' },
+                { assert t.data.keySet() == [ 'PRJ001_FDROP', 'PRJ001_S03' ] as Set },
+                // Reads in: "Reads Used" of the log; kept: the primary output (= STAR's input, 47,633 reads)
+                { assert s03.bbsplit_reads_in == 48911 && s03.bbsplit_reads_kept == 47633 && s03.bbsplit_unit == 'reads' },
+                { assert near(s03.bbsplit_pct_kept, 100.0 * 47633 / 48911) },
+                // Every genome of the index (from the log), in output order, also those without reads
+                { assert [ s03.genome1_name, s03.genome2_name ] == [ 'sarscov2', 'human' ] && !s03.containsKey('genome3_name') },
+                { assert s03.genome1_reads == 0 && s03.genome2_reads == 0 && s03.genome1_pct == 0.0 },
+                { assert fdrop.bbsplit_reads_in == 200 && fdrop.bbsplit_reads_kept == 0 && fdrop.bbsplit_pct_kept == 0.0 },
+                { assert fdrop.genome1_name == 'sarscov2' && fdrop.genome1_reads == 200 && fdrop.genome1_pct == 100.0 },
+                // The read balance: S03 1,278 reads mapped to no genome; FDROP all 200 went to sarscov2 only
+                { assert s03.bbsplit_reads_ambiguous == 0 && s03.bbsplit_reads_other_only == 0 && s03.bbsplit_reads_unassigned == 1278 && balanced(s03) },
+                { assert near(s03.bbsplit_pct_unassigned, 100.0 * 1278 / 48911) },
+                { assert fdrop.bbsplit_reads_other_only == 200 && fdrop.bbsplit_reads_unassigned == 0 && balanced(fdrop) },
+                // No new General Statistics column
+                { assert !g.data.PRJ001_S03.keySet().any { k -> k.contains('unassigned') || k.contains('ambiguous') || k.contains('other_only') } },
+                // General Statistics: % kept, reads kept and one column per other genome
+                { assert g.plot_type == 'generalstats' },
+                { assert g.pconfig.collect { c -> c.keySet()[0] } == [ 'bbsplit_pct_kept', 'bbsplit_reads_kept', 'bbsplit_genome1_reads', 'bbsplit_genome2_reads' ] },
+                { assert g.pconfig[0].bbsplit_pct_kept.title == '% Kept by BBSplit' },
+                { assert g.pconfig[1].bbsplit_reads_kept.title == 'Reads kept by BBSplit' },
+                { assert g.pconfig[2].bbsplit_genome1_reads.title == 'Assigned to sarscov2' && g.pconfig[3].bbsplit_genome2_reads.title == 'Assigned to human' },
+                { assert g.pconfig[1].bbsplit_reads_kept.description.contains('Read pairs for paired-end data, reads for single-end data') },
+                { assert g.data.PRJ001_S03 == [ bbsplit_reads_kept: 47633, bbsplit_pct_kept: s03.bbsplit_pct_kept, bbsplit_genome1_reads: 0, bbsplit_genome2_reads: 0 ] },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("paired-end - counts in read pairs") {
+        when {
+            process { inputs(moduleTestDir, [S01]) }
+        }
+        then {
+            def s01 = table(process).data.PRJ042_S01
+            assertAll(
+                { assert process.success },
+                // BBSplit counts both mates: 95,922 reads in, 95,526 kept
+                { assert s01.bbsplit_unit == 'pairs' && s01.bbsplit_reads_in == 47961 && s01.bbsplit_reads_kept == 47763 },
+                { assert near(s01.bbsplit_pct_kept, 100.0 * 47763 / 47961) }
+            )
+        }
+    }
+
+    test("paired-end - ambiguous reads are kept for the primary genome and assigned to the other") {
+        when {
+            process { inputs(moduleTestDir, [AMB]) }
+        }
+        then {
+            def amb = table(process).data.PRJ042_AMB
+            assertAll(
+                { assert process.success },
+                // Primary output: (78,772 + 16,758) / 2 = 47,765 pairs, as counted in the FASTQ;
+                // BBSplit's assignedReads (78,772) would leave out the ambiguous reads
+                { assert amb.bbsplit_reads_kept == 47765 && amb.bbsplit_reads_in == 47961 },
+                { assert amb.genome1_name == 'copy' && amb.genome1_reads == 8379 },
+                { assert amb.bbsplit_pct_kept + amb.genome1_pct > 100.0 },
+                // One other genome: its ambiguous reads are the ambiguous kept reads; 392 reads (196 pairs) mapped nowhere
+                { assert amb.bbsplit_reads_ambiguous == 8379 && amb.bbsplit_reads_other_only == 0 && amb.bbsplit_reads_unassigned == 196 && balanced(amb) }
+            )
+        }
+    }
+
+    test("two other genomes that overlap - the read balance is exact, paired-end and single-end") {
+        when {
+            process { inputs(moduleTestDir, [AM2, SAM2]) }
+        }
+        then {
+            def t = table(process).data
+            def pe = t.PRJ042_AM2
+            def se = t.PRJ001_AM2
+            assertAll(
+                { assert process.success },
+                // Counted from the output FASTQ files of these runs (fixtures/README.md): kept, of them ambiguous,
+                // written only to copy or copy2, and in none of the outputs
+                { assert [ pe.bbsplit_reads_in, pe.bbsplit_reads_kept, pe.bbsplit_reads_ambiguous, pe.bbsplit_reads_other_only, pe.bbsplit_reads_unassigned ] == [ 47961, 47764, 15672, 2, 195 ] },
+                { assert [ se.bbsplit_reads_in, se.bbsplit_reads_kept, se.bbsplit_reads_ambiguous, se.bbsplit_reads_other_only, se.bbsplit_reads_unassigned ] == [ 48911, 47639, 17548, 2, 1270 ] },
+                { assert balanced(pe) && balanced(se) },
+                { assert near(pe.bbsplit_pct_unassigned, 100.0 * 195 / 47961) && near(se.bbsplit_pct_unassigned, 100.0 * 1270 / 48911) },
+                // The per-genome counts overlap (reads ambiguous between copy and copy2 count for both), so their
+                // sum minus the ambiguous kept reads is not the removed count; the explicit counts are
+                { assert pe.genome1_reads + pe.genome2_reads - pe.bbsplit_reads_ambiguous != pe.bbsplit_reads_other_only },
+                { assert [ pe.genome1_name, pe.genome2_name ].sort() == [ 'copy', 'copy2' ] }
+            )
+        }
+    }
+
+    test("an odd read count for a paired-end sample fails") {
+        when {
+            process { inputs(moduleTestDir, [S03 + [ single_end: false ]]) }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).join('\n').contains('cannot be paired-end mates') }
+            )
+        }
+    }
+
+    test("a file that is not a refstats file fails") {
+        when {
+            process { inputs(moduleTestDir, [S03 + [ stats: 'PRJ001_S03.log' ]]) }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).join('\n').contains('is not a BBSplit refstats file') }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process { inputs(moduleTestDir, [S03, FDROP]) }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}

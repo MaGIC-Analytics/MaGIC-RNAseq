@@ -18,10 +18,12 @@ process KRAKEN_SCREEN_TABLE {
 
     script:
     prefix = task.ext.prefix ?: "${meta.id}"
+    args = task.ext.args ?: ''
     template 'kraken_screen_table.py'
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
+    args = task.ext.args ?: ''
     """
     touch ${prefix}_screening_mqc.json
     touch ${prefix}_library_mqc.json

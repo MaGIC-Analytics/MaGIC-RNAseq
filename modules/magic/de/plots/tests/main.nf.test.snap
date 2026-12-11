@@ -1,0 +1,2391 @@
+{
+    "golden - requested genes - one absent": {
+        "content": [
+            {
+                "files": [
+                    "SRP254919.pca.pdf",
+                    "SRP254919.pca.png",
+                    "SRP254919.requested_genes.tsv",
+                    "SRP254919.sample_distance.pdf",
+                    "SRP254919.sample_distance.png",
+                    "SRP254919.upset.pdf",
+                    "SRP254919.upset.png",
+                    "SRP254919.venn.pdf",
+                    "SRP254919.venn.png",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.pdf",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.png",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                    "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                    "batch_effect/SRP254919.batch_effect.volcano.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                    "manifest.json"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "SRP254919",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 0,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 5
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.requested_genes",
+                            "type": "table",
+                            "format": "tsv",
+                            "path": "SRP254919.requested_genes.tsv",
+                            "section": "eda",
+                            "kind": "requested_genes",
+                            "contrast_id": null,
+                            "title": "Requested genes",
+                            "caption": "5 requested gene(s): 3 found in the VST matrix, 2 not found. Matched on gene_id, gene_id without version suffix, or gene_name."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.venn.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.venn.png",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.venn.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.venn.pdf",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.upset.png",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.upset.pdf",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        "requested_genes_not_found:2"
+                    ]
+                }
+            },
+            [
+                "requested\tgene_id\tgene_name\tstatus",
+                "Cdh4\tENSMUSG00000000305\tCdh4\tfound",
+                "ENSMUSG00000076613\tENSMUSG00000076613\tIghg2b\tfound",
+                "NOT_A_GENE_1\tNA\tNA\tnot_found",
+                "Jchain\tENSMUSG00000067149\tJchain\tfound",
+                "NOT_A_GENE_2\tNA\tNA\tnot_found"
+            ],
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:31:42.638757558",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "golden - three contrasts - lfc_threshold 1": {
+        "content": [
+            {
+                "files": [
+                    "SRP254919.pca.pdf",
+                    "SRP254919.pca.png",
+                    "SRP254919.sample_distance.pdf",
+                    "SRP254919.sample_distance.png",
+                    "SRP254919.upset.pdf",
+                    "SRP254919.upset.png",
+                    "SRP254919.venn.pdf",
+                    "SRP254919.venn.png",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                    "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                    "batch_effect/SRP254919.batch_effect.volcano.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                    "manifest.json"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "SRP254919",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 1,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05 and |log2FC| >= 1. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05 and |log2FC| >= 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.venn.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.venn.png",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.venn.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.venn.pdf",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.upset.png",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.upset.pdf",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:27:23.871193312",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "chained - no testable contrast - EDA only": {
+        "content": [
+            {
+                "files": [
+                    "manifest.json",
+                    "test.pca.pdf",
+                    "test.pca.png",
+                    "test.sample_distance.pdf",
+                    "test.sample_distance.png"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "test",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 0,
+                        "top_n": 20,
+                        "color_by": "condition",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:33:40.493513515",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "chained - single contrast": {
+        "content": [
+            {
+                "files": [
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                    "manifest.json",
+                    "test.pca.pdf",
+                    "test.pca.png",
+                    "test.sample_distance.pdf",
+                    "test.sample_distance.png"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "test",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 0,
+                        "top_n": 20,
+                        "color_by": "condition",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:32:40.563585658",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "golden - zero DEGs": {
+        "content": [
+            {
+                "files": [
+                    "SRP254919.pca.pdf",
+                    "SRP254919.pca.png",
+                    "SRP254919.sample_distance.pdf",
+                    "SRP254919.sample_distance.png",
+                    "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                    "batch_effect/SRP254919.batch_effect.volcano.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                    "manifest.json"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "SRP254919",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 1000,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        "no_degs:hND6_vs_mCherry",
+                        "no_degs:hND6_vs_mCherry_unadjusted",
+                        "no_degs:batch_effect",
+                        "empty_deg_sets_excluded:3"
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:31:49.34843093",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "two factor - batch corrected - multi contrast": {
+        "content": [
+            {
+                "files": [
+                    "b2_vs_b1/test.b2_vs_b1.gene_expression.top.p1.pdf",
+                    "b2_vs_b1/test.b2_vs_b1.gene_expression.top.p1.png",
+                    "b2_vs_b1/test.b2_vs_b1.top_deg_heatmap.pdf",
+                    "b2_vs_b1/test.b2_vs_b1.top_deg_heatmap.png",
+                    "b2_vs_b1/test.b2_vs_b1.volcano.pdf",
+                    "b2_vs_b1/test.b2_vs_b1.volcano.png",
+                    "hND6_in_b2/test.hND6_in_b2.gene_expression.top.p1.pdf",
+                    "hND6_in_b2/test.hND6_in_b2.gene_expression.top.p1.png",
+                    "hND6_in_b2/test.hND6_in_b2.top_deg_heatmap.pdf",
+                    "hND6_in_b2/test.hND6_in_b2.top_deg_heatmap.png",
+                    "hND6_in_b2/test.hND6_in_b2.volcano.pdf",
+                    "hND6_in_b2/test.hND6_in_b2.volcano.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.top_deg_heatmap.png",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.pdf",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.png",
+                    "interaction_coef/test.interaction_coef.gene_expression.top.p1.pdf",
+                    "interaction_coef/test.interaction_coef.gene_expression.top.p1.png",
+                    "interaction_coef/test.interaction_coef.top_deg_heatmap.pdf",
+                    "interaction_coef/test.interaction_coef.top_deg_heatmap.png",
+                    "interaction_coef/test.interaction_coef.volcano.pdf",
+                    "interaction_coef/test.interaction_coef.volcano.png",
+                    "manifest.json",
+                    "test.pca.pdf",
+                    "test.pca.png",
+                    "test.pca_batch_corrected.pdf",
+                    "test.pca_batch_corrected.png",
+                    "test.sample_distance.pdf",
+                    "test.sample_distance.png",
+                    "test.upset.pdf",
+                    "test.upset.png"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "test",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 0,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca_batch_corrected.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.pca_batch_corrected.png",
+                            "section": "eda",
+                            "kind": "pca_batch_corrected",
+                            "contrast_id": null,
+                            "title": "PCA, batch-corrected",
+                            "caption": "First two principal components of the batch-corrected VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch. The batch-corrected matrix is for exploration only."
+                        },
+                        {
+                            "id": "de_plots.pca_batch_corrected.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.pca_batch_corrected.pdf",
+                            "section": "eda",
+                            "kind": "pca_batch_corrected",
+                            "contrast_id": null,
+                            "title": "PCA, batch-corrected",
+                            "caption": "First two principal components of the batch-corrected VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch. The batch-corrected matrix is for exploration only."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_adj.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_adj (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_adj.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_adj (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_adj.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_adj (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_adj.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_adj (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_adj.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_adj (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_adj.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_adj (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.b2_vs_b1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "b2_vs_b1/test.b2_vs_b1.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for b2_vs_b1 (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.b2_vs_b1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "b2_vs_b1/test.b2_vs_b1.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for b2_vs_b1 (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.b2_vs_b1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "b2_vs_b1/test.b2_vs_b1.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 1 DEGs (by padj) of b2_vs_b1 (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.b2_vs_b1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "b2_vs_b1/test.b2_vs_b1.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 1 DEGs (by padj) of b2_vs_b1 (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.b2_vs_b1.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "b2_vs_b1/test.b2_vs_b1.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of b2_vs_b1 (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.b2_vs_b1.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "b2_vs_b1/test.b2_vs_b1.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of b2_vs_b1 (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.interaction_coef.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "interaction_coef/test.interaction_coef.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "interaction_coef",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for interaction_coef (a comparison of model coefficients; variable condition); 119 up and 27 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 20 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.interaction_coef.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "interaction_coef/test.interaction_coef.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "interaction_coef",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for interaction_coef (a comparison of model coefficients; variable condition); 119 up and 27 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 20 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.interaction_coef.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "interaction_coef/test.interaction_coef.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "interaction_coef",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 20 DEGs (by padj) of interaction_coef (a comparison of model coefficients; variable condition); 119 up and 27 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.interaction_coef.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "interaction_coef/test.interaction_coef.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "interaction_coef",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 20 DEGs (by padj) of interaction_coef (a comparison of model coefficients; variable condition); 119 up and 27 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.interaction_coef.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "interaction_coef/test.interaction_coef.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "interaction_coef",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of interaction_coef (a comparison of model coefficients; variable condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.interaction_coef.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "interaction_coef/test.interaction_coef.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "interaction_coef",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of interaction_coef (a comparison of model coefficients; variable condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_in_b2.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_in_b2/test.hND6_in_b2.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_in_b2 (a comparison of model coefficients; variable condition); 65 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 20 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_in_b2.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_in_b2/test.hND6_in_b2.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_in_b2 (a comparison of model coefficients; variable condition); 65 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 20 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_in_b2.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_in_b2/test.hND6_in_b2.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 20 DEGs (by padj) of hND6_in_b2 (a comparison of model coefficients; variable condition); 65 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_in_b2.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_in_b2/test.hND6_in_b2.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled batch-corrected VST values of the top 20 DEGs (by padj) of hND6_in_b2 (a comparison of model coefficients; variable condition); 65 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_in_b2.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_in_b2/test.hND6_in_b2.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_in_b2 (a comparison of model coefficients; variable condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_in_b2.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_in_b2/test.hND6_in_b2.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_in_b2 (a comparison of model coefficients; variable condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.upset.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.upset.png",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 5 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_adj, b2_vs_b1, interaction_coef, hND6_in_b2)."
+                        },
+                        {
+                            "id": "de_plots.upset.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.upset.pdf",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 5 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_adj, b2_vs_b1, interaction_coef, hND6_in_b2)."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:32:59.824261501",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "multi contrast - all sets empty": {
+        "content": [
+            {
+                "files": [
+                    "b2_vs_b1/test.b2_vs_b1.volcano.pdf",
+                    "b2_vs_b1/test.b2_vs_b1.volcano.png",
+                    "hND6_in_b2/test.hND6_in_b2.volcano.pdf",
+                    "hND6_in_b2/test.hND6_in_b2.volcano.png",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.pdf",
+                    "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.png",
+                    "interaction_coef/test.interaction_coef.volcano.pdf",
+                    "interaction_coef/test.interaction_coef.volcano.png",
+                    "manifest.json",
+                    "test.pca.pdf",
+                    "test.pca.png",
+                    "test.sample_distance.pdf",
+                    "test.sample_distance.png"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "test",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 1000,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 0
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "test.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "test.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/test.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_adj.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_adj (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_adj.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_adj/test.hND6_vs_mCherry_adj.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_adj",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_adj (hND6 over mCherry, condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.b2_vs_b1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "b2_vs_b1/test.b2_vs_b1.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for b2_vs_b1 (b2 over b1, batch); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.b2_vs_b1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "b2_vs_b1/test.b2_vs_b1.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "b2_vs_b1",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for b2_vs_b1 (b2 over b1, batch); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.interaction_coef.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "interaction_coef/test.interaction_coef.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "interaction_coef",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for interaction_coef (a comparison of model coefficients; variable condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.interaction_coef.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "interaction_coef/test.interaction_coef.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "interaction_coef",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for interaction_coef (a comparison of model coefficients; variable condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_in_b2.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_in_b2/test.hND6_in_b2.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_in_b2 (a comparison of model coefficients; variable condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_in_b2.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_in_b2/test.hND6_in_b2.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_in_b2",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_in_b2 (a comparison of model coefficients; variable condition); 0 up and 0 down DEGs at padj < 0.05 and |log2FC| >= 1000. Genes with padj NA are not shown; labels mark the top 0 DEGs and requested genes."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        "no_degs:hND6_vs_mCherry",
+                        "no_degs:hND6_vs_mCherry_adj",
+                        "no_degs:b2_vs_b1",
+                        "no_degs:interaction_coef",
+                        "no_degs:hND6_in_b2",
+                        "empty_deg_sets_excluded:5"
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:33:30.398347073",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "golden - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "SRP254919"
+                        },
+                        [
+                            "manifest.json:md5,555777bf876447a5f47134c7c31abd84"
+                        ]
+                    ]
+                ],
+                "1": [
+                    "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+                ],
+                "bundle": [
+                    [
+                        {
+                            "id": "SRP254919"
+                        },
+                        [
+                            "manifest.json:md5,555777bf876447a5f47134c7c31abd84"
+                        ]
+                    ]
+                ],
+                "versions": [
+                    "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-08T17:19:06.877157095",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "golden - default threshold 0 - per-contrast folders and box plots": {
+        "content": [
+            {
+                "files": [
+                    "SRP254919.pca.pdf",
+                    "SRP254919.pca.png",
+                    "SRP254919.requested_genes.tsv",
+                    "SRP254919.sample_distance.pdf",
+                    "SRP254919.sample_distance.png",
+                    "SRP254919.upset.pdf",
+                    "SRP254919.upset.png",
+                    "SRP254919.venn.pdf",
+                    "SRP254919.venn.png",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.pdf",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.png",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                    "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                    "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                    "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                    "batch_effect/SRP254919.batch_effect.volcano.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                    "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                    "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                    "manifest.json"
+                ],
+                "manifest": {
+                    "schema_version": "1.0",
+                    "module": "de_plots",
+                    "analysis_id": "SRP254919",
+                    "status": "ok",
+                    "status_reason": null,
+                    "params": {
+                        "alpha": 0.05,
+                        "lfc_threshold": 0,
+                        "top_n": 20,
+                        "color_by": "condition,batch",
+                        "n_requested_genes": 1
+                    },
+                    "artifacts": [
+                        {
+                            "id": "de_plots.pca.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.pca.png",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.pca.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.pca.pdf",
+                            "section": "eda",
+                            "kind": "pca",
+                            "contrast_id": null,
+                            "title": "PCA",
+                            "caption": "First two principal components of the VST matrix (the 500 most variable genes, centred, not scaled), coloured by condition and shaped by batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.sample_distance.png",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.sample_distance.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.sample_distance.pdf",
+                            "section": "eda",
+                            "kind": "sample_distance",
+                            "contrast_id": null,
+                            "title": "Sample distances",
+                            "caption": "Euclidean distances between samples on the VST matrix (all 691 genes), rows and columns clustered, annotated by condition, batch."
+                        },
+                        {
+                            "id": "de_plots.requested_genes",
+                            "type": "table",
+                            "format": "tsv",
+                            "path": "SRP254919.requested_genes.tsv",
+                            "section": "eda",
+                            "kind": "requested_genes",
+                            "contrast_id": null,
+                            "title": "Requested genes",
+                            "caption": "1 requested gene(s): 1 found in the VST matrix, 0 not found. Matched on gene_id, gene_id without version suffix, or gene_name."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry/SRP254919.hND6_vs_mCherry.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 4 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.hND6_vs_mCherry_unadjusted.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 4 DEGs (by padj) of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition); 4 up and 0 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.hND6_vs_mCherry_unadjusted.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "hND6_vs_mCherry_unadjusted/SRP254919.hND6_vs_mCherry_unadjusted.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "hND6_vs_mCherry_unadjusted",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of hND6_vs_mCherry_unadjusted (hND6 over mCherry, condition): one box-and-whisker plot per condition group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.png",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.volcano.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.volcano.pdf",
+                            "section": "contrast",
+                            "kind": "volcano",
+                            "contrast_id": "batch_effect",
+                            "title": "Volcano plot",
+                            "caption": "Unshrunk log2 fold change against -log10 adjusted p-value for batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05. Genes with padj NA are not shown; labels mark the top 1 DEGs and requested genes."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.png",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.top_deg_heatmap.batch_effect.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.top_deg_heatmap.pdf",
+                            "section": "contrast",
+                            "kind": "top_deg_heatmap",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEGs",
+                            "caption": "Row-centred and scaled VST values of the top 1 DEGs (by padj) of batch_effect (b2 over b1, batch); 0 up and 1 down DEGs at padj < 0.05."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.top_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.top.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Top DEG expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the top DEGs of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.requested_p1.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.png",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.gene_expression.batch_effect.requested_p1.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "batch_effect/SRP254919.batch_effect.gene_expression.requested.p1.pdf",
+                            "section": "contrast",
+                            "kind": "gene_expression",
+                            "contrast_id": "batch_effect",
+                            "title": "Requested gene expression",
+                            "caption": "Normalized counts (log10 scale, pseudocount 0.5) of the requested genes of batch_effect (b2 over b1, batch): one box-and-whisker plot per batch group (box: quartiles and median; whiskers: the furthest values within 1.5 x IQR) with every sample as a point; page 1 of 1."
+                        },
+                        {
+                            "id": "de_plots.venn.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.venn.png",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.venn.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.venn.pdf",
+                            "section": "multi_contrast",
+                            "kind": "venn",
+                            "contrast_id": null,
+                            "title": "DEG overlap (Venn)",
+                            "caption": "Overlap of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.png",
+                            "type": "plot",
+                            "format": "png",
+                            "path": "SRP254919.upset.png",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        },
+                        {
+                            "id": "de_plots.upset.pdf",
+                            "type": "plot",
+                            "format": "pdf",
+                            "path": "SRP254919.upset.pdf",
+                            "section": "multi_contrast",
+                            "kind": "upset",
+                            "contrast_id": null,
+                            "title": "DEG overlap (UpSet)",
+                            "caption": "Intersections of the DEG sets (up and down together, by gene_id) of the 3 contrasts with at least one DEG (hND6_vs_mCherry, hND6_vs_mCherry_unadjusted, batch_effect)."
+                        }
+                    ],
+                    "metrics": {
+                        "n_samples": 6,
+                        "n_genes": 691
+                    },
+                    "warnings": [
+                        
+                    ]
+                }
+            },
+            [
+                "versions.yml:md5,41a3803cb70da22fab5921af88e8cf09"
+            ]
+        ],
+        "timestamp": "2026-12-10T21:28:07.892121561",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

@@ -1,0 +1,62 @@
+// Selection of the console warnings printed after DIFFERENTIAL_ANALYSIS (task 12 brief, test T14;
+// PLAN.md 14.11 items 7 and 13). The function runs no pipeline, so this file lives in
+// tests/functions/, which nf-core lint's nf_test_content check does not scan (PLAN.md 14.14 item 9).
+nextflow_function {
+
+    name "Test function deWarningLines"
+    script "../../workflows/rnaseq.nf"
+    function "deWarningLines"
+    tag "functions"
+
+    test("T14 - the seven console codes in manifest order") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    'samples_missing_from_matrix:2',
+                    'design_unfittable_after_drop',
+                    'low_replication:c1',
+                    'contrast_skipped_low_replicates:c2',
+                    'contrast_skipped_unfittable_design:c3',
+                    'batch_correction_skipped_confounded',
+                    'dispersion_fit_fallback',
+                    'vst_small_matrix_fallback',
+                    'vst_log2_fallback',
+                    'apeglm_fallback_ashr:c1',
+                    'no_degs:c1'
+                ]
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == [
+                'DE warning: samples_missing_from_matrix:2',
+                'DE warning: design_unfittable_after_drop',
+                'DE warning: low_replication:c1',
+                'DE warning: contrast_skipped_low_replicates:c2',
+                'DE warning: contrast_skipped_unfittable_design:c3',
+                'DE warning: dispersion_fit_fallback',
+                'DE warning: vst_log2_fallback'
+            ]
+        }
+    }
+
+    test("T14 - no warnings") {
+
+        when {
+            function {
+                """
+                input[0] = []
+                """
+            }
+        }
+
+        then {
+            assert function.success
+            assert function.result == []
+        }
+    }
+}

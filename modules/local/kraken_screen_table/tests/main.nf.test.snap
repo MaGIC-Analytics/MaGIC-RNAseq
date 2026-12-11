@@ -42,7 +42,7 @@
                         {
                             "id": "kraken_screen"
                         },
-                        "kraken_screen_screening_mqc.json:md5,17508c4009051a435a28bd110eb6463d",
+                        "kraken_screen_screening_mqc.json:md5,5827e26b08ef6ecc97a2565e9f8ea2da",
                         "kraken_screen_library_mqc.json:md5,090d1c5169dbc082c97ee7d18c5fd9b6"
                     ]
                 ],
@@ -54,7 +54,7 @@
                         {
                             "id": "kraken_screen"
                         },
-                        "kraken_screen_screening_mqc.json:md5,17508c4009051a435a28bd110eb6463d",
+                        "kraken_screen_screening_mqc.json:md5,5827e26b08ef6ecc97a2565e9f8ea2da",
                         "kraken_screen_library_mqc.json:md5,090d1c5169dbc082c97ee7d18c5fd9b6"
                     ]
                 ],
@@ -63,7 +63,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-12-09T21:23:18.624819198",
+        "timestamp": "2026-12-10T21:28:12.507523259",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.5"

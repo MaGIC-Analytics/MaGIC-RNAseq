@@ -69,6 +69,8 @@ report_section_order:
     order: 1200
   bbmap:
     order: 1100
+  bbsplit_kept:
+    order: 1050
   sortmerna:
     order: 1000
   star:
@@ -171,12 +173,14 @@ section_comments:
     the whole library is in the General Statistics (top species, % library) and in the Kraken
     screening table below, which also names the input of this run.
 
-# General Statistics (PLAN.md 14.16 items 9, 11, 14 and 17). First, in this order: total reads,
-# reads after filtering, % rRNA, % duplication (Picard), % PF reads, % adapter, aligned reads,
-# uniquely aligned reads, % aligned (STAR's uniquely mapped percentage). Every other column keeps
-# the default placement 1000 and follows in module order (% Mt rRNA and insert size with Salmon,
-# see module_order); dupRadar's intercept and the top screened species (% library) close the
-# table, in report order. A higher placement is placed later.
+# General Statistics (PLAN.md 14.16 items 9, 11, 14 and 17, 14.17 item 2). First, in this order:
+# total reads, reads after filtering, % rRNA, % duplication (Picard), % PF reads, % adapter,
+# [% kept by BBSplit, only when BBSplit ran], aligned reads, uniquely aligned reads, % aligned
+# (STAR's uniquely mapped percentage). With BBSplit, its reads kept and one "Assigned to <genome>"
+# column per other genome follow (placements 999.1 and above, set by BBSPLIT_TABLE). Every other
+# column keeps the default placement 1000 and follows in module order (% Mt rRNA and insert size
+# with Salmon, see module_order); dupRadar's intercept and the top screened species (% library)
+# close the table, in report order. A higher placement is placed later.
 table_columns_placement:
   "FastQC (raw)":
     total_sequences: 10
@@ -193,13 +197,17 @@ table_columns_placement:
   # Custom-content columns, by their unique column keys within the General Statistics table
   general_stats_table:
     rrna_pct: 30
+    bbsplit_pct_kept: 65
     dupRadar_intercept: 1000.3
     top_taxon_pct_library: 1000.4
     top_taxon_name: 1000.5
 
 # Shown although the modules hide them: STAR's aligned and uniquely aligned read counts. Hidden:
-# fastp's duplication (Picard's figure is the one shown) and MultiQC's stock Kraken columns
-# (% top species, % top n, % unclassified: shares of the screened reads, not of the library).
+# fastp's duplication (Picard's figure is the one shown), MultiQC's stock Kraken columns
+# (% top species, % top n, % unclassified: shares of the screened reads, not of the library) and
+# its stock BBSplit columns (<genome> Assigned: reads with both mates counted, and BBSplit's
+# assignedReads counts a read that maps to several genomes for one of them only, so the primary
+# genome's figure is not what STAR receives; BBSPLIT_TABLE's columns replace them).
 table_columns_visible:
   STAR:
     mapped: true
@@ -207,10 +215,18 @@ table_columns_visible:
   fastp:
     pct_duplication: false
   Kraken: false
+  "BBTools: bbsplit": false
 
+# Titles of the front columns (PLAN.md 14.17 item 2). With BBSplit the second configuration,
+# multiqc_config_bbsplit.yml, retitles the three STAR columns.
 table_columns_name:
   "FastQC (raw)":
     total_sequences: "Total reads"
+  fastp:
+    filtering_result_passed_filter_reads: "Reads after filtering"
+    pct_surviving_reads: "% PF reads"
+  "Picard: Mark Duplicates":
+    PERCENT_DUPLICATION: "% Duplication"
   STAR:
     mapped: "Aligned reads"
     mapped_percent: "% Aligned incl. multi"

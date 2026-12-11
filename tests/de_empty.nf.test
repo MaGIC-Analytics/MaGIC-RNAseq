@@ -1,0 +1,94 @@
+// No contrast can be tested (task 12 brief, test T15; PLAN.md 14.10 item 2, 14.13 items 8 and 9):
+// de_min_replicates = 3 skips both contrasts (WT and RAP1_UNINDUCED have two samples,
+// RAP1_IAA_30M one). DESEQ2 ends empty / no_contrasts_testable, DE_PLOTS still draws the
+// exploratory figures, PATHWAY is skipped, and the report and the summary say so.
+nextflow_pipeline {
+
+    name "Test pipeline differential analysis with no testable contrast"
+    script "../main.nf"
+    tag "pipeline"
+    tag "de_empty"
+
+    test("T15 - no contrast testable, through the report and the summary") {
+
+        when {
+            params {
+                outdir            = "$outputDir"
+                de_min_replicates = 3
+            }
+        }
+
+        then {
+            def aid       = 'magic_rnaseq'
+            def outdir    = new File(params.outdir)
+            def sec       = new File(outdir, 'secondary')
+            def slurp     = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def tsv       = { f -> f.readLines().collect { line -> line.split('\t', -1) as List } }
+            def code_of   = { w -> w.toString().split(':', 2)[0] }
+            def seven     = [ 'samples_missing_from_matrix', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design',
+                              'design_unfittable_after_drop', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            def console   = new File("${metaDir}/nextflow.log").readLines().findAll { line -> line.contains('DE warning: ') }.collect { line -> line.substring(line.indexOf('DE warning: ')) }
+            def manifest  = [ de: 'de', plots: 'plots', pathway: 'pathway' ].collectEntries { k, b -> [ (k): slurp(new File(sec, "${b}/manifest.json")) ] }
+            def module_of = [ de: 'deseq2', plots: 'de_plots', pathway: 'pathway' ]
+            def de        = manifest.de
+            def resolved  = tsv(new File(sec, "de/tables/${aid}.contrasts.resolved.tsv"))
+            def tables    = new File(sec, 'de/tables').list() as List
+            // Report hooks
+            def html      = new File(sec, 'magic_rnaseq_report.html').text
+            def modules   = (html =~ /data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
+            def art_ids   = (html =~ /data-magic-artifact="([^"]+)"/).collect { m -> m[1] }
+            def first_mod = html.indexOf('data-magic-module=')
+            def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
+            def box_text  = { code ->
+                def start = html.indexOf("data-magic-warning=\"${code}\"")
+                def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_mod ].findAll { p -> p > start }
+                html.substring(start, ends.min()).replaceAll(/<[^>]+>/, ' ')
+            }
+            def embedded  = manifest.values().collectMany { m -> m.artifacts }.findAll { a -> (a.type == 'plot' && a.format == 'png') || a.type == 'table' }.collect { a -> a.id }
+            def boxed     = [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_low_replicates',
+                              'contrast_skipped_unfittable_design', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            // Summary
+            def summary   = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def groups    = de.metrics.replicate_correlation
+            def non_null  = groups.findAll { g -> g.min_spearman != null }.collect { g -> g.min_spearman as double }
+            assert workflow.success
+            assertAll(
+                { assert sec.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                // de: empty, both contrasts skipped, the conditions still recorded (PLAN.md 14.13 item 9)
+                { assert de.status == 'empty' && de.status_reason == 'no_contrasts_testable' && de.params.min_replicates == 3 },
+                { assert de.warnings.take(2) == [ 'contrast_skipped_low_replicates:RAP1_UNINDUCED_vs_WT', 'contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
+                { assert de.metrics.contrasts == [] },
+                { assert !tables.any { n -> n.endsWith('.deseq2.results.tsv') } },
+                { assert resolved.drop(1).collect { row -> row[resolved[0].indexOf('resolved_as')] } == [ 'skipped', 'skipped' ] },
+                { assert manifest.plots.status == 'ok' && manifest.plots.artifacts.any { a -> a.section == 'eda' } },
+                { assert manifest.pathway.status == 'skipped' && manifest.pathway.status_reason == 'no_contrasts' },
+                // Console
+                { assert console == de.warnings.findAll { w -> code_of(w) in seven }.collect { w -> "DE warning: ${w}".toString() } },
+                { assert console.take(2) == [ 'DE warning: contrast_skipped_low_replicates:RAP1_UNINDUCED_vs_WT', 'DE warning: contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
+                // Report: the hook check of T1 with three modules
+                { assert modules.collect { m -> m[0] }.sort() == [ 'de_plots', 'deseq2', 'pathway' ] },
+                { assert modules.every { m -> m[1] == manifest[module_of.find { k, v -> v == m[0] }.key].status } },
+                { assert modules.find { m -> m[0] == 'deseq2' }[1] == 'empty' },
+                { assert manifest.keySet().findAll { k -> manifest[k].status == 'ok' }.every { k -> art_ids.any { id -> manifest[k].artifacts.any { a -> a.id == id } } } },
+                { assert art_ids.every { id -> id in embedded && !id.endsWith('.pdf') } },
+                { assert warn_pos.every { w -> w[1] < first_mod } },
+                { assert warn_pos.collect { w -> w[0] }.unique(false).size() == warn_pos.size() },
+                { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
+                { assert warn_pos.count { w -> w[0] == 'contrast_skipped_low_replicates' } == 1 },
+                { assert box_text('contrast_skipped_low_replicates').contains('RAP1_UNINDUCED_vs_WT') && box_text('contrast_skipped_low_replicates').contains('RAP1_IAA_30M_vs_WT') },
+                { assert box_text('contrast_skipped_low_replicates').contains('No contrast could be tested.') },
+                // Summary, against the real manifests
+                { assert summary.de.status == 'empty' && summary.de.status_reason == 'no_contrasts_testable' },
+                { assert summary.de.contrasts == [] },
+                { assert summary.de.skipped_contrasts as Set == [ 'RAP1_UNINDUCED_vs_WT', 'RAP1_IAA_30M_vs_WT' ] as Set && summary.de.skipped_contrasts.size() == 2 },
+                { assert summary.de.warnings == de.warnings.findAll { w -> w ==~ /^[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?$/ } },
+                { assert summary.de.replicate_correlation.groups == groups },
+                { assert summary.de.replicate_correlation.min_spearman == (non_null ? non_null.min() : null) },
+                { assert summary.optional_modules == [ gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run' ] },
+                { assert summary.qc.n_dropped == 0 },
+                // versions.yml of DESEQ2 is collated
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('DESEQ2:') }
+            )
+        }
+    }
+}

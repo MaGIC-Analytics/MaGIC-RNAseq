@@ -95,7 +95,7 @@ nextflow_process {
         assert s.samples instanceof List && s.samples.size() <= 1000 && s.samples.size() == Math.min(1000, s.sample_count)
         assert (s.samples.collect { it.id }) == (s.samples.collect { it.id }).sort(false)
         s.samples.each { x ->
-            keysAre(x, ['id', 'pipeline_status', 'qc_status', 'flags', 'uniquely_mapped_pct', 'aligned_reads', 'duplication_pct', 'kraken'], "sample ${x.id}")
+            keysAre(x, ['id', 'pipeline_status', 'qc_status', 'flags', 'uniquely_mapped_pct', 'aligned_reads', 'duplication_pct', 'bbsplit', 'kraken'], "sample ${x.id}")
             assert x.id ==~ ID
             assert x.pipeline_status in ['ok', 'dropped_no_reads']
             keysAre(x.flags, ['alignment', 'read_depth'], "flags ${x.id}")
@@ -109,6 +109,24 @@ nextflow_process {
             }
             ['uniquely_mapped_pct', 'duplication_pct'].each { k -> assert isNum(x[k]) : "${x.id}.${k}" }
             assert x.aligned_reads == null || isCount(x.aligned_reads)
+            keysAre(x.bbsplit, ['status', 'unit', 'reads_in', 'reads_kept', 'pct_kept', 'reads_ambiguous', 'reads_other_only', 'reads_unassigned', 'pct_unassigned', 'other_genomes'], "bbsplit ${x.id}")
+            [ 'reads_ambiguous', 'reads_other_only', 'reads_unassigned' ].each { k -> assert x.bbsplit[k] == null || isCount(x.bbsplit[k]) : "${x.id}.bbsplit.${k}" }
+            assert isNum(x.bbsplit.pct_unassigned)
+            // The read balance (PLAN.md 14.17 item 16), whenever all four counts are present
+            if ([ x.bbsplit.reads_in, x.bbsplit.reads_kept, x.bbsplit.reads_other_only, x.bbsplit.reads_unassigned ].every { v -> v != null }) {
+                assert x.bbsplit.reads_in == x.bbsplit.reads_kept + x.bbsplit.reads_other_only + x.bbsplit.reads_unassigned : "${x.id}: read balance"
+            }
+            assert x.bbsplit.status in ['ok', 'no_data', 'not_run'] && x.bbsplit.unit in ['pairs', 'reads', null]
+            assert (x.bbsplit.reads_in == null || isCount(x.bbsplit.reads_in)) && (x.bbsplit.reads_kept == null || isCount(x.bbsplit.reads_kept))
+            assert isNum(x.bbsplit.pct_kept) && x.bbsplit.other_genomes.size() <= 20
+            x.bbsplit.other_genomes.each { g ->
+                keysAre(g, ['name', 'reads_assigned', 'pct_assigned'], "other_genomes ${x.id}")
+                assert isName(g.name) && (g.reads_assigned == null || isCount(g.reads_assigned)) && isNum(g.pct_assigned)
+            }
+            if (x.bbsplit.status != 'ok') {
+                assert x.bbsplit == [status: x.bbsplit.status, unit: null, reads_in: null, reads_kept: null, pct_kept: null,
+                                     reads_ambiguous: null, reads_other_only: null, reads_unassigned: null, pct_unassigned: null, other_genomes: []]
+            }
             keysAre(x.kraken, ['status', 'reads_screened', 'unclassified_pct', 'top_hits'], "kraken ${x.id}")
             assert x.kraken.status in ['ok', 'no_data', 'not_run']
             assert x.kraken.reads_screened == null || isCount(x.kraken.reads_screened)
@@ -127,7 +145,7 @@ nextflow_process {
         }
         keysAre(s.de, ['status', 'status_reason', 'contrasts', 'skipped_contrasts', 'warnings', 'replicate_correlation'], 'de')
         assert s.de.status in ['ok', 'empty', 'not_run']
-        assert s.de.status_reason in ['no_genes_pass_filter', 'no_contrasts_testable', null]
+        assert s.de.status_reason in ['no_genes_pass_filter', 'no_contrasts_testable', 'no_samples_quantified', null]
         assert s.de.status_reason == null || s.de.status == 'empty'
         assert s.de.contrasts.size() <= 200
         s.de.contrasts.each { c ->
@@ -187,6 +205,8 @@ nextflow_process {
         PRJ042_S06: [status: 'no_data', reads_screened: null, unclassified_pct: null, top_hits: []],
     ]
     def NO_DATA = [status: 'no_data', reads_screened: null, unclassified_pct: null, top_hits: []]
+    def BBSPLIT_NOT_RUN = [status: 'not_run', unit: null, reads_in: null, reads_kept: null, pct_kept: null,
+                           reads_ambiguous: null, reads_other_only: null, reads_unassigned: null, pct_unassigned: null, other_genomes: []]
     def hitsOf = { Map x -> x.kraken.top_hits.collect { h -> [h.name, h.rank, h.pct_screened, h.pct_library] } }
     def assertMainSamples = { Map s ->
         MAIN.each { id, e ->
@@ -198,6 +218,7 @@ nextflow_process {
             assert x.duplication_pct == e.duplication_pct : id
             assert [x.flags.alignment, x.flags.read_depth] == e.flags : id
             assert x.qc_status == e.qc_status : id
+            assert x.bbsplit == BBSPLIT_NOT_RUN : id
             assert x.kraken.status == KRAKEN_MAIN[id].status : id
             assert x.kraken.reads_screened == KRAKEN_MAIN[id].reads_screened : id
             assert x.kraken.unclassified_pct == KRAKEN_MAIN[id].unclassified_pct : id
@@ -206,7 +227,7 @@ nextflow_process {
         true
     }
     // md5 of the QC-only summary text; the header-only sample_status test must give the same bytes
-    def QC_ONLY_MD5 = 'e807e3c26409cfd2a3df2f946b5396d5'
+    def QC_ONLY_MD5 = 'b6239d6fc3fa45afdbe2b551ee6175a1'
     def NOT_RUN_DE = [status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
                       replicate_correlation: [min_spearman: null, flag: 'na', groups: []]]
 
@@ -747,6 +768,125 @@ nextflow_process {
                 { assert kpos.kraken.top_hits[0].pct_library == r2(table.PRJ001_KPOS.top1_pct_library) },
                 // Nothing classified: no_data, as before this task, with the screened count and 100 % unclassified
                 { assert s02.kraken == [ status: 'no_data', reads_screened: 3978, unclassified_pct: 100.0, top_hits: [] ] }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // BBSplit block (PLAN.md 14.17 item 1)
+    // ---------------------------------------------------------------------------------------
+
+    test("BBSplit - figures from the BBSplit table") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/bbsplit'), [], shared('fixtures/sample_status/none_dropped/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            def b = { String id -> sampleOf(s, id).bbsplit }
+            def none = [reads_ambiguous: null, reads_other_only: null, reads_unassigned: null, pct_unassigned: null]
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                // Ambiguous and unassigned both non-zero: 30,000,000 = 21,500,000 kept (500,000 ambiguous) + 8,000,000 + 500,000
+                { assert b('PRJ042_S01') == [status: 'ok', unit: 'pairs', reads_in: 30000000, reads_kept: 21500000, pct_kept: 71.67,
+                                             reads_ambiguous: 500000, reads_other_only: 8000000, reads_unassigned: 500000, pct_unassigned: 1.67,
+                                             other_genomes: [[name: 'human', reads_assigned: 8500000, pct_assigned: 28.33], [name: 'sarscov2', reads_assigned: 0, pct_assigned: 0.0]]] },
+                { assert b('PRJ042_S01').with { x -> x.reads_in == x.reads_kept + x.reads_other_only + x.reads_unassigned } },
+                // Everything assigned elsewhere: kept 0, a figure, not a missing value
+                { assert b('PRJ042_S02') == [status: 'ok', unit: 'pairs', reads_in: 1000000, reads_kept: 0, pct_kept: 0.0,
+                                             reads_ambiguous: 0, reads_other_only: 1000000, reads_unassigned: 0, pct_unassigned: 0.0,
+                                             other_genomes: [[name: 'human', reads_assigned: 1000000, pct_assigned: 100.0], [name: 'sarscov2', reads_assigned: 0, pct_assigned: 0.0]]] },
+                // A table whose counts do not add up gives no read balance (the three fields null), the rest stays
+                { assert b('PRJ042_S03').reads_kept == 6000000 && b('PRJ042_S03').reads_ambiguous == 0 },
+                { assert [ b('PRJ042_S03').reads_other_only, b('PRJ042_S03').reads_unassigned, b('PRJ042_S03').pct_unassigned ] == [ null, null, null ] },
+                // A genome name that fails the name rule is replaced like a taxon name
+                { assert b('PRJ042_S03').other_genomes*.name == ['name_2', 'sarscov2'] && s.omitted.names_replaced == 2 },  // name_1: the taxon of PRJ042_S02
+                { assert !jsonFile(process).text.contains('<img') },
+                // Single-end sample: reads; 21 genomes, the list stops at 20
+                { assert b('PRJ042_S04').unit == 'reads' && b('PRJ042_S04').reads_kept == 11000000 },
+                { assert b('PRJ042_S04').reads_other_only == 231 && b('PRJ042_S04').reads_unassigned == 999769 && b('PRJ042_S04').pct_unassigned == 8.33 },
+                { assert b('PRJ042_S04').other_genomes.size() == 20 && b('PRJ042_S04').other_genomes[19].name == 'g20' },
+                // No reads_in (log not parsed): counts without shares
+                { assert b('PRJ042_S05') == [status: 'ok', unit: 'pairs', reads_in: null, reads_kept: 5000000, pct_kept: null,
+                                             reads_ambiguous: 100000, reads_other_only: 8900000, reads_unassigned: null, pct_unassigned: null,
+                                             other_genomes: [[name: 'human', reads_assigned: 9000000, pct_assigned: null], [name: 'sarscov2', reads_assigned: 0, pct_assigned: null]]] },
+                // BBSplit ran but the sample has no row
+                { assert b('PRJ042_S06') == [status: 'no_data', unit: null, reads_in: null, reads_kept: null, pct_kept: null] + none + [other_genomes: []] },
+                // No new flag: the flags and QC status are those of the main fixture
+                { assert MAIN.every { id, e -> def x = sampleOf(s, id); [x.flags.alignment, x.flags.read_depth] == e.flags && x.qc_status == e.qc_status } },
+                { assert snapshot(s).match() }
+            )
+        }
+    }
+
+    test("BBSplit - not run (no BBSplit table)") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), [], null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.samples.every { x -> x.bbsplit == BBSPLIT_NOT_RUN } }
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // No sample quantified (PLAN.md 14.17 item 3)
+    // ---------------------------------------------------------------------------------------
+
+    test("no sample quantified - differential analysis requested") {
+        when {
+            params { module_args = '--de_requested' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/none_quantified'), [], local(moduleTestDir, 'sample_status/two_stages/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de == [status: 'empty', status_reason: 'no_samples_quantified', contrasts: [], skipped_contrasts: [], warnings: [],
+                                  replicate_correlation: [min_spearman: null, flag: 'na', groups: []]] },
+                { assert s.sample_count == 2 && s.qc.n_dropped == 2 && s.qc.n_fail == 2 },
+                { assert s.samples.collect { x -> [x.id, x.pipeline_status, x.qc_status] } == [['PRJ042_S07', 'dropped_no_reads', 'fail'], ['PRJ042_S08', 'dropped_no_reads', 'fail']] },
+                { assert s.samples.every { x -> x.bbsplit == BBSPLIT_NOT_RUN && x.kraken.status == 'not_run' } },
+                { assert s.optional_modules == [gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run'] },
+                { assert snapshot(s).match() }
+            )
+        }
+    }
+
+    test("no sample quantified - QC only") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/none_quantified'), [], local(moduleTestDir, 'sample_status/two_stages/failed_samples.tsv')) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de == NOT_RUN_DE },
+                { assert s.sample_count == 2 && s.qc.n_dropped == 2 && s.samples.every { x -> x.pipeline_status == 'dropped_no_reads' } }
+            )
+        }
+    }
+
+    test("differential analysis requested - a deseq2 bundle arrived") {
+        when {
+            params { module_args = '--de_requested' }
+            process { inputs('PRJ042', local(moduleTestDir, 'multiqc/main_screen'), OK_BUNDLES, null) }
+        }
+        then {
+            def s = summaryOf(process)
+            assertAll(
+                { assert process.success },
+                { assert checkSummary(s) },
+                { assert s.de.status == 'ok' && s.de.status_reason == null && s.de.contrasts.size() > 0 }
             )
         }
     }

@@ -86,8 +86,12 @@ nextflow_workflow {
                 { assert workflow.out.bracken_report.collect { item -> name(item[1]) } == [ 'PRJ042_K01.tsv' ] },
                 // Exactly one MultiQC file for the sample: the Bracken kraken-style report
                 { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K01.kraken2.report_bracken.txt' ] },
-                { assert new File("${params.outdir}/kraken2").list().sort() == [ 'PRJ042_K01.kraken2.report.txt' ] },
-                { assert new File("${params.outdir}/bracken").list().sort() == [ 'PRJ042_K01.kraken2.report_bracken.txt', 'PRJ042_K01.tsv' ] },
+                // Published by default: the Krona plots only; kraken2/ and bracken/ need --save_qc_files (PLAN.md 14.17 item 9)
+                { assert !new File("${params.outdir}/kraken2").exists() && !new File("${params.outdir}/bracken").exists() },
+                { assert new File("${params.outdir}/krona").list().sort() == [ 'PRJ042_K01.krona.html', 'kraken2_krona.html' ] },
+                { assert workflow.out.krona_html.collect { item -> name(item[1]) }.sort() == [ 'PRJ042_K01.krona.html', 'kraken2_krona.html' ] },
+                { assert new File("${params.outdir}/krona/PRJ042_K01.krona.html").text.with { t -> t.contains('<krona') && t.contains('Severe_acute_respiratory_syndrome') } },
+                { assert tasks.count { t -> t.contains('KRAKENTOOLS_KREPORT2KRONA') } == 1 && tasks.count { t -> t.contains('KRONA_SAMPLE') } == 1 && tasks.count { t -> t.contains('KRONA_COMBINED') } == 1 },
                 { assert snapshot(
                     workflow.out.kraken_report.collect { item -> name(item[1]) },
                     workflow.out.bracken_report.collect { item -> item[1] },
@@ -150,6 +154,9 @@ nextflow_workflow {
                 { assert workflow.out.multiqc_files.collect { item -> name(item) } == [ 'PRJ042_K02.kraken2.report.txt' ] },
                 { assert new File("${metaDir}/nextflow.log").text.contains("Sample 'PRJ042_K02': no taxon at rank 'S' with at least 10 reads in the Kraken2 report; Bracken is skipped for this sample") },
                 { assert !new File("${params.outdir}/bracken").exists() },
+                // No classified read: the Krona plot shows only "Unclassified", and the sample is in the combined plot
+                { assert new File("${params.outdir}/krona/PRJ042_K02.krona.html").text.with { t -> t.contains('<node name="Unclassified">') && !t.contains('k__') } },
+                { assert new File("${params.outdir}/krona/kraken2_krona.html").text.contains('<dataset>PRJ042_K02</dataset>') },
                 { assert snapshot(workflow.out.multiqc_files.collect { item -> name(item) }).match() }
             )
         }
@@ -416,6 +423,9 @@ nextflow_workflow {
                 { assert tasks.count { t -> t.contains('BRACKEN_BRACKEN') } == 2 },
                 // One screening-table task for both samples
                 { assert tasks.count { t -> t.contains('KRAKEN_SCREEN_TABLE') } == 1 },
+                // Krona: one plot per sample and one combined plot
+                { assert tasks.count { t -> t.contains('KRONA_SAMPLE') } == 2 && tasks.count { t -> t.contains('KRONA_COMBINED') } == 1 },
+                { assert new File("${params.outdir}/krona").list().sort() == [ 'PRJ042_K01.krona.html', 'PRJ042_K02.krona.html', 'kraken2_krona.html' ] },
                 { assert workflow.out.screen_mqc.size() == 2 },
                 { assert snapshot(
                     workflow.out.kraken_report.collect { item -> name(item[1]) }.sort(),

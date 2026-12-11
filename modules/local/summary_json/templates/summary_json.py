@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # MAGIC_SUMMARY_JSON_TEMPLATE
 #
-# SUMMARY_JSON: write the sanitized magic_summary.json (PLAN.md 6.10 as amended by 14.9 to 14.13
-# and 14.16 items 10 and 17; machine-readable format: magic-rnaseq/assets/summary.schema.json) from
-#   multiqc_data/multiqc_data.json   per-sample QC metrics, looked up by metric key only, and the
+# SUMMARY_JSON: write the sanitized magic_summary.json (PLAN.md 6.10 as amended by 14.9 to 14.13,
+# 14.16 items 10 and 17 and 14.17 items 1 and 3; machine-readable format:
+# magic-rnaseq/assets/summary.schema.json) from
+#   multiqc_data/multiqc_data.json   per-sample QC metrics, looked up by metric key only, the
 #                                    Kraken screening table (custom content, found by its
-#                                    reads_screened key)
+#                                    reads_screened key) and the BBSplit table (custom content,
+#                                    found by its bbsplit_reads_kept key)
 #   bundles/*/manifest.json          optional; the downstream bundles (only manifests are read)
 #   sample_status                    optional; failed_samples.tsv (sample, stage, reason)
 # Python standard library only.
@@ -44,7 +46,9 @@ WARNING_RE = re.compile("[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?")
 FLAG_ORDER = ["fail", "warn", "na", "pass"]
 KRAKEN_RANKS = ["S", "G", "F", "O", "C", "P", "K", "D"]
 MANIFEST_STATUSES = ["ok", "empty", "skipped"]
-DE_EMPTY_REASONS = ["no_genes_pass_filter", "no_contrasts_testable"]
+# no_samples_quantified: differential analysis was requested (--de_requested) and no deseq2
+# bundle arrived, because no sample reached quantification (PLAN.md 14.17 item 3)
+DE_EMPTY_REASONS = ["no_genes_pass_filter", "no_contrasts_testable", "no_samples_quantified"]
 OPTIONAL_MODULES = ["gsva", "wgcna", "string_ppi"]
 # The metric keys whose sections define the sample set (PLAN.md 14.9 item 9)
 SAMPLE_KEYS = ["uniquely_mapped_percent", "uniquely_mapped", "multimapped",
@@ -52,6 +56,10 @@ SAMPLE_KEYS = ["uniquely_mapped_percent", "uniquely_mapped", "multimapped",
 # The Kraken screening table (KRAKEN_SCREEN_TABLE custom content, PLAN.md 14.16 item 17) is the
 # raw table whose rows carry this key
 SCREEN_KEY = "reads_screened"
+# The BBSplit table (BBSPLIT_TABLE custom content, PLAN.md 14.17 item 1) is the raw table whose
+# rows carry this key
+BBSPLIT_KEY = "bbsplit_reads_kept"
+BBSPLIT_UNITS = ["pairs", "reads"]
 CAP_SAMPLES = 1000
 CAP_CONTRASTS = 200
 CAP_SKIPPED = 200
@@ -59,6 +67,7 @@ CAP_WARNINGS = 1000
 CAP_GROUPS = 50
 CAP_HITS = 5
 CAP_PATHWAYS = 5
+CAP_GENOMES = 20
 
 
 class InputError(Exception):
@@ -142,6 +151,7 @@ def parse_options(text):
     parser = OptionParser(prog="SUMMARY_JSON", add_help=False, allow_abbrev=False)
     parser.add_argument("--pipeline_name", default="magic-rnaseq")
     parser.add_argument("--pipeline_version", default=None)
+    parser.add_argument("--de_requested", action="store_true")
     for name, default in [("uniquely_mapped_pct", "80"), ("aligned_reads", "30000000"),
                           ("replicate_spearman", "0.9")]:
         parser.add_argument("--pass_" + name, default=default)
@@ -264,6 +274,61 @@ def screen_table(data):
         if isinstance(table, dict) and any(isinstance(row, dict) and SCREEN_KEY in row for row in table.values()):
             return table
     return {}
+
+
+def bbsplit_table(data):
+    """{sample: row} of the BBSplit table, or {} when the MultiQC data holds none (BBSplit did not run).
+
+    Found like the screening table: by its row key (bbsplit_reads_kept) among the raw tables, in
+    sorted name order; the first table that has the key wins.
+    """
+    raw = data.get("report_saved_raw_data")
+    if not isinstance(raw, dict):
+        return {}
+    for name in sorted(raw):
+        table = raw[name]
+        if isinstance(table, dict) and any(isinstance(row, dict) and BBSPLIT_KEY in row for row in table.values()):
+            return table
+    return {}
+
+
+def bbsplit_block(sample, bbsplit, names):
+    """The per-sample bbsplit block (PLAN.md 14.17 items 1 and 14): figures in the unit of the row.
+
+    reads_in = reads_kept + reads_other_only + reads_unassigned holds exactly for the table that
+    BBSPLIT_TABLE writes; when a table's counts do not add up, the three balance fields are null."""
+    empty = {"status": "not_run", "unit": None, "reads_in": None, "reads_kept": None, "pct_kept": None,
+             "reads_ambiguous": None, "reads_other_only": None, "reads_unassigned": None, "pct_unassigned": None,
+             "other_genomes": []}
+    if not bbsplit:
+        return empty
+    row = bbsplit.get(sample)
+    kept = non_negative_int(row.get(BBSPLIT_KEY)) if isinstance(row, dict) else None
+    if kept is None:
+        return dict(empty, status="no_data")
+    unit = row.get("bbsplit_unit")
+    genomes = []
+    for i in range(1, CAP_GENOMES + 1):
+        key = "genome" + str(i) + "_"
+        name = row.get(key + "name")
+        if not isinstance(name, str) or not name:
+            break
+        genomes.append({"name": names.clean(name), "reads_assigned": non_negative_int(row.get(key + "reads")),
+                        "pct_assigned": rounded(row.get(key + "pct"))})
+    reads_in = non_negative_int(row.get("bbsplit_reads_in"))
+    other_only = non_negative_int(row.get("bbsplit_reads_other_only"))
+    unassigned = non_negative_int(row.get("bbsplit_reads_unassigned"))
+    pct_unassigned = rounded(row.get("bbsplit_pct_unassigned"))
+    if reads_in is not None and other_only is not None and unassigned is not None and reads_in != kept + other_only + unassigned:
+        # A table whose counts do not add up is not passed on as a read balance
+        other_only = unassigned = pct_unassigned = None
+    ambiguous = non_negative_int(row.get("bbsplit_reads_ambiguous"))
+    if ambiguous is not None and ambiguous > kept:
+        ambiguous = None
+    return {"status": "ok", "unit": unit if unit in BBSPLIT_UNITS else None,
+            "reads_in": reads_in, "reads_kept": kept, "pct_kept": rounded(row.get("bbsplit_pct_kept")),
+            "reads_ambiguous": ambiguous, "reads_other_only": other_only, "reads_unassigned": unassigned,
+            "pct_unassigned": pct_unassigned, "other_genomes": genomes}
 
 
 def kraken_present(tables, kraken, screen):
@@ -448,8 +513,12 @@ def replicate_correlation(deseq2, thresholds):
     return {"min_spearman": lowest, "flag": flag, "groups": groups[:CAP_GROUPS]}
 
 
-def de_block(manifests, thresholds, names, omitted):
+def de_block(manifests, thresholds, names, omitted, de_requested):
     deseq2 = manifests.get("deseq2")
+    if deseq2 is None and de_requested:
+        # Requested, but no sample reached quantification, so nothing reached DESeq2
+        return {"status": "empty", "status_reason": "no_samples_quantified", "contrasts": [], "skipped_contrasts": [],
+                "warnings": [], "replicate_correlation": {"min_spearman": None, "flag": "na", "groups": []}}
     if deseq2 is None or deseq2["status"] == "skipped":
         return {"status": "not_run", "status_reason": None, "contrasts": [], "skipped_contrasts": [],
                 "warnings": [], "replicate_correlation": {"min_spearman": None, "flag": "na", "groups": []}}
@@ -509,7 +578,10 @@ QC_KEYS = ["n_pass", "n_warn", "n_fail", "n_na", "n_dropped", "thresholds"]
 THRESHOLD_KEYS = ["pass_uniquely_mapped_pct", "warn_uniquely_mapped_pct", "pass_aligned_reads",
                   "warn_aligned_reads", "pass_replicate_spearman", "warn_replicate_spearman"]
 SAMPLE_FIELDS = ["id", "pipeline_status", "qc_status", "flags", "uniquely_mapped_pct", "aligned_reads",
-                 "duplication_pct", "kraken"]
+                 "duplication_pct", "bbsplit", "kraken"]
+BBSPLIT_FIELDS = ["status", "unit", "reads_in", "reads_kept", "pct_kept", "reads_ambiguous", "reads_other_only",
+                  "reads_unassigned", "pct_unassigned", "other_genomes"]
+GENOME_KEYS = ["name", "reads_assigned", "pct_assigned"]
 FLAG_KEYS = ["alignment", "read_depth"]
 KRAKEN_KEYS = ["status", "reads_screened", "unclassified_pct", "top_hits"]
 HIT_KEYS = ["name", "rank", "pct_screened", "pct_library"]
@@ -575,6 +647,32 @@ def check(summary):
             for key in ("uniquely_mapped_pct", "duplication_pct"):
                 number_or_null(sample[key], where + "." + key)
             count(sample["aligned_reads"], where + ".aligned_reads", nullable=True)
+            bbsplit = sample["bbsplit"]
+            if keys(bbsplit, BBSPLIT_FIELDS, where + ".bbsplit"):
+                if bbsplit["status"] not in ("ok", "no_data", "not_run"):
+                    problems.append(where + ".bbsplit.status")
+                if bbsplit["unit"] not in BBSPLIT_UNITS + [None]:
+                    problems.append(where + ".bbsplit.unit")
+                count(bbsplit["reads_in"], where + ".bbsplit.reads_in", nullable=True)
+                count(bbsplit["reads_kept"], where + ".bbsplit.reads_kept", nullable=True)
+                number_or_null(bbsplit["pct_kept"], where + ".bbsplit.pct_kept")
+                for key in ("reads_ambiguous", "reads_other_only", "reads_unassigned"):
+                    count(bbsplit[key], where + ".bbsplit." + key, nullable=True)
+                number_or_null(bbsplit["pct_unassigned"], where + ".bbsplit.pct_unassigned")
+                parts = [bbsplit[k] for k in ("reads_in", "reads_kept", "reads_other_only", "reads_unassigned")]
+                if all(isinstance(v, int) for v in parts) and parts[0] != parts[1] + parts[2] + parts[3]:
+                    problems.append(where + ".bbsplit: reads_in differs from reads_kept + reads_other_only + reads_unassigned")
+                if bbsplit["status"] != "ok" and (bbsplit["reads_kept"] is not None or bbsplit["other_genomes"]):
+                    problems.append(where + ".bbsplit: figures without status ok")
+                if not isinstance(bbsplit["other_genomes"], list) or len(bbsplit["other_genomes"]) > CAP_GENOMES:
+                    problems.append(where + ".bbsplit.other_genomes")
+                else:
+                    for genome in bbsplit["other_genomes"]:
+                        if keys(genome, GENOME_KEYS, where + ".bbsplit.other_genomes[]"):
+                            if not is_name(genome["name"]):
+                                problems.append(where + ".bbsplit.other_genomes[].name")
+                            count(genome["reads_assigned"], where + ".bbsplit.other_genomes[].reads_assigned", nullable=True)
+                            number_or_null(genome["pct_assigned"], where + ".bbsplit.other_genomes[].pct_assigned")
             kraken = sample["kraken"]
             if keys(kraken, KRAKEN_KEYS, where + ".kraken"):
                 if kraken["status"] not in ("ok", "no_data", "not_run"):
@@ -659,6 +757,7 @@ def main():
     kraken = kraken_table(data)
     screen = screen_table(data)
     present = kraken_present(tables, kraken, screen)
+    bbsplit = bbsplit_table(data)
 
     found = set()
     for table in tables:
@@ -666,6 +765,7 @@ def main():
             found.update(table.keys())
     found.update(kraken.keys())
     found.update(screen.keys())
+    found.update(bbsplit.keys())
     valid_ids = sorted({s for s in found if is_id(s)} | set(dropped))
     bad_ids = {s for s in found if not is_id(s)} | bad_status_ids
     omitted = {"sample_ids": len(bad_ids), "contrast_ids": 0, "names_replaced": 0}
@@ -703,10 +803,11 @@ def main():
             "uniquely_mapped_pct": unique_pct,
             "aligned_reads": aligned,
             "duplication_pct": dup_pct,
+            "bbsplit": bbsplit_block(sample, bbsplit, names),
             "kraken": kraken_block(sample, screen, present, names),
         })
 
-    de = de_block(manifests, thresholds, names, omitted)
+    de = de_block(manifests, thresholds, names, omitted, opts.de_requested)
     omitted["names_replaced"] = names.replaced + names.other
 
     pipeline = opts.pipeline_name if is_id(opts.pipeline_name) else None

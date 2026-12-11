@@ -1,0 +1,88 @@
+java -ea  --add-modules jdk.incubator.vector -Xmx12288m -Xms12288m -cp /opt/wave/.pixi/envs/default/opt/bbmap-40.06-0/current/ align2.BBSplitter ow=t fastareadlen=500 minhits=1 minratio=0.56 maxindel=20 qtrim=rl untrim=t trimq=6 -Xmx12288M path=index_writable threads=4 in=PRJ042_S01_R1.fastp.fastq.gz in2=PRJ042_S01_R2.fastp.fastq.gz basename=PRJ042_S01_%_#.fastq.gz refstats=PRJ042_S01.stats.txt build=1 ambiguous2=all maxindel=150000 ow=f
+WARNING: Using incubator modules: jdk.incubator.vector
+Executing align2.BBSplitter [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, -Xmx12288M, path=index_writable, threads=4, in=PRJ042_S01_R1.fastp.fastq.gz, in2=PRJ042_S01_R2.fastp.fastq.gz, basename=PRJ042_S01_%_#.fastq.gz, refstats=PRJ042_S01.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f]
+
+Merged reference file index_writable/ref/genome/1/merged_ref_8374379829187813017.fa.gz already exists; skipping merge.
+Ref merge time:     	0.009 seconds.
+Executing align2.BBMap [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, threads=4, in=PRJ042_S01_R1.fastp.fastq.gz, in2=PRJ042_S01_R2.fastp.fastq.gz, refstats=PRJ042_S01.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f, ref=index_writable/ref/genome/1/merged_ref_8374379829187813017.fa.gz, out_primary=PRJ042_S01_primary_#.fastq.gz, out_sarscov2=PRJ042_S01_sarscov2_#.fastq.gz, out_human=PRJ042_S01_human_#.fastq.gz]
+Version 40.06
+
+Set MINIMUM_ALIGNMENT_SCORE_RATIO to 0.560
+Set threads to 4
+Reference set statistics will be written to PRJ042_S01.stats.txt
+Retaining first best site only for ambiguous mappings.
+NOTE:	Ignoring reference file because it already appears to have been processed.
+NOTE:	If you wish to regenerate the index, please manually delete index_writable/ref/genome/1/summary.txt
+Set genome to 1
+
+Loaded Reference:	0.010 seconds.
+Loading index for chunk 1-1, build 1
+Generated Index:	0.155 seconds.
+Analyzed Index:   	1.541 seconds.
+Reads that map to multiple references will be written to all relevant output streams.
+Creating ref-set statistics table:    	0.013 seconds.
+Cleared Memory:    	0.119 seconds.
+Processing reads in paired-ended mode.
+Started read stream.
+Started 4 mapping threads.
+Detecting finished threads: 0, 1, 2, 3
+
+   ------------------   Results   ------------------   
+
+Genome:                	1
+Key Length:            	13
+Max Indel:             	150000
+Minimum Score Ratio:  	0.56
+Mapping Mode:         	normal
+Reads Used:           	95922	(9559103 bases)
+
+Mapping:          	3.105 seconds.
+Reads/sec:       	30896.92
+kBases/sec:      	3079.03
+
+
+Pairing data:   	pct pairs	num pairs 	pct bases	   num bases
+
+mated pairs:     	 96.9162% 	    46482 	 96.8778% 	     9260646
+bad pairs:       	  0.5338% 	      256 	  0.5409% 	       51707
+insert size avg: 	  170.85
+
+
+Read 1 data:      	pct reads	num reads 	pct bases	   num bases
+
+mapped:          	 98.4529% 	    47219 	 98.4349% 	     4704770
+unambiguous:     	 97.2624% 	    46648 	 97.2551% 	     4648378
+ambiguous:       	  1.1906% 	      571 	  1.1799% 	       56392
+low-Q discards:  	  0.0000% 	        0 	  0.0000% 	           0
+
+perfect best site:	 61.9628% 	    29718 	 61.8675% 	     2957003
+semiperfect site:	 61.9628% 	    29718 	 61.8675% 	     2957003
+rescued:         	  1.3115% 	      629
+
+Match Rate:      	      NA 	       NA 	 92.7798% 	     4625202
+Error Rate:      	 37.0211% 	    17481 	  7.2189% 	      359874
+Sub Rate:        	 35.7526% 	    16882 	  1.5624% 	       77887
+Del Rate:        	  2.3338% 	     1102 	  5.6241% 	      280370
+Ins Rate:        	  1.0801% 	      510 	  0.0324% 	        1617
+N Rate:          	  0.0741% 	       35 	  0.0013% 	          64
+
+
+Read 2 data:      	pct reads	num reads 	pct bases	   num bases
+
+mapped:          	 98.5843% 	    47282 	 98.5664% 	     4711009
+unambiguous:     	 97.3416% 	    46686 	 97.3337% 	     4652092
+ambiguous:       	  1.2427% 	      596 	  1.2327% 	       58917
+low-Q discards:  	  0.0000% 	        0 	  0.0000% 	           0
+
+perfect best site:	 61.8940% 	    29685 	 61.7910% 	     2953318
+semiperfect site:	 61.8940% 	    29685 	 61.7910% 	     2953318
+rescued:         	  2.9628% 	     1421
+
+Match Rate:      	      NA 	       NA 	 92.6020% 	     4627826
+Error Rate:      	 37.1875% 	    17583 	  7.3972% 	      369679
+Sub Rate:        	 35.7388% 	    16898 	  1.6330% 	       81610
+Del Rate:        	  2.4914% 	     1178 	  5.7335% 	      286536
+Ins Rate:        	  0.9475% 	      448 	  0.0307% 	        1533
+N Rate:          	  0.0423% 	       20 	  0.0008% 	          40
+
+Total time:     	4.960 seconds.

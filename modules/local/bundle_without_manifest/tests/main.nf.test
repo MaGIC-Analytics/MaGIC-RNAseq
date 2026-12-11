@@ -1,0 +1,64 @@
+nextflow_process {
+
+    name "Test Process BUNDLE_WITHOUT_MANIFEST"
+    script "../main.nf"
+    process "BUNDLE_WITHOUT_MANIFEST"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "bundle_without_manifest"
+
+    // Each test writes a synthetic bundle under its own output directory: a manifest at the top,
+    // a plot, a plot in a per-contrast folder, and a nested file named manifest.json that is not
+    // the bundle's manifest and must stay.
+
+    test("copy without the top-level manifest") {
+        when {
+            process {
+                def bundle = new File("${outputDir}/input/PRJ042.de_plots")
+                new File(bundle, 'c1_vs_c0').mkdirs()
+                new File(bundle, 'manifest.json').text = '{"schema_version": "1.0"}\n'
+                new File(bundle, 'PRJ042.pca.png').text = 'png\n'
+                new File(bundle, 'c1_vs_c0/PRJ042.c1_vs_c0.volcano.png').text = 'png\n'
+                new File(bundle, 'c1_vs_c0/manifest.json').text = 'not the bundle manifest\n'
+                """
+                input[0] = [ [ id:'plots' ], file('${bundle}', checkIfExists: true) ]
+                """
+            }
+        }
+        then {
+            def out = new File(process.out.bundle[0][1].toString())
+            def files = []
+            out.eachFileRecurse { f -> if (f.isFile()) { files << out.toPath().relativize(f.toPath()).toString() } }
+            assertAll(
+                { assert process.success },
+                { assert out.name == 'plots' && out.isDirectory() },
+                { assert files.sort() == [ 'PRJ042.pca.png', 'c1_vs_c0/PRJ042.c1_vs_c0.volcano.png', 'c1_vs_c0/manifest.json' ] },
+                { assert !java.nio.file.Files.isSymbolicLink(new File(out, 'PRJ042.pca.png').toPath()) },
+                { assert snapshot(process.out.versions).match() }
+            )
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            process {
+                def bundle = new File("${outputDir}/input/PRJ042.deseq2")
+                bundle.mkdirs()
+                new File(bundle, 'manifest.json').text = '{}\n'
+                """
+                input[0] = [ [ id:'de' ], file('${bundle}', checkIfExists: true) ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert new File(process.out.bundle[0][1].toString()).name == 'de' },
+                { assert snapshot(process.out.versions).match() }
+            )
+        }
+    }
+}

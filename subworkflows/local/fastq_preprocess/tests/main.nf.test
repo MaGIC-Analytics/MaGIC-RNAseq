@@ -320,7 +320,12 @@ nextflow_workflow {
                 { assert workflow.out.trimmed[0][1].collect { f -> name(f) } == [ 'PRJ042_S01_R1.fastp.fastq.gz', 'PRJ042_S01_R2.fastp.fastq.gz' ] },
                 // BBSplit output is not published
                 { assert !new File("${params.outdir}/bbmap").exists() },
-                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" }
+                { assert path(workflow.out.failed[0]).text == "sample\tstage\treason\n" },
+                // BBSPLIT_TABLE (PLAN.md 14.17 items 1 and 2): reads kept in read pairs = the pairs of the primary output
+                { assert workflow.out.bbsplit_mqc.collect { f -> name(f) }.sort() == [ 'bbsplit_general_mqc.json', 'bbsplit_kept_mqc.json' ] },
+                { assert new groovy.json.JsonSlurper().parse(new File(workflow.out.bbsplit_mqc.find { f -> name(f) == 'bbsplit_kept_mqc.json' }.toString())).data.PRJ042_S01.with { row ->
+                    row.bbsplit_unit == 'pairs' && row.bbsplit_reads_kept == records(out_reads[0]) && row.bbsplit_reads_in == fastp.summary.after_filtering.total_reads.intdiv(2)
+                } }
             )
         }
     }

@@ -62,7 +62,7 @@
                 },
                 "save_qc_files": {
                     "type": "boolean",
-                    "description": "Publish the per-sample QC files: fastqc/, fastp/, rseqc/, qualimap/, dupradar/, and the Picard metrics and samtools statistics under markduplicates/.",
+                    "description": "Publish the per-sample QC files: fastqc/, fastp/, rseqc/, qualimap/, dupradar/, the Picard metrics and samtools statistics under markduplicates/, and the Kraken2 and Bracken reports (kraken2/, bracken/).",
                     "help_text": "By default these files stay in the work directory; their statistics reach the MultiQC report either way.",
                     "fa_icon": "fas fa-save"
                 },
@@ -70,6 +70,13 @@
                     "type": "boolean",
                     "description": "Compute bigWig coverage tracks and publish them to <outdir>/bigwig/.",
                     "help_text": "Without this option the tracks are not computed at all.",
+                    "fa_icon": "fas fa-save"
+                },
+                "publish_manifests": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Publish the manifest.json of every bundle under secondary/.",
+                    "help_text": "With false, the bundles under secondary/ are published without their manifest.json; everything else is unchanged. The Quarto report and magic_summary.json are built from the bundles in the work directory either way.",
                     "fa_icon": "fas fa-save"
                 },
                 "analysis_id": {
@@ -195,6 +202,7 @@
                 "run_bbsplit": {
                     "type": "boolean",
                     "description": "Remove reads that map better to other genomes with BBSplit. Requires --bbsplit_index or --bbsplit_fasta_list.",
+                    "help_text": "BBSplit keeps for STAR the reads that map to the primary genome, including those that map equally well to another genome; reads that map better to another genome or to none are removed. Every figure from STAR onward is then counted on the reads kept: MultiQC says 'after BBSplit' in the titles of the STAR columns and shows % Kept by BBSplit, and magic_summary.json has a bbsplit block per sample.",
                     "fa_icon": "fas fa-cut"
                 },
                 "bbsplit_fasta_list": {
@@ -248,6 +256,7 @@
                     "format": "path",
                     "exists": true,
                     "description": "Kraken2 database directory or .tar.gz archive, holding the Bracken files database<N>mers.kmer_distrib for --bracken_read_length.",
+                    "help_text": "Required unless --skip_kraken is set. A .tar.gz archive is unpacked once. Bracken runs for a sample only when Kraken2 classified some of its reads, and needs the Bracken file database{N}mers.kmer_distrib for N = --bracken_read_length.",
                     "fa_icon": "fas fa-database"
                 },
                 "kraken_input": {
@@ -314,9 +323,10 @@
                 },
                 "de_lfc": {
                     "type": "number",
-                    "default": 1.0,
+                    "default": 0,
                     "minimum": 0,
-                    "description": "Minimum absolute log2 fold change (unshrunk) for a gene to count as differentially expressed.",
+                    "description": "Minimum absolute log2 fold change (unshrunk) for a gene to count as differentially expressed; 0 (the default) means no fold-change cut-off.",
+                    "help_text": "A gene is differentially expressed (a DEG) when padj < --de_alpha and its unshrunk log2 fold change is not 0; up and down follow the sign of the fold change. A positive value adds a fold-change cut-off: |log2FC| >= --de_lfc. The same rule is used for the DEG counts of the DE summary and magic_summary.json, the volcano plot, the STRING network and the ORA lists (all, up, down).",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "de_shrink": {
@@ -335,6 +345,7 @@
                     "default": 2,
                     "minimum": 1,
                     "description": "Minimum samples in the reference and target groups; DESeq2 skips a contrast with a smaller group.",
+                    "help_text": "A contrast is skipped when its reference or target group has fewer samples than this: it gets no results table, is marked resolved_as skipped in the resolved contrasts table, and is reported as the warning contrast_skipped_low_replicates with the contrast ID in the deseq2 manifest, a warning box of the report, de.skipped_contrasts of magic_summary.json and a 'DE warning:' console line. A tested contrast with a group of fewer than 3 samples is reported as low_replication with the contrast ID. Rows that use the comparison column are not group-checked.",
                     "fa_icon": "fas fa-users"
                 },
                 "genes_of_interest": {
@@ -396,6 +407,14 @@
                     ],
                     "description": "Gene ranking statistic for GSEA.",
                     "fa_icon": "fas fa-sort"
+                },
+                "pathway_ora_min_degs": {
+                    "type": "integer",
+                    "default": 25,
+                    "minimum": 0,
+                    "description": "Minimum number of DEG-list genes in a database's gene sets for ORA to be run on that contrast, database and direction; 0 disables the rule.",
+                    "help_text": "ORA is run per contrast, database and direction (up, down, all) only when at least this many genes of the DEG list are present in that database's gene sets within the tested universe; this is the number the ORA table reports as n_query. The count is per database on purpose: the genes must be both in the list and annotated in the database, so that a short effective query cannot skew the ORA statistics. A combination below the minimum gets no ORA rows and no dot-plot panel, cannot enter top_pathways of the summary, and is recorded as the pathway manifest warning ora_skipped_few_degs, followed by the contrast, the database and the direction. GSEA is unaffected.",
+                    "fa_icon": "fas fa-sliders-h"
                 }
             }
         },
@@ -512,6 +531,7 @@
                     "type": "number",
                     "default": 80.0,
                     "description": "Pass value for the alignment flag. STAR uniquely mapped reads, in percent of input reads. ENCODE sets no mapping-rate threshold.",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0,
                     "maximum": 100
@@ -520,6 +540,7 @@
                     "type": "number",
                     "default": 50.0,
                     "description": "Warn value for the alignment flag (fail below it). STAR uniquely mapped reads, in percent of input reads.",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0,
                     "maximum": 100
@@ -528,6 +549,7 @@
                     "type": "integer",
                     "default": 30000000,
                     "description": "Pass value for the read-depth flag. Aligned reads after STAR, as ENCODE measures depth: STAR uniquely mapped reads plus reads mapped to multiple loci (read pairs for paired-end data). Not reads after trimming. The 30 million bar follows ENCODE4.",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0
                 },
@@ -535,6 +557,7 @@
                     "type": "integer",
                     "default": 5000000,
                     "description": "Warn value for the read-depth flag (fail below it). Aligned reads after STAR, as ENCODE measures depth: STAR uniquely mapped reads plus reads mapped to multiple loci (read pairs for paired-end data). Not reads after trimming.",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0
                 },
@@ -542,6 +565,7 @@
                     "type": "number",
                     "default": 0.9,
                     "description": "Pass value for the replicate-correlation flag. Lowest pairwise Spearman correlation between replicates of one group (normalized counts of genes that pass filtering). The 0.9 bar follows ENCODE4.",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": -1,
                     "maximum": 1
@@ -550,6 +574,7 @@
                     "type": "number",
                     "default": 0.8,
                     "description": "Warn value for the replicate-correlation flag (fail below it). Lowest pairwise Spearman correlation between replicates of one group (normalized counts of genes that pass filtering).",
+                    "help_text": "Two-tier QC thresholds (PLAN.md 14.10 item 4): a flag is pass at or above the pass value, warn at or above the warn value, and fail below it; na when the metric is missing. The warn value must not be above the pass value. A sample's qc_status in magic_summary.json is its worst flag (fail > warn > na > pass).",
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": -1,
                     "maximum": 1

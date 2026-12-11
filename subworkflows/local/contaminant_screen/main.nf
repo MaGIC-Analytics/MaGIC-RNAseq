@@ -20,11 +20,21 @@
 // ('trimmed': pool and library, the fastp output the subsample is drawn from), and writes two
 // MultiQC custom-content files (emit screen_mqc).
 //
+// Krona (PLAN.md 14.17 item 9): every screened sample's Kraken2 report is converted
+// (KRAKENTOOLS_KREPORT2KRONA, <id>.txt) and rendered twice with KRONA_KTIMPORTTEXT: one HTML per
+// sample (<id>.krona.html) and one combined HTML of all screened samples (kraken2_krona.html,
+// datasets sorted by sample ID, so -resume holds). A report without classified reads gives a
+// plot with only "Unclassified" (both tools exit 0 on it); such a sample is in the combined file
+// too.
+//
 
 include { FQ_SUBSAMPLE as FQ_SUBSAMPLE_KRAKEN } from '../../../modules/nf-core/fq/subsample/main'
 include { KRAKEN2_KRAKEN2                     } from '../../../modules/nf-core/kraken2/kraken2/main'
 include { BRACKEN_BRACKEN                     } from '../../../modules/nf-core/bracken/bracken/main'
 include { KRAKEN_SCREEN_TABLE                 } from '../../../modules/local/kraken_screen_table/main'
+include { KRAKENTOOLS_KREPORT2KRONA           } from '../../../modules/nf-core/krakentools/kreport2krona/main'
+include { KRONA_KTIMPORTTEXT as KRONA_SAMPLE  } from '../../../modules/nf-core/krona/ktimporttext/main'
+include { KRONA_KTIMPORTTEXT as KRONA_COMBINED } from '../../../modules/nf-core/krona/ktimporttext/main'
 
 //
 // True when read 1 (the first file; the only one for single-end data) holds at least one FASTQ
@@ -189,9 +199,24 @@ workflow CONTAMINANT_SCREEN {
     def ch_screen_mqc = KRAKEN_SCREEN_TABLE.out.mqc
         .flatMap { _meta, screening, library -> [ screening, library ] }
 
+    //
+    // Krona: one plot per screened sample and one combined plot, from the Kraken2 reports
+    //
+    KRAKENTOOLS_KREPORT2KRONA(KRAKEN2_KRAKEN2.out.report)
+
+    KRONA_SAMPLE(KRAKENTOOLS_KREPORT2KRONA.out.txt)
+
+    KRONA_COMBINED(
+        KRAKENTOOLS_KREPORT2KRONA.out.txt
+            .toSortedList { a, b -> a[0].id <=> b[0].id }
+            .filter { rows -> rows.size() > 0 }
+            .map { rows -> [ [ id: 'kraken2_krona' ], rows.collect { _meta, txt -> txt } ] }
+    )
+
     emit:
     kraken_report  = KRAKEN2_KRAKEN2.out.report   // channel: [ meta, <id>.kraken2.report.txt ]
     bracken_report = BRACKEN_BRACKEN.out.reports  // channel: [ meta, <id>.tsv ]
     multiqc_files  = ch_multiqc_files             // channel: path, one Kraken-type report per screened sample
     screen_mqc     = ch_screen_mqc                // channel: path, the screening table and the General Statistics file (custom content)
+    krona_html     = KRONA_SAMPLE.out.html.mix(KRONA_COMBINED.out.html) // channel: [ meta, html ], <id>.krona.html per sample and kraken2_krona.html
 }

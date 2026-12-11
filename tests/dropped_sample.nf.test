@@ -1,0 +1,154 @@
+// Differential analysis continues after a sample is dropped (task 12 brief, test T11; PLAN.md
+// 14.10 items 1 and 2, 14.11 items 2, 5, 6, 7 and 13). The test writes its own samplesheet: the
+// test-profile samplesheet with every PRJ001_S04 row replaced by one single-end row pointing at
+// task 09's fixture that fastp empties. PRJ001_S04 is in RAP1_UNINDUCED, so the groups become
+// WT 2, RAP1_UNINDUCED 1, RAP1_IAA_30M 1; de_min_replicates = 1 lets both contrasts be tested.
+// gsva_dbs names a key no table has (PLAN.md 14.11 item 8); pathway_ora_min_degs = 1 proves the
+// parameter reaches PATHWAY; genes_of_interest is the file form (tests/fixtures/task_12/).
+nextflow_pipeline {
+
+    name "Test pipeline differential analysis after a dropped sample"
+    script "../main.nf"
+    tag "pipeline"
+    tag "dropped_sample"
+
+    test("T11 - differential analysis continues after a sample is dropped") {
+
+        when {
+            params {
+                // outdir first: nf-core lint's nf_test_content check stops reading at the first line ending in '}'
+                outdir               = "$outputDir"
+                def testdata = System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"
+                def rows     = new File("${testdata}/rnaseq/pipeline/samplesheet.csv").readLines().findAll { line -> line.trim() }
+                def sheet    = new File("${outputDir}/input/samplesheet_s04_dropped.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = (rows.findAll { line -> !line.startsWith('PRJ001_S04,') } +
+                              [ "PRJ001_S04,${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse".toString() ]).join('\n') + '\n'
+                input               = sheet.toString()
+                de_min_replicates    = 1
+                run_gsva             = true
+                gsva_dbs             = 'hallmark,my_sets'
+                pathway_ora_min_degs = 1
+                // The fold-change cut-off (PLAN.md 14.17 item 6): this test keeps --de_lfc 1
+                de_lfc               = 1
+                genes_of_interest    = "${baseDir}/tests/fixtures/task_12/genes_of_interest.txt"
+            }
+        }
+
+        then {
+            def ids      = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S05' ]
+            def aid      = 'magic_rnaseq'
+            def outdir   = new File(params.outdir)
+            def sec      = new File(outdir, 'secondary')
+            def slurp    = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def tsv      = { f -> f.readLines().collect { line -> line.split('\t', -1) as List } }
+            def code_of  = { w -> w.toString().split(':', 2)[0] }
+            def seven    = [ 'samples_missing_from_matrix', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design',
+                             'design_unfittable_after_drop', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            def console  = new File("${metaDir}/nextflow.log").readLines().findAll { line -> line.contains('DE warning: ') }.collect { line -> line.substring(line.indexOf('DE warning: ')) }
+            def mqc_html = new File(outdir, 'multiqc/multiqc_report.html').text
+            def de       = slurp(new File(sec, 'de/manifest.json'))
+            def plots    = slurp(new File(sec, 'plots/manifest.json'))
+            def pw       = slurp(new File(sec, 'pathway/manifest.json'))
+            def gsva     = slurp(new File(sec, 'gsva/manifest.json'))
+            def tested   = de.metrics.contrasts.collect { c -> c.contrast_id }
+            def removed  = de.artifacts.find { a -> a.id == 'deseq2.samples_removed' }
+            // ORA expectations (a), (b1), (b2) and (c) of the brief's section 4.3, with the minimum of 1
+            def ora_min  = pw.params.ora_min_degs as int
+            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv (PLAN.md 14.17 item 5)
+            def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
+            def ora_rows = []
+            ora_files(new File(sec, 'pathway')).each { f ->
+                def t = tsv(f)
+                t.drop(1).findAll { row -> row.size() > 1 }.each { row -> ora_rows << [ cid: row[t[0].indexOf('contrast_id')], db: row[t[0].indexOf('db')], dir: row[t[0].indexOf('direction')], n_query: row[t[0].indexOf('n_query')] as int ] }
+            }
+            def skips    = pw.warnings.findAll { w -> w.startsWith('ora_skipped_few_degs:') }.collect { w -> def p = w.split(':'); [ cid: p[1], db: p[2], dir: p[3] ] }
+            def deg_count = { cid, dir ->
+                def t = tsv(new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv"))
+                def i_padj = t[0].indexOf('padj')
+                def i_lfc  = t[0].indexOf('log2FoldChange')
+                t.drop(1).count { row ->
+                    def padj = row[i_padj] == 'NA' ? null : row[i_padj] as double
+                    def lfc  = row[i_lfc] == 'NA' ? null : row[i_lfc] as double
+                    // --de_lfc 1 in this test: the fold-change cut-off still applies
+                    padj != null && lfc != null && padj < 0.05 && lfc != 0 && Math.abs(lfc) >= 1.0 && (dir == 'all' || (dir == 'up' ? lfc > 0 : lfc < 0))
+                }
+            }
+            // Report warning boxes
+            def html      = new File(sec, 'magic_rnaseq_report.html').text
+            def first_mod = html.indexOf('data-magic-module=')
+            def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
+            def box_text  = { code ->
+                def start = html.indexOf("data-magic-warning=\"${code}\"")
+                def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_mod ].findAll { p -> p > start }
+                html.substring(start, ends.min()).replaceAll(/<[^>]+>/, ' ')
+            }
+            def boxed     = [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_low_replicates',
+                              'contrast_skipped_unfittable_design', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            // Summary
+            def summary  = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def s04      = summary.samples.find { s -> s.id == 'PRJ001_S04' }
+            def groups   = de.metrics.replicate_correlation
+            def non_null = groups.findAll { g -> g.min_spearman != null }.collect { g -> g.min_spearman as double }
+            assert workflow.success
+            assertAll(
+                // The drop, in the table and in MultiQC's "Failed samples" section (PLAN.md 14.11 item 6)
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_S04\ttrimming\tno_reads\n" },
+                { assert mqc_html.contains('id="mqc-module-section-failed_samples"') },
+                { assert new File(outdir, 'primary/salmon.merged.gene_counts.tsv').readLines()[0].split('\t') as List == [ 'gene_id', 'gene_name' ] + ids },
+                // de
+                { assert de.params.min_replicates == 1 && de.params.allow_missing_samples == true },
+                { assert de.warnings.take(3) == [ 'samples_missing_from_matrix:1', 'low_replication:RAP1_UNINDUCED_vs_WT', 'low_replication:RAP1_IAA_30M_vs_WT' ] },
+                { assert !de.warnings.any { w -> code_of(w) in [ 'design_unfittable_after_drop', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design' ] } },
+                { assert tested.sort() == [ 'RAP1_IAA_30M_vs_WT', 'RAP1_UNINDUCED_vs_WT' ] },
+                { assert tested.every { cid -> new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv").isFile() } },
+                { assert removed != null && removed.type == 'table' && removed.section == 'eda' && removed.kind == 'samples_removed' },
+                { assert removed.path == "tables/${aid}.samples_removed.tsv".toString() },
+                { assert new File(sec, "de/tables/${aid}.samples_removed.tsv").text == "sample\nPRJ001_S04\n" },
+                { assert groups.collect { g -> [ g.group, g.n ] } == [ [ 'RAP1_IAA_30M', 1 ], [ 'RAP1_UNINDUCED', 1 ], [ 'WT', 2 ] ] },
+                { assert groups[0].min_spearman == null && groups[1].min_spearman == null },
+                // Console
+                { assert console == de.warnings.findAll { w -> code_of(w) in seven }.collect { w -> "DE warning: ${w}".toString() } },
+                { assert console.take(3) == [ 'DE warning: samples_missing_from_matrix:1', 'DE warning: low_replication:RAP1_UNINDUCED_vs_WT', 'DE warning: low_replication:RAP1_IAA_30M_vs_WT' ] },
+                // plots: the file branch of genes_of_interest
+                { assert plots.params.n_requested_genes == 3 && plots.warnings.contains('requested_genes_not_found:1') },
+                // pathway: the non-default minimum reached the module, and the ORA expectations hold
+                { assert ora_min == 1 },
+                { assert ora_rows.every { r -> r.n_query >= ora_min } },
+                { assert !skips.any { s -> ora_rows.any { r -> r.cid == s.cid && r.db == s.db && r.dir == s.dir } } },
+                { assert skips.every { s -> s.cid in tested && s.db == 'custom' && s.dir in [ 'up', 'down', 'all' ] } && skips.unique(false).size() == skips.size() },
+                { assert tested.every { cid -> [ 'up', 'down', 'all' ].every { dir -> deg_count(cid, dir) >= ora_min || !ora_rows.any { r -> r.cid == cid && r.dir == dir } } } },
+                // gsva: requested keys that no table has become warnings; the GMT sets are always scored
+                { assert gsva.params.dbs == 'hallmark,my_sets' && gsva.params.gmt_id_type == 'ensembl' },
+                { assert gsva.warnings.contains('db_not_found:hallmark') && gsva.warnings.contains('db_not_found:my_sets') },
+                { assert new File(sec, "gsva/tables/${aid}.custom.gsva_scores.tsv").isFile() },
+                // Report: boxes before the first module, exactly the boxed codes of the de warnings
+                { assert warn_pos.every { w -> w[1] < first_mod } },
+                { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
+                { assert warn_pos.collect { w -> w[0] }.containsAll([ 'samples_missing_from_matrix', 'low_replication' ]) },
+                { assert box_text('samples_missing_from_matrix').contains('PRJ001_S04') && box_text('samples_missing_from_matrix').contains('1 sample(s)') },
+                { assert box_text('low_replication').contains('RAP1_UNINDUCED_vs_WT') && box_text('low_replication').contains('RAP1_IAA_30M_vs_WT') },
+                // Summary
+                { assert summary.sample_count == 5 && summary.qc.n_dropped == 1 },
+                { assert s04.pipeline_status == 'dropped_no_reads' && s04.qc_status == 'fail' && s04.flags == [ alignment: 'na', read_depth: 'na' ] },
+                { assert [ s04.uniquely_mapped_pct, s04.aligned_reads, s04.duplication_pct ].every { v -> v == null } },
+                { assert s04.kraken.status == 'no_data' },
+                { assert summary.samples.findAll { s -> s.id != 'PRJ001_S04' }.every { s -> s.pipeline_status == 'ok' } },
+                { assert summary.qc.n_pass + summary.qc.n_warn + summary.qc.n_fail + summary.qc.n_na == 5 },
+                { assert summary.de.status == 'ok' && summary.de.status_reason == null },
+                { assert summary.de.contrasts.collect { c -> c.contrast_id } as Set == tested as Set },
+                { assert summary.de.contrasts.every { c -> def m = de.metrics.contrasts.find { x -> x.contrast_id == c.contrast_id }; c.n_up == m.n_up && c.n_down == m.n_down } },
+                // --de_lfc 1 reached DESeq2 and the summary, and n_up / n_down follow the cut-off
+                { assert de.metrics.contrasts.every { m -> m.lfc_threshold == 1 && m.n_up == deg_count(m.contrast_id, 'up') && m.n_down == deg_count(m.contrast_id, 'down') } },
+                { assert summary.de.contrasts.every { c -> c.lfc_threshold == 1.0 } },
+                { assert summary.de.skipped_contrasts == [] },
+                { assert summary.de.warnings == de.warnings.findAll { w -> w ==~ /^[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?$/ } },
+                { assert summary.de.warnings[0] == 'samples_missing_from_matrix:1' },
+                { assert summary.de.replicate_correlation.groups == groups },
+                { assert summary.de.replicate_correlation.min_spearman == non_null.min() && non_null.min() == groups.find { g -> g.group == 'WT' }.min_spearman },
+                // versions.yml of the downstream processes is collated
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('GSVA:') }
+            )
+        }
+    }
+}

@@ -80,6 +80,7 @@ nextflow_pipeline {
             def first_nine = [ 'fastqc_raw-total_sequences', 'fastp-filtering_result_passed_filter_reads', 'custom_content_salmon_qc-rrna_pct',
                                'picard_mark_duplicates-PERCENT_DUPLICATION', 'fastp-pct_surviving_reads', 'fastp-pct_adapter', 'star-mapped',
                                'star-uniquely_mapped', 'star-uniquely_mapped_percent' ]
+            def header_title = { id -> (gs_head =~ /(?s)<th id="header_${java.util.regex.Pattern.quote(id)}"[^>]*>(.*?)<\/th>/)[0][1].replaceAll(/<[^>]+>/, '').trim() }
             def last_salmon = column_ids.findLastIndexOf { id -> id.startsWith('salmon-') }
             // "Total reads" on the sample's own row (the first row of its group), in millions as rendered
             def gs_body = html.substring(gs_start, html.indexOf('</table>', gs_start))
@@ -95,13 +96,17 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 // All four publish switches: exactly these top-level directories (no Bracken: no yeast read is classified)
-                { assert outdir.list().sort() == [ 'bigwig', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'markduplicates', 'multiqc',
-                                                   'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'star' ] },
+                { assert outdir.list().sort() == [ 'bigwig', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'krona', 'markduplicates', 'multiqc',
+                                                   'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'secondary', 'star' ] },
                 // STAR arguments (PLAN.md 14.5 item 6), from the published STAR logs
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
                 // General Statistics (PLAN.md 14.16 items 9, 11, 14, 17): the first nine columns in order, all visible
                 { assert column_ids.take(9) == first_nine },
                 { assert first_nine.every { id -> hidden(id) == false } },
+                // Their titles without BBSplit (PLAN.md 14.17 item 2): no "after BBSplit", no BBSplit column
+                { assert first_nine.collect { id -> header_title(id) } == [ 'Total reads', 'Reads after filtering', '% rRNA', '% Duplication', '% PF reads',
+                                                                         '% Adapter', 'Aligned reads', 'Uniq aligned reads', '% Aligned' ] },
+                { assert !gs_head.contains('BBSplit') && !html.contains('BBSplit ran in this run') && !html.contains('Library reads (after BBSplit)') },
                 // Total reads sits on the sample row: the sum of both mates for paired-end samples (FastQC
                 // mate rows fold under it), the single file for single-end samples
                 { assert [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S05' ].every { id ->
@@ -184,8 +189,10 @@ nextflow_pipeline {
         when {
             params {
                 outdir   = "$outputDir"
-                input    = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
-                save_bam = true
+                input         = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
+                save_bam      = true
+                // kraken2/ and bracken/ are published only with --save_qc_files (PLAN.md 14.17 item 9)
+                save_qc_files = true
             }
         }
 
@@ -203,7 +210,9 @@ nextflow_pipeline {
             def star_log     = new File(outdir, 'star/PRJ001_KPOS.Log.final.out').readLines()
             def star_count   = { label -> star_log.find { line -> line.contains(label + ' |') }.split('\\|')[1].trim() as long }
             def library      = star_count('Number of input reads')
-            def pool         = library - star_count('Uniquely mapped reads number') - star_count('Number of reads mapped to multiple loci')
+            // The unmapped pool is the reads screened (PLAN.md 14.17 item 11): STAR's unmapped file also
+            // holds pairs with one mate aligned, so input - unique - multi can be smaller
+            def pool         = unclassified + classified
             def pct_screened = 100.0d * (bracken[5] as long) / (unclassified + classified)
             def near         = { a, b -> Math.abs((a as double) - (b as double)) < 0.0001 }
             def general      = json.report_general_stats_data.findAll { sec, v -> sec.startsWith('custom_content') }.values().find { v -> v.values().any { row -> row.containsKey('top_taxon_name') } }
@@ -213,9 +222,10 @@ nextflow_pipeline {
             def column_ids   = (gs_head =~ /<th id="header_([^"]+)"/).collect { m -> m[1] }
             assert workflow.success
             assertAll(
-                // PRJ001_KPOS: reads screened from the Kraken2 report, unmapped pool and library from STAR's log
+                // PRJ001_KPOS: reads screened and the unmapped pool from the Kraken2 report, library from STAR's log
                 { assert kpos.reads_screened == unclassified + classified },
                 { assert kpos.library_reads == library && kpos.screened_pool_reads == pool },
+                { assert pool >= library - star_count('Uniquely mapped reads number') - star_count('Number of reads mapped to multiple loci') },
                 // The top species from Bracken's estimate; pct_library = pct_screened x pool / library
                 { assert kpos.counts_from == 'Bracken' && kpos.top1_name == bracken[0] && kpos.top1_reads == (bracken[5] as long) },
                 { assert near(kpos.top1_pct_screened, pct_screened) },
@@ -277,7 +287,8 @@ nextflow_pipeline {
                 { assert html.indexOf('id="mqc-module-section-') == section('failed_samples') },
                 { assert failed instanceof Map && failed.keySet() == [ 'PRJ001_DROP' ] as Set },
                 // The dropped sample has no BAM QC, track or screen, and no STAR or Picard entry
-                { assert ![ 'markduplicates', 'bigwig', 'kraken2' ].any { d -> listing(d).any { n -> n.startsWith('PRJ001_DROP') } } },
+                { assert ![ 'markduplicates', 'bigwig', 'krona' ].any { d -> listing(d).any { n -> n.startsWith('PRJ001_DROP') } } },
+                { assert listing('krona').sort() == [ 'PRJ001_S03.krona.html', 'kraken2_krona.html' ] },
                 { assert listing('markduplicates').any { n -> n.startsWith('PRJ001_S03') } },
                 { assert !json.report_general_stats_data.star.containsKey('PRJ001_DROP') },
                 { assert !json.report_general_stats_data.picard.containsKey('PRJ001_DROP') },
@@ -321,17 +332,19 @@ nextflow_pipeline {
             assertAll(
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_DROP\ttrimming\tno_reads\nPRJ001_FDROP\tfiltering\tno_reads\n" },
                 // A 'filtering' drop stays on FASTQ_PREPROCESS.out.trimmed and is screened (PLAN.md 14.11 item 3)
-                { assert new File(outdir, 'kraken2/PRJ001_FDROP.kraken2.report.txt').exists() },
-                { assert new File(outdir, 'kraken2/PRJ001_S03.kraken2.report.txt').exists() },
+                { assert new File(outdir, 'krona/PRJ001_FDROP.krona.html').exists() },
+                { assert new File(outdir, 'krona/PRJ001_S03.krona.html').exists() },
+                { assert tasks.any { t -> t.contains('KRAKEN2_KRAKEN2 (PRJ001_FDROP)') } },
                 { assert tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN (PRJ001_FDROP)') } },
                 // A 'trimming' drop is not on trimmed: no subsample, no report
-                { assert !listing('kraken2').any { n -> n.startsWith('PRJ001_DROP') } },
+                { assert !listing('krona').any { n -> n.startsWith('PRJ001_DROP') } },
+                { assert !tasks.any { t -> t.contains('KRAKEN2_KRAKEN2 (PRJ001_DROP)') } },
                 { assert !tasks.any { t -> t.contains('FQ_SUBSAMPLE_KRAKEN (PRJ001_DROP)') } },
                 // Neither dropped sample reaches the BAM steps
                 { assert ![ 'markduplicates', 'bigwig' ].any { d -> listing(d).any { n -> n.startsWith('PRJ001_DROP') || n.startsWith('PRJ001_FDROP') } } },
                 { assert failed instanceof Map && failed.keySet() == [ 'PRJ001_DROP', 'PRJ001_FDROP' ] as Set },
-                // No versions.yml is published under kraken2/
-                { assert !listing('kraken2').contains('versions.yml') }
+                // No versions.yml is published under krona/
+                { assert !listing('krona').contains('versions.yml') }
             )
         }
     }
@@ -424,11 +437,15 @@ nextflow_pipeline {
             assertAll(
                 { assert keys.contains('KRAKEN2_KRAKEN2') },
                 { assert keys.contains('BRACKEN_BRACKEN') },
+                // The Krona tools report on the versions topic (PLAN.md 14.17 item 9)
+                { assert [ 'KRAKENTOOLS_KREPORT2KRONA', 'KRONA_SAMPLE', 'KRONA_COMBINED' ].every { k -> keys.contains(k) } },
                 { assert keys.contains('PICARD_MARKDUPLICATES') && keys.contains('DUPRADAR') },
                 { assert !keys.contains('MULTIQC') },
                 { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
                 // No versions.yml is published anywhere under the BAM QC and screen directories
-                { assert ![ 'markduplicates', 'kraken2', 'bracken' ].any { d -> new File(outdir, d).exists() && new File(outdir, d).list().contains('versions.yml') } }
+                { assert ![ 'markduplicates', 'kraken2', 'bracken', 'krona' ].any { d -> new File(outdir, d).exists() && new File(outdir, d).list().contains('versions.yml') } },
+                // Krona by default, the Kraken2 and Bracken files only with --save_qc_files
+                { assert new File(outdir, 'krona/kraken2_krona.html').isFile() && !new File(outdir, 'kraken2').exists() && !new File(outdir, 'bracken').exists() }
             )
         }
     }
@@ -453,7 +470,8 @@ nextflow_pipeline {
                 { assert !keys.contains('BRACKEN_BRACKEN') },
                 { assert !keys.contains('FQ_SUBSAMPLE_KRAKEN') },
                 { assert keys.contains('PICARD_MARKDUPLICATES') },
-                { assert !new File(outdir, 'kraken2').exists() && !new File(outdir, 'bracken').exists() },
+                { assert !new File(outdir, 'kraken2').exists() && !new File(outdir, 'bracken').exists() && !new File(outdir, 'krona').exists() },
+                { assert !keys.contains('KRAKENTOOLS_KREPORT2KRONA') && !keys.contains('KRONA_SAMPLE') },
                 { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
                 // pipeline_info/software_versions.yml is the collated file, not a per-process versions.yml
                 { assert !new File(outdir, 'pipeline_info/versions.yml').exists() }

@@ -1,0 +1,47 @@
+// Strandedness inference end to end (task 12 brief, test T7): two 'auto' samples, the same
+// reverse-stranded library as given and with mates swapped, through the bigWig tracks
+// (--save_bigwig: the tracks are computed only on request, PLAN.md 14.16 item 12) and the summary.
+// Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (PLAN.md section 15).
+nextflow_pipeline {
+
+    name "Test pipeline strandedness auto"
+    script "../main.nf"
+    tag "pipeline"
+    tag "strandedness"
+
+    test("T7 - strandedness auto resolves reverse and forward") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                outdir      = "$outputDir"
+                input       = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_strandedness.csv"
+                skip_kraken = true
+                kraken_db   = null
+                save_bigwig = true
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def table   = new File(outdir, 'pipeline_info/strandedness_summary.tsv').readLines()
+            def rows    = table.drop(1).collect { line -> line.split('\t', -1) as List }
+            def by_id   = rows.collectEntries { row -> [ (row[0]): row ] }
+            def bigwig  = new File(outdir, 'bigwig').list() as List
+            def summary = new groovy.json.JsonSlurper().parse(new File(outdir, 'pipeline_info/magic_summary.json'))
+            assert workflow.success
+            assertAll(
+                { assert table[0] == "sample\tdeclared\tresolved\tforward_pct\treverse_pct\tstatus" },
+                { assert rows.collect { row -> row[0] } == [ 'PRJ001_FWD', 'PRJ001_REV' ] },
+                { assert by_id.PRJ001_REV[1..2] == [ 'auto', 'reverse' ] && by_id.PRJ001_REV[5] == 'inferred' },
+                { assert by_id.PRJ001_FWD[1..2] == [ 'auto', 'forward' ] && by_id.PRJ001_FWD[5] == 'inferred' },
+                { assert rows.every { row -> row[3] ==~ /^[0-9]+\.[0-9]{2}$/ && row[4] ==~ /^[0-9]+\.[0-9]{2}$/ } },
+                { assert [ 'PRJ001_REV', 'PRJ001_FWD' ].every { id -> [ "${id}.bigWig", "${id}.forward.bigWig", "${id}.reverse.bigWig" ].every { n -> bigwig.contains(n.toString()) } } },
+                { assert summary.samples.collect { s -> s.id } as Set == [ 'PRJ001_FWD', 'PRJ001_REV' ] as Set },
+                { assert summary.samples.every { s -> s.kraken.status == 'not_run' && s.kraken.top_hits == [] } },
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('SALMON_QUANT:') }
+            )
+        }
+    }
+}

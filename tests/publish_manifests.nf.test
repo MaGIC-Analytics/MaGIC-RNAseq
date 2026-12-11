@@ -1,0 +1,69 @@
+// --publish_manifests false (PLAN.md 14.17 item 8) and the bundle layouts of PLAN.md 14.17 items 4
+// and 5, in one real run with differential analysis. de_min_replicates = 1 lets both test contrasts
+// be tested, so plots/ has two per-contrast folders. No bundle's manifest.json is published; every
+// other file of every bundle is; the report and magic_summary.json are built from the work copies
+// and are complete.
+nextflow_pipeline {
+
+    name "Test pipeline without published manifests"
+    script "../main.nf"
+    tag "pipeline"
+    tag "publish_manifests"
+
+    test("T17 - publish_manifests false, two contrasts, per-contrast and per-database layout") {
+
+        when {
+            params {
+                // outdir first: nf-core lint's nf_test_content check stops reading at the first line ending in '}'
+                outdir            = "$outputDir"
+                publish_manifests = false
+                de_min_replicates = 1
+            }
+        }
+
+        then {
+            def aid       = 'magic_rnaseq'
+            def outdir    = new File(params.outdir)
+            def sec       = new File(outdir, 'secondary')
+            def rel       = { File root -> def l = []; root.eachFileRecurse { f -> l << root.toPath().relativize(f.toPath()).toString() }; l.sort() }
+            def published = rel(sec)
+            def summary   = new groovy.json.JsonSlurper().parse(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def contrasts = [ 'RAP1_IAA_30M_vs_WT', 'RAP1_UNINDUCED_vs_WT' ]
+            def report    = new File(sec, 'magic_rnaseq_report.html')
+            // The work copy of the pathway bundle: its manifest lists every artifact, all published
+            def trace     = new File("${metaDir}/trace.csv").readLines().collect { line -> line.split('\t', -1) as List }
+            def task_dir  = { pattern ->
+                def hash = trace.find { row -> row[3] ==~ pattern }[1]
+                new File(new File(metaDir.toString()).parentFile, "work/${hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(hash.split('/')[1]) }
+            }
+            def manifest_of = { pattern, bundle -> new groovy.json.JsonSlurper().parse(new File(task_dir(pattern), "${aid}.${bundle}/manifest.json")) }
+            def plots_manifest   = manifest_of(/.*:DE_PLOTS \(.*\)/, 'de_plots')
+            def pathway_manifest = manifest_of(/.*:PATHWAY \(.*\)/, 'pathway')
+            assert workflow.success
+            assertAll(
+                // No manifest.json anywhere under secondary/, the bundles and the report are there
+                { assert sec.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                { assert !published.any { p -> p.endsWith('manifest.json') } },
+                { assert report.length() > 100000 && report.text.contains('data-magic-module="deseq2"') },
+                // de_plots layout: whole-analysis files at the top, one folder per tested contrast
+                { assert contrasts.every { c -> new File(sec, "plots/${c}").isDirectory() } },
+                { assert new File(sec, "plots/${aid}.pca.png").isFile() && new File(sec, "plots/${aid}.sample_distance.png").isFile() },
+                { assert contrasts.every { c -> new File(sec, "plots/${c}/${aid}.${c}.volcano.png").isFile() } },
+                { assert !new File(sec, 'plots/plots').exists() && !new File(sec, 'plots/tables').exists() },
+                // Every artifact of the work manifests is published at its path
+                { assert plots_manifest.artifacts.every { a -> new File(sec, "plots/${a.path}").isFile() } },
+                { assert pathway_manifest.artifacts.every { a -> new File(sec, "pathway/${a.path}").isFile() } },
+                // pathway layout: <db>/tables and <db>/plots (the GMT database is 'custom')
+                { assert new File(sec, 'pathway').list().sort() == [ 'custom' ] },
+                // (a database folder has plots/ only when some contrast has an enriched set)
+                { assert (new File(sec, 'pathway/custom').list() as List).minus('plots') == [ 'tables' ] },
+                { assert contrasts.every { c -> [ 'gsea', 'ora' ].every { k -> new File(sec, "pathway/custom/tables/${aid}.${c}.custom.${k}.tsv").isFile() } } },
+                // The summary was built from the work copies: both contrasts, with their DEG counts
+                { assert summary.de.status == 'ok' && summary.de.contrasts.collect { c -> c.contrast_id }.sort() == contrasts },
+                { assert summary.de.contrasts.every { c -> c.n_up != null && c.n_down != null && c.lfc_threshold == 0.0 } },
+                // The copies run on the versions topic like every other process before the report
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('BUNDLE_WITHOUT_MANIFEST:') }
+            )
+        }
+    }
+}

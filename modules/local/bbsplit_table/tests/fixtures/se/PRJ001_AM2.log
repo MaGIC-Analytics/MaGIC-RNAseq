@@ -1,0 +1,61 @@
+java -ea  --add-modules jdk.incubator.vector -Xmx4g -Xms4g -cp /opt/wave/.pixi/envs/default/opt/bbmap-40.06-0/current/ align2.BBSplitter ow=t fastareadlen=500 minhits=1 minratio=0.56 maxindel=20 qtrim=rl untrim=t trimq=6 -Xmx4g path=idx3 threads=4 in=se.fastq.gz basename=SE3_%.fastq.gz refstats=SE3.stats.txt build=1 ambiguous2=all maxindel=150000 ow=f
+WARNING: Using incubator modules: jdk.incubator.vector
+Executing align2.BBSplitter [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, -Xmx4g, path=idx3, threads=4, in=se.fastq.gz, basename=SE3_%.fastq.gz, refstats=SE3.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f]
+
+Merged reference file idx3/ref/genome/1/merged_ref_8374459080998699241.fa.gz already exists; skipping merge.
+Ref merge time:     	0.007 seconds.
+Executing align2.BBMap [ow=t, fastareadlen=500, minhits=1, minratio=0.56, maxindel=20, qtrim=rl, untrim=t, trimq=6, threads=4, in=se.fastq.gz, refstats=SE3.stats.txt, build=1, ambiguous2=all, maxindel=150000, ow=f, ref=idx3/ref/genome/1/merged_ref_8374459080998699241.fa.gz, out_primary=SE3_primary.fastq.gz, out_copy=SE3_copy.fastq.gz, out_copy2=SE3_copy2.fastq.gz]
+Version 40.06
+
+Set MINIMUM_ALIGNMENT_SCORE_RATIO to 0.560
+Set threads to 4
+Reference set statistics will be written to SE3.stats.txt
+Retaining first best site only for ambiguous mappings.
+NOTE:	Ignoring reference file because it already appears to have been processed.
+NOTE:	If you wish to regenerate the index, please manually delete idx3/ref/genome/1/summary.txt
+Set genome to 1
+
+Loaded Reference:	0.009 seconds.
+Loading index for chunk 1-1, build 1
+Generated Index:	0.163 seconds.
+Analyzed Index:   	1.494 seconds.
+Reads that map to multiple references will be written to all relevant output streams.
+Creating ref-set statistics table:    	0.011 seconds.
+Cleared Memory:    	0.108 seconds.
+Processing reads in single-ended mode.
+Started read stream.
+Started 4 mapping threads.
+Detecting finished threads: 0, 1, 2, 3
+
+   ------------------   Results   ------------------   
+
+Genome:                	1
+Key Length:            	13
+Max Indel:             	150000
+Minimum Score Ratio:  	0.56
+Mapping Mode:         	normal
+Reads Used:           	48911	(4876317 bases)
+
+Mapping:          	1.698 seconds.
+Reads/sec:       	28800.62
+kBases/sec:      	2871.36
+
+
+Read 1 data:      	pct reads	num reads 	pct bases	   num bases
+
+mapped:          	 97.4034% 	    47641 	 97.3767% 	     4748397
+unambiguous:     	 59.7473% 	    29223 	 59.7538% 	     2913786
+ambiguous:       	 37.6562% 	    18418 	 37.6229% 	     1834611
+low-Q discards:  	  0.0000% 	        0 	  0.0000% 	           0
+
+perfect best site:	 61.4218% 	    30042 	 61.3229% 	     2990300
+semiperfect site:	 61.4218% 	    30042 	 61.3229% 	     2990300
+
+Match Rate:      	      NA 	       NA 	 92.3308% 	     4675153
+Error Rate:      	 36.5329% 	    17584 	  7.6679% 	      388263
+Sub Rate:        	 35.1596% 	    16923 	  1.4209% 	       71948
+Del Rate:        	  2.3103% 	     1112 	  6.2226% 	      315082
+Ins Rate:        	  0.9495% 	      457 	  0.0244% 	        1233
+N Rate:          	  0.0603% 	       29 	  0.0012% 	          63
+
+Total time:     	3.498 seconds.

@@ -16,8 +16,10 @@
 #                                    drawn from), so pct_library equals pct_screened and never
 #                                    exceeds it when BBSplit or SortMeRNA remove reads later
 #   screened_pool_reads  the pool the screened reads were drawn from:
-#                          unmapped: STAR input reads - uniquely mapped - mapped to multiple loci
-#                                    (every read STAR did not align is screened, no subsample)
+#                          unmapped: the reads screened themselves (every read STAR wrote to its
+#                                    unmapped file is screened, no subsample; that file also holds
+#                                    pairs with one mate aligned, so STAR's input minus uniquely
+#                                    and multi-mapped reads would be slightly too small)
 #                          trimmed:  fastp reads after filtering (read1_after_filtering; pairs for
 #                                    paired-end data), from which the Kraken subsample is taken
 #   top<i>_name, top<i>_reads, top<i>_pct_screened, top<i>_pct_library  (i = 1..5)
@@ -27,6 +29,11 @@
 #                        pct_library = pct_screened x screened_pool_reads / library_reads
 #                        (absent when either count is missing)
 #
+# Option (task.ext.args): --after_bbsplit, set by the pipeline when BBSplit ran. With
+# kraken_input 'unmapped' the library (STAR's input) is then what BBSplit kept, and the titles and
+# descriptions say so; with 'trimmed' the library is the fastp output, before BBSplit, and the
+# option changes nothing.
+#
 # Outputs, both MultiQC custom content: <prefix>_screening_mqc.json (the table, its own section)
 # and <prefix>_library_mqc.json (General Statistics: the top taxon as a share of the library, and
 # its name). Python standard library only.
@@ -34,12 +41,15 @@
 # Nextflow renders this file as a Groovy template: the only interpolated values are in the block
 # below, hex-encoded. Elsewhere the code uses no dollar sign and no backslash.
 
+import argparse
 import json
 import math
 import platform
+import shlex
 import sys
 from pathlib import Path
 
+ARGS = bytes.fromhex("${args.toString().bytes.encodeHex()}").decode("utf-8")
 PREFIX = bytes.fromhex("${prefix.toString().bytes.encodeHex()}").decode("utf-8")
 SAMPLES = json.loads(bytes.fromhex("${groovy.json.JsonOutput.toJson(samples).bytes.encodeHex()}").decode("utf-8"))
 KRAKEN_INPUT = bytes.fromhex("${kraken_input.toString().bytes.encodeHex()}").decode("utf-8")
@@ -120,6 +130,21 @@ def read_bracken(path):
     return taxa
 
 
+class OptionParser(argparse.ArgumentParser):
+    def error(self, message):
+        fail("ext.args: " + message)
+
+
+def parse_options(text):
+    parser = OptionParser(prog="KRAKEN_SCREEN_TABLE", add_help=False, allow_abbrev=False)
+    parser.add_argument("--after_bbsplit", action="store_true")
+    try:
+        tokens = shlex.split(text)
+    except ValueError as err:
+        fail("ext.args cannot be parsed: " + str(err))
+    return parser.parse_args(tokens)
+
+
 def read_star(path):
     """{field: count} of the read counts in STAR's Log.final.out."""
     counts = {}
@@ -161,11 +186,14 @@ def pct(part, whole):
 
 
 def main():
+    opts = parse_options(ARGS)
     if KRAKEN_INPUT not in ("unmapped", "trimmed"):
         fail("kraken_input must be unmapped or trimmed, got " + KRAKEN_INPUT)
     if RANK not in RANK_WORDS:
         fail("rank must be one of " + ", ".join(RANK_WORDS) + ", got " + RANK)
     word = RANK_WORDS[RANK]
+    # The library is counted after BBSplit only when it is STAR's input
+    after_bbsplit = opts.after_bbsplit and KRAKEN_INPUT == "unmapped"
 
     table = {}
     library = {}
@@ -183,10 +211,8 @@ def main():
             star_path = staged("star", sample.get("star"))
             star = read_star(star_path) if star_path else {}
             library_reads = star.get("Number of input reads")
-            unique = star.get("Uniquely mapped reads number")
-            multi = star.get("Number of reads mapped to multiple loci")
-            if library_reads is not None and unique is not None and multi is not None:
-                pool = max(library_reads - unique - multi, 0)
+            # Every read in STAR's unmapped file is screened: the pool is what Kraken2 was given
+            pool = screened
         else:
             # The subsample is drawn from the fastp output, which is also the library here
             fastp_path = staged("fastp", sample.get("fastp"))
@@ -219,10 +245,13 @@ def main():
 
     unit = "Counts are reads, or read pairs for paired-end data."
     if KRAKEN_INPUT == "unmapped":
-        screened_text = ("This run screened the reads STAR did not align (--kraken_input unmapped): every such "
-                         "read is screened, so the screened pool is STAR's number of input reads minus the "
-                         "uniquely mapped and the multi-mapped reads, and the library reads are the reads that "
+        screened_text = ("This run screened the reads STAR did not align (--kraken_input unmapped): every read in "
+                         "STAR's unmapped output is screened (it also holds pairs with one mate aligned), so the "
+                         "screened pool is the number of reads screened, and the library reads are the reads that "
                          "entered alignment (STAR's number of input reads).")
+        if after_bbsplit:
+            screened_text += (" BBSplit ran before STAR, so the library reads are the reads BBSplit kept for the "
+                              "primary genome: the shares of the library are counted after BBSplit.")
     else:
         screened_text = ("This run screened the trimmed reads (--kraken_input trimmed): a random subsample "
                          "(--kraken_subsample_n) of the fastp output, taken before BBSplit and SortMeRNA. The "
@@ -240,9 +269,10 @@ def main():
                              "suffix": "%", "min": 0, "max": 100, "format": "{:,.2f}", "scale": "OrRd"},
         "screened_pool_reads": {"title": "Screened pool", "description": "Reads the screened reads were drawn from (see the section description). " + unit,
                                 "format": "{:,.0f}", "min": 0, "scale": "Greys"},
-        "library_reads": {"title": "Library reads", "description": ("Reads the share of the library refers to: the reads that entered "
-                                                                     "alignment (STAR: Number of input reads) for --kraken_input unmapped, "
-                                                                     "the reads fastp kept for --kraken_input trimmed. " + unit),
+        "library_reads": {"title": "Library reads" + (" (after BBSplit)" if after_bbsplit else ""),
+                          "description": ("Reads the share of the library refers to: the reads that entered "
+                                          "alignment (STAR: Number of input reads" + (", after BBSplit" if after_bbsplit else "")
+                                          + ") for --kraken_input unmapped, the reads fastp kept for --kraken_input trimmed. " + unit),
                           "format": "{:,.0f}", "min": 0, "scale": "Greys"},
         "counts_from": {"title": "Counts from", "description": "Bracken where Bracken ran for the sample, else Kraken2", "scale": False},
         "rank": {"title": "Rank", "description": "Rank code of the taxa in this table", "scale": False, "hidden": True},
@@ -274,9 +304,10 @@ def main():
         "plot_type": "generalstats",
         "pconfig": [
             {"top_taxon_pct_library": {
-                "title": "Top " + word + ", % library",
+                "title": "Top " + word + ", % library" + (" (after BBSplit)" if after_bbsplit else ""),
                 "description": ("Top screened " + word + " of the contaminant screen in percent of the library: % of "
-                                "the screened reads x screened pool / library reads (see the Kraken screening table)"),
+                                "the screened reads x screened pool / library reads (see the Kraken screening table)"
+                                + ("; the library is STAR's input, counted after BBSplit" if after_bbsplit else "")),
                 "suffix": "%", "min": 0, "max": 100, "format": "{:,.2f}", "scale": "Reds"}},
             {"top_taxon_name": {
                 "title": "Top " + word,

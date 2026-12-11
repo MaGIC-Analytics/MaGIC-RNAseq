@@ -1,0 +1,80 @@
+// QC-only run with non-default QC thresholds (task 12 brief, test T3): no differential analysis,
+// the merged tables in primary/, and magic_summary.json with the not_run DE block and the six
+// thresholds the test sets (PLAN.md 14.10 item 4, 14.12 item 1, 14.16 item 10), which proves the
+// parameter-to-ext.args mapping. Metadata and contrasts are nulled by task 10's QC-only config.
+nextflow_pipeline {
+
+    name "Test pipeline QC-only run"
+    script "../main.nf"
+    tag "pipeline"
+    tag "qc_only"
+
+    test("T3 - QC-only run with non-default QC thresholds") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                outdir                      = "$outputDir"
+                qc_pass_uniquely_mapped_pct = 70
+                qc_warn_uniquely_mapped_pct = 40
+                qc_pass_aligned_reads       = 20000000
+                qc_warn_aligned_reads       = 1
+                qc_pass_replicate_spearman  = 0.85
+                qc_warn_replicate_spearman  = 0.7
+            }
+        }
+
+        then {
+            def ran      = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def ids      = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def outdir   = new File(params.outdir)
+            def slurp    = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def merged   = [ 'gene_counts', 'gene_tpm', 'gene_lengths', 'gene_counts_scaled', 'gene_counts_length_scaled',
+                             'transcript_counts', 'transcript_tpm' ].collect { t -> "salmon.merged.${t}.tsv".toString() }
+            def summary  = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def th       = summary.qc.thresholds
+            def mqc      = slurp(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def star     = mqc.report_general_stats_data.star
+            def picard   = mqc.report_general_stats_data.picard
+            def flag_for = { v, p, w -> v == null ? 'na' : v >= p ? 'pass' : v >= w ? 'warn' : 'fail' }
+            def worst    = { flags -> [ 'fail', 'warn', 'na', 'pass' ].find { f -> f in flags } }
+            def near     = { a, b -> Math.abs((a as double) - (b as double)) <= 0.0051 }
+            def versions = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
+                .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert workflow.success
+            assertAll(
+                { assert !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') && !ran('DIFFERENTIAL_ANALYSIS:QUARTO_REPORT') },
+                { assert ran('CUSTOM_TX2GENE') && ran('TXIMPORT') && ran('SUMMARY_JSON') },
+                { assert !new File(outdir, 'secondary').exists() },
+                { assert !new File("${metaDir}/nextflow.log").text.contains('DE warning:') },
+                // primary/ complete, as in T1
+                { assert new File(outdir, 'primary').list().sort() == (merged + [ 'salmon', 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).sort() },
+                { assert new File(outdir, 'primary/salmon.merged.gene_counts.tsv').readLines()[0].split('\t') as List == [ 'gene_id', 'gene_name' ] + ids },
+                { assert new File(outdir, 'multiqc/multiqc_report.html').isFile() },
+                // The not_run DE block of assets/summary.schema.json, and no optional module
+                { assert summary.de == [ status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
+                                         replicate_correlation: [ min_spearman: null, flag: 'na', groups: [] ] ] },
+                { assert summary.optional_modules == [ gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run' ] },
+                // The thresholds the test set reached SUMMARY_JSON
+                { assert th.collectEntries { k, v -> [ (k): v as double ] } == [ pass_uniquely_mapped_pct: 70.0d, warn_uniquely_mapped_pct: 40.0d,
+                    pass_aligned_reads: 20000000.0d, warn_aligned_reads: 1.0d, pass_replicate_spearman: 0.85d, warn_replicate_spearman: 0.7d ] },
+                { assert summary.samples.every { s -> s.flags.alignment == flag_for(s.uniquely_mapped_pct, th.pass_uniquely_mapped_pct, th.warn_uniquely_mapped_pct) } },
+                { assert summary.samples.every { s -> s.flags.read_depth == flag_for(s.aligned_reads, th.pass_aligned_reads, th.warn_aligned_reads) } },
+                { assert summary.samples.findAll { s -> s.aligned_reads != null && s.aligned_reads >= 1 }.every { s -> s.flags.read_depth == 'warn' } },
+                { assert summary.samples.any { s -> s.flags.read_depth == 'warn' } },
+                { assert summary.samples.every { s -> s.qc_status == worst(s.flags.values()) } },
+                // The per-sample checks of T2
+                { assert summary.sample_count == 5 && summary.samples.collect { s -> s.id } as Set == ids as Set },
+                { assert summary.samples.every { s -> s.pipeline_status == 'ok' } && summary.qc.n_dropped == 0 },
+                { assert summary.qc.n_pass + summary.qc.n_warn + summary.qc.n_fail + summary.qc.n_na == summary.sample_count },
+                { assert summary.samples.every { s -> near(s.uniquely_mapped_pct, star[s.id].uniquely_mapped_percent) } },
+                { assert summary.samples.every { s -> s.aligned_reads == Math.round((star[s.id].uniquely_mapped as double) + (star[s.id].multimapped as double)) } },
+                { assert summary.samples.every { s -> near(s.duplication_pct, 100.0d * (picard[s.id].PERCENT_DUPLICATION as double)) } },
+                { assert summary.samples.every { s -> s.kraken.status in [ 'ok', 'no_data' ] && s.kraken.top_hits.size() <= 5 } },
+                // versions.yml of the merge is collated; the summary module's is not
+                { assert versions.contains('TXIMPORT') && !versions.contains('SUMMARY_JSON') }
+            )
+        }
+    }
+}

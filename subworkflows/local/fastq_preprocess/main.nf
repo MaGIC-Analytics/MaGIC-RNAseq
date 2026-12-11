@@ -13,6 +13,7 @@ include { FASTQC as FASTQC_TRIM     } from '../../../modules/nf-core/fastqc/main
 include { FASTP                     } from '../../../modules/nf-core/fastp/main'
 include { BBMAP_BBSPLIT             } from '../../../modules/nf-core/bbmap/bbsplit/main'
 include { SORTMERNA                 } from '../../../modules/nf-core/sortmerna/main'
+include { BBSPLIT_TABLE             } from '../../../modules/local/bbsplit_table/main'
 include { FASTQ_SUBSAMPLE_FQ_SALMON } from '../../nf-core/fastq_subsample_fq_salmon/main'
 
 //
@@ -166,6 +167,7 @@ workflow FASTQ_PREPROCESS {
     // Optional filters, each followed by the zero-read guard at stage 'filtering'
     //
     def ch_reads_clean = ch_trimmed
+    def ch_bbsplit_mqc = channel.empty()
 
     if (run_bbsplit) {
         BBMAP_BBSPLIT(ch_reads_clean, ch_bbsplit_index, [], [ [], [] ], false)
@@ -180,6 +182,26 @@ workflow FASTQ_PREPROCESS {
         ch_reads_clean   = ch_bbsplit_checked.pass.map { meta, primary, _has_reads -> [ meta, primary ] }
         ch_failed        = ch_failed.mix(ch_bbsplit_checked.fail.map { meta, _primary, _has_reads -> [ meta.id, 'filtering' ] })
         ch_multiqc_files = ch_multiqc_files.mix(BBMAP_BBSPLIT.out.stats)
+
+        //
+        // What BBSplit kept and assigned, per sample, in STAR's unit (PLAN.md 14.17 items 1 and 2):
+        // one task for all samples BBSplit ran on, sorted by sample ID; its two MultiQC
+        // custom-content files are the emit bbsplit_mqc
+        //
+        def ch_bbsplit_table_input = BBMAP_BBSPLIT.out.stats
+            .join(BBMAP_BBSPLIT.out.log, failOnDuplicate: true)
+            .toSortedList { a, b -> a[0].id <=> b[0].id }
+            .filter { rows -> rows.size() > 0 }
+            .map { rows ->
+                [
+                    [ id: 'bbsplit' ],
+                    rows.collect { meta, stats, log_file -> [ id: meta.id, single_end: meta.single_end, stats: stats.name, log: log_file.name ] },
+                    rows.collect { _meta, stats, _log_file -> stats },
+                    rows.collect { _meta, _stats, log_file -> log_file }
+                ]
+            }
+        BBSPLIT_TABLE(ch_bbsplit_table_input)
+        ch_bbsplit_mqc = BBSPLIT_TABLE.out.mqc.flatMap { _meta, table, general -> [ table, general ] }
     }
 
     if (run_sortmerna) {
@@ -264,4 +286,5 @@ workflow FASTQ_PREPROCESS {
     failed        = ch_failed_table                                                         // channel: path, pipeline_info/failed_samples.tsv
     fastp_json    = FASTP.out.json                                                          // channel: [ meta, json ], declared strandedness
     multiqc_files = ch_multiqc_files.flatMap { _meta, files -> [ files ].flatten() }        // channel: path, one file per item
+    bbsplit_mqc   = ch_bbsplit_mqc                                                          // channel: path, BBSPLIT_TABLE's table and General Statistics file; empty unless run_bbsplit
 }

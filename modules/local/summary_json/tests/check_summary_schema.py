@@ -11,9 +11,9 @@ Usage (inside the magic-devtools image, which has the third-party `jsonschema` p
    MAGIC_SUMMARY_JSON_TEMPLATE (the rendered SUMMARY_JSON template, in the module's own nf-test
    work directories and in pipeline runs), and in it every non-empty *.json file directly in the
    work directory (the summary is the only one; staged inputs are links to directories).
-3. Validates each against the schema, then validates four mutated copies of the first one, each
+3. Validates each against the schema, then validates five mutated copies of the first one, each
    of which must be rejected: an extra top-level key; qc_status "bad"; six top_hits; a de block
-   without skipped_contrasts.
+   without skipped_contrasts; a bbsplit block with unit "bases".
 
 Prints the number of summaries checked. Exit 0 when at least one was found and every check passed.
 The schema is located from this file's position (magic-rnaseq/assets/summary.schema.json), not
@@ -53,6 +53,9 @@ def mutations(summary):
         bad_status["samples"].append({"id": "PRJ000_S01", "pipeline_status": "ok", "qc_status": "pass",
                                       "flags": {"alignment": "pass", "read_depth": "pass"},
                                       "uniquely_mapped_pct": None, "aligned_reads": None, "duplication_pct": None,
+                                      "bbsplit": {"status": "not_run", "unit": None, "reads_in": None, "reads_kept": None,
+                                                  "pct_kept": None, "reads_ambiguous": None, "reads_other_only": None,
+                                                  "reads_unassigned": None, "pct_unassigned": None, "other_genomes": []},
                                       "kraken": {"status": "not_run", "reads_screened": None, "unclassified_pct": None,
                                                  "top_hits": []}})
     bad_status["samples"][0]["qc_status"] = "bad"
@@ -64,6 +67,11 @@ def mutations(summary):
         {"name": "Taxon " + str(i), "rank": "S", "pct_screened": 1.0, "pct_library": 0.1} for i in range(6)
     ]
     yield "six top_hits", six_hits
+
+    bad_unit = copy.deepcopy(bad_status)
+    bad_unit["samples"][0]["qc_status"] = "pass"
+    bad_unit["samples"][0]["bbsplit"]["unit"] = "bases"
+    yield "bbsplit unit bases", bad_unit
 
     no_skipped = copy.deepcopy(summary)
     del no_skipped["de"]["skipped_contrasts"]

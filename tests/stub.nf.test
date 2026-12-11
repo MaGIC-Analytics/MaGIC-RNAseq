@@ -1,0 +1,130 @@
+// Stub runs of the complete pipeline (task 12 brief, tests T4, T5, T6 and T13). T4 is the
+// deadlock guard: the verification command V2 runs this file under a wall-clock timeout, so a
+// process downstream of MultiQC that emitted on the versions topic would show as a hang.
+// Every assertion is on a specific path or value; nothing here snapshots the output tree
+// (PLAN.md 14.11 item 10). Stub manifests and the stub summary are empty, so no JSON content is
+// asserted. log.warn lines are read from "${metaDir}/nextflow.log" (PLAN.md section 15, wave 2).
+nextflow_pipeline {
+
+    name "Test pipeline stub runs"
+    script "../main.nf"
+    tag "pipeline"
+    tag "stub"
+
+    test("T4 - full pipeline stub with every optional module") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir         = "$outputDir"
+                species        = 'mouse'
+                run_gsva       = true
+                run_wgcna      = true
+                run_string_ppi = true
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            def log_text = new File("${metaDir}/nextflow.log").text
+            def merged = [ 'gene_counts', 'gene_tpm', 'gene_lengths', 'gene_counts_scaled', 'gene_counts_length_scaled',
+                           'transcript_counts', 'transcript_tpm' ].collect { t -> "salmon.merged.${t}.tsv".toString() }
+            def versions = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
+                .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert workflow.success
+            assertAll(
+                { assert [ 'CUSTOM_TX2GENE', 'TXIMPORT', 'MULTIQC', 'SUMMARY_JSON' ].every { p -> ran(p) } },
+                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY', 'GSVA', 'WGCNA', 'STRING_PPI', 'QUARTO_REPORT' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                // Published by default with differential analysis: exactly these top-level directories
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
+                // primary/: the merged tables under their own names, tx2gene.tsv (not null.tx2gene.tsv)
+                { assert (merged + [ 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).every { n -> new File(outdir, "primary/${n}").isFile() } },
+                { assert new File(outdir, 'primary').list().sort() == (merged + [ 'salmon', 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).sort() },
+                // secondary/: the six bundle publish names and the report
+                { assert new File(outdir, 'secondary').list().sort() == [ 'de', 'gsva', 'magic_rnaseq_report.html', 'pathway', 'plots', 'string_ppi', 'wgcna' ] },
+                { assert [ 'de', 'gsva', 'pathway', 'plots', 'string_ppi', 'wgcna' ].every { b -> new File(outdir, "secondary/${b}/manifest.json").isFile() } },
+                { assert new File(outdir, 'pipeline_info/magic_summary.json').isFile() },
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
+                { assert new File(outdir, 'multiqc/multiqc_plots').isDirectory() },
+                // The console-warning step read the stub manifest and printed nothing
+                { assert !log_text.contains('DE warning:') },
+                // Collated versions (versions.yml of every process on the topic): the downstream processes
+                // are there, SUMMARY_JSON (after MultiQC, no topic) is not
+                { assert [ 'CUSTOM_TX2GENE', 'TXIMPORT', 'DESEQ2', 'QUARTO_REPORT' ].every { p -> versions.contains(p) } },
+                { assert !versions.contains('SUMMARY_JSON') }
+            )
+        }
+    }
+
+    test("T5 - metadata without contrasts is a QC-only run") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir    = "$outputDir"
+                contrasts = null
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            assert workflow.success
+            assertAll(
+                { assert !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') },
+                { assert ran('TXIMPORT') && ran('SUMMARY_JSON') },
+                { assert !new File(outdir, 'secondary').exists() },
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary' ] },
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').isFile() }
+            )
+        }
+    }
+
+    test("T6 - contrasts without metadata fails at start-up") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir   = "$outputDir"
+                metadata = null
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assertAll(
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert workflow.stderr.join('\n').contains('--contrasts requires --metadata') },
+                // No task ran, so nothing was collated into pipeline_info/software_versions.yml
+                { assert !new File(params.outdir, 'pipeline_info/software_versions.yml').exists() }
+            )
+        }
+    }
+
+    test("T13 - differential analysis with the optional modules at their default") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            assert workflow.success
+            assertAll(
+                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY', 'QUARTO_REPORT' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                { assert ![ 'GSVA', 'WGCNA', 'STRING_PPI' ].any { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                { assert new File(outdir, 'secondary').list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('DESEQ2:') }
+            )
+        }
+    }
+}

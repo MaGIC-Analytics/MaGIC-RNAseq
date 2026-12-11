@@ -1,0 +1,37 @@
+# Second MultiQC configuration, added by the workflow after assets/multiqc_config.yml only when
+# --run_bbsplit is set (PLAN.md 14.17 item 2). BBSplit runs before STAR and passes on only the
+# reads it keeps for the primary genome, so every figure from STAR onward is counted on those
+# reads. The titles and descriptions of the three STAR front columns and the Kraken section's note
+# say so here; the Kraken share-of-library column says so through KRAKEN_SCREEN_TABLE's own
+# title (ext.args --after_bbsplit, and only for --kraken_input unmapped, where the library is
+# STAR's input). MultiQC merges this file into the first one key by key, and a --multiqc_config
+# file given by the user is applied after it.
+
+table_columns_name:
+  STAR:
+    mapped: "Aligned reads (after BBSplit)"
+    uniquely_mapped: "Uniq aligned reads (after BBSplit)"
+    uniquely_mapped_percent: "% Aligned (after BBSplit)"
+
+custom_table_header_config:
+  general_stats_table:
+    mapped:
+      description: "Reads aligned by STAR, uniquely or to multiple loci, counted after BBSplit: STAR received only the reads BBSplit kept for the primary genome; read pairs for paired-end data"
+    uniquely_mapped:
+      description: "Reads aligned uniquely by STAR, counted after BBSplit: STAR received only the reads BBSplit kept for the primary genome; read pairs for paired-end data"
+    uniquely_mapped_percent:
+      description: "Uniquely mapped reads in percent of STAR's input, which is the reads BBSplit kept for the primary genome (after BBSplit)"
+
+section_comments:
+  kraken: >
+    Which reads were screened depends on the parameter <code>--kraken_input</code>: with
+    <code>unmapped</code> (the default) every read that STAR did not align, with
+    <code>trimmed</code> a random subsample (<code>--kraken_subsample_n</code>) of the trimmed
+    reads, taken before BBSplit and SortMeRNA. The shares in this section are shares of the
+    screened reads, not of the library; for samples where Bracken ran they are shares of the
+    classified screened reads only (Bracken reports carry no unclassified count). The share of
+    the whole library is in the General Statistics (top species, % library) and in the Kraken
+    screening table below, which also names the input of this run. <b>BBSplit ran in this run,
+    before STAR.</b> With <code>unmapped</code> the screened reads and the library (STAR's input)
+    are counted after BBSplit: reads that BBSplit assigned to another genome were neither aligned
+    nor screened. With <code>trimmed</code> the subsample is taken before BBSplit.

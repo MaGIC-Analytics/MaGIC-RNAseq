@@ -1,0 +1,92 @@
+// BBSplit in MultiQC and in magic_summary.json (PLAN.md 14.17 items 1 and 2), on real data. The
+// test writes its own --bbsplit_fasta_list: 'copy', bases 60,001 to 120,000 of the primary genome
+// (tests/fixtures/task_12d/), so that a share of every sample's reads maps to both genomes and is
+// ambiguous, and 'human', a slice of chr22 of nf-core/test-datasets. The Kraken input is the
+// default 'unmapped'. A QC-only run.
+nextflow_pipeline {
+
+    name "Test pipeline BBSplit figures and titles"
+    script "../main.nf"
+    tag "pipeline"
+    tag "bbsplit"
+
+    test("T16 - BBSplit: reads kept equal STAR's input, the summary block and the MultiQC titles") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                // outdir first: nf-core lint's nf_test_content check stops reading at the first line ending in '}'
+                outdir      = "$outputDir"
+                def list    = new File("${outputDir}/input/bbsplit_fasta_list.csv")
+                list.parentFile.mkdirs()
+                list.text   = "copy,${baseDir}/tests/fixtures/task_12d/yeast_copy.fa.gz\n" +
+                              "human,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/chr22_23800000-23980000.fa\n"
+                run_bbsplit        = true
+                bbsplit_fasta_list = list.toString()
+            }
+        }
+
+        then {
+            def ids      = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def outdir   = new File(params.outdir)
+            def slurp    = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def mqc      = slurp(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def table    = mqc.report_saved_raw_data.multiqc_bbsplit_kept_table
+            def star     = mqc.report_saved_raw_data.multiqc_star
+            def stock    = mqc.report_general_stats_data.find { sec, v -> sec.startsWith('bbmap') }.value
+            def single   = [ PRJ001_S03: true, PRJ001_S04: true ]
+            def summary  = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
+            def block    = { id -> summary.samples.find { s -> s.id == id }.bbsplit }
+            def r2       = { v -> (v as BigDecimal).setScale(2, java.math.RoundingMode.HALF_EVEN) }
+            def html     = new File(outdir, 'multiqc/multiqc_report.html').text
+            def gs_start = html.indexOf('<table id="general_stats_table_table"')
+            def gs_head  = html.substring(gs_start, html.indexOf('</thead>', gs_start))
+            def columns  = (gs_head =~ /(?s)<th id="header_([^"]+)"([^>]*)>(.*?)<\/th>/).collect { m ->
+                [ id: m[1], hidden: m[2].contains('column-hidden'), title: m[3].replaceAll(/<[^>]+>/, '').trim() ]
+            }
+            def visible  = columns.findAll { c -> !c.hidden }
+            def title    = { id -> columns.find { c -> c.id == id }?.title }
+            assert workflow.success
+            assertAll(
+                // Reads kept for the primary genome are what STAR receives, sample by sample
+                { assert table.keySet().sort() == ids },
+                { assert ids.every { id -> table[id].bbsplit_reads_kept == (star[id].total_reads as long) } },
+                { assert ids.every { id -> table[id].bbsplit_unit == (single[id] ? 'reads' : 'pairs') } },
+                // Ambiguous reads (copy) are kept: BBSplit's own assignedReads, halved for pairs, falls short of STAR's input
+                { assert ids.every { id -> table[id].genome1_name == 'copy' && table[id].genome1_reads > 0 && table[id].genome2_name == 'human' } },
+                { assert ids.every { id -> (stock[id].primary_assigned as long).intdiv(single[id] ? 1 : 2) < table[id].bbsplit_reads_kept } },
+                // Reads in: the fastp output (reads, both mates, halved for pairs)
+                { assert ids.every { id -> table[id].bbsplit_reads_in == (mqc.report_general_stats_data.fastp[id].filtering_result_passed_filter_reads as long).intdiv(single[id] ? 1 : 2) } },
+                // The summary block: the table's figures, in one unit
+                { assert ids.every { id -> def b = block(id); b.status == 'ok' && b.unit == table[id].bbsplit_unit && b.reads_in == table[id].bbsplit_reads_in && b.reads_kept == table[id].bbsplit_reads_kept && b.pct_kept == r2(table[id].bbsplit_pct_kept) } },
+                { assert ids.every { id -> block(id).other_genomes == [ [ name: 'copy', reads_assigned: table[id].genome1_reads, pct_assigned: r2(table[id].genome1_pct) ],
+                                                                        [ name: 'human', reads_assigned: 0, pct_assigned: 0.0 ] ] } },
+                // The read balance (PLAN.md 14.17 item 16): every read given to BBSplit is kept, removed to other
+                // genomes only, or unassigned; here every sample has ambiguous and unassigned reads
+                { assert ids.every { id -> def b = block(id); b.reads_in == b.reads_kept + b.reads_other_only + b.reads_unassigned } },
+                { assert ids.every { id -> def b = block(id); b.reads_ambiguous > 0 && b.reads_unassigned > 0 && b.reads_ambiguous <= b.reads_kept } },
+                { assert ids.every { id -> def b = block(id); b.reads_ambiguous == table[id].bbsplit_reads_ambiguous && b.reads_unassigned == table[id].bbsplit_reads_unassigned && b.pct_unassigned == r2(table[id].bbsplit_pct_unassigned) } },
+                // One other genome with reads: its assigned reads are the ambiguous kept ones plus those removed
+                { assert ids.every { id -> table[id].genome1_reads == table[id].bbsplit_reads_ambiguous + table[id].bbsplit_reads_other_only } },
+                // No new flag: the two flags only
+                { assert summary.samples.every { s -> s.flags.keySet() as List == [ 'alignment', 'read_depth' ] } },
+                // MultiQC General Statistics: the front columns, % kept directly before STAR's, "after BBSplit"
+                { assert visible.take(10).collect { c -> c.title } == [ 'Total reads', 'Reads after filtering', '% rRNA', '% Duplication', '% PF reads', '% Adapter',
+                                                                         '% Kept by BBSplit', 'Aligned reads (after BBSplit)', 'Uniq aligned reads (after BBSplit)', '% Aligned (after BBSplit)' ] },
+                { assert visible.drop(10).take(3).collect { c -> c.title } == [ 'Reads kept by BBSplit', 'Assigned to copy', 'Assigned to human' ] },
+                // MultiQC's stock BBSplit columns ("primary Assigned", in reads with both mates) are hidden
+                { assert !visible.any { c -> c.id.startsWith('bbtools_bbsplit-') } && columns.findAll { c -> c.id.startsWith('bbtools_bbsplit-') }*.id.sort() == [ 'bbtools_bbsplit-copy_assigned', 'bbtools_bbsplit-primary_assigned' ] },
+                { assert gs_head.contains('counted after BBSplit: STAR received only the reads BBSplit kept for the primary genome') },
+                // The Kraken note and the screening table say "after BBSplit"
+                { assert html.contains('BBSplit ran in this run, before STAR.') },
+                { assert html.contains('Library reads (after BBSplit)') },
+                // The BBSplit table section follows the BBTools section
+                { assert html.indexOf('id="mqc-module-section-bbmap"') < html.indexOf('id="mqc-module-section-bbsplit_kept"') },
+                { assert html.indexOf('id="mqc-module-section-bbsplit_kept"') < html.indexOf('id="mqc-module-section-star"') },
+                // BBSPLIT_TABLE reports on the versions topic (it runs before MultiQC)
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('BBSPLIT_TABLE:') }
+            )
+        }
+    }
+}

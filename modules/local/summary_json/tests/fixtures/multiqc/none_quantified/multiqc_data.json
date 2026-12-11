@@ -1,0 +1,32 @@
+{
+  "report_general_stats_data": {
+    "fastqc_raw": {
+      "PRJ042_S07": {
+        "total_sequences": 20.0
+      },
+      "PRJ042_S08": {
+        "total_sequences": 200.0
+      }
+    },
+    "fastp": {
+      "PRJ042_S07": {
+        "filtering_result_passed_filter_reads": 0.0
+      },
+      "PRJ042_S08": {
+        "filtering_result_passed_filter_reads": 200.0
+      }
+    }
+  },
+  "report_saved_raw_data": {
+    "multiqc_failed_samples_table": {
+      "PRJ042_S07": {
+        "stage": "trimming",
+        "reason": "no_reads"
+      },
+      "PRJ042_S08": {
+        "stage": "filtering",
+        "reason": "no_reads"
+      }
+    }
+  }
+}

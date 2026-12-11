@@ -37,9 +37,9 @@ nextflow_pipeline {
                 // Reference files are not published without --save_reference
                 { assert !new File(outdir, 'reference').exists() },
                 { assert !all_files.any { f -> f.name == 'genomeParameters.txt' } },
-                // Published by default (PLAN.md 14.16 items 8 and 12): exactly these top-level
-                // directories (Bracken runs for every sample in stub runs)
-                { assert outdir.list().sort() == [ 'bracken', 'kraken2', 'multiqc', 'pipeline_info', 'primary' ] },
+                // Published by default (PLAN.md 14.16 items 8 and 12, 14.17 item 9): exactly these
+                // top-level directories; kraken2/ and bracken/ only with --save_qc_files
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 // No bigWig tracks are computed without --save_bigwig
                 { assert !workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } }
             )
@@ -67,10 +67,226 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 // The four switches together add exactly these top-level directories (PLAN.md 14.16 item 12)
-                { assert outdir.list().sort() == [ 'bigwig', 'bracken', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'markduplicates',
-                                                   'multiqc', 'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'star' ] },
+                { assert outdir.list().sort() == [ 'bigwig', 'bracken', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'krona', 'markduplicates',
+                                                   'multiqc', 'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'secondary', 'star' ] },
                 { assert workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } },
                 { assert !all_files.any { f -> f.name == 'versions.yml' } }
+            )
+        }
+    }
+
+    // Task 12, tests T1 and T2 in one real run (the brief runs T2 on T1's output): the full pipeline
+    // with differential analysis, batch_col and genes_of_interest set, checked through the bundles,
+    // the report hooks, the console warnings and magic_summary.json. No snapshot (task 12 brief,
+    // section 3); unstable files are never checksummed.
+    test("T1 and T2 - full run with differential analysis, report hooks and summary from real data") {
+
+        when {
+            params {
+                outdir            = "$outputDir"
+                run_gsva          = true
+                run_wgcna         = true
+                run_string_ppi    = true
+                batch_col         = 'batch'
+                genes_of_interest = 'YAL038W,YAL005C,NOT_A_GENE'
+            }
+        }
+
+        then {
+            def ids       = [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S03', 'PRJ001_S04', 'PRJ001_S05' ]
+            def aid       = 'magic_rnaseq'
+            def outdir    = new File(params.outdir)
+            def slurp     = { f -> new groovy.json.JsonSlurper().parse(f) }
+            def tsv       = { f -> f.readLines().collect { line -> line.split('\t', -1) as List } }
+            def log_text  = new File("${metaDir}/nextflow.log").text
+            def console   = log_text.readLines().findAll { line -> line.contains('DE warning: ') }.collect { line -> line.substring(line.indexOf('DE warning: ')) }
+            def seven     = [ 'samples_missing_from_matrix', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design',
+                              'design_unfittable_after_drop', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            def code_of   = { w -> w.toString().split(':', 2)[0] }
+            def merged    = [ 'gene_counts', 'gene_tpm', 'gene_lengths', 'gene_counts_scaled', 'gene_counts_length_scaled',
+                              'transcript_counts', 'transcript_tpm' ].collect { t -> "salmon.merged.${t}.tsv".toString() }
+            def sec       = new File(outdir, 'secondary')
+            def bundles   = [ 'de', 'gsva', 'pathway', 'plots', 'wgcna' ]
+            def manifest  = bundles.collectEntries { b -> [ (b): slurp(new File(sec, "${b}/manifest.json")) ] }
+            def module_of = [ de: 'deseq2', plots: 'de_plots', pathway: 'pathway', gsva: 'gsva', wgcna: 'wgcna' ]
+            def de        = manifest.de
+            def resolved  = tsv(new File(sec, "de/tables/${aid}.contrasts.resolved.tsv"))
+            def res_col   = { row, col -> row[resolved[0].indexOf(col)] }
+            def res_row   = { cid -> resolved.drop(1).find { row -> row[0] == cid } }
+            // de_plots layout (PLAN.md 14.17 item 4): whole-analysis files at the top of plots/
+            def requested = tsv(new File(sec, "plots/${aid}.requested_genes.tsv"))
+            def gsva_rows = new File(sec, "gsva/tables/${aid}.custom.gsva_scores.tsv").readLines().drop(1).findAll { line -> line.trim() }
+            def versions  = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
+                .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            def mqc_html  = new File(outdir, 'multiqc/multiqc_report.html').text
+            // ORA expectations (a), (b1), (b2) and (c) of the brief's section 4.3
+            def pw        = manifest.pathway
+            def ora_min   = pw.params.ora_min_degs as int
+            def tested    = de.metrics.contrasts.collect { c -> c.contrast_id }
+            def analysed  = [ 'custom' ]   // species other with a GMT only (brief section 4.3)
+            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv (PLAN.md 14.17 item 5)
+            def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
+            def ora_rows  = []
+            ora_files(new File(sec, 'pathway')).each { f ->
+                def t = tsv(f)
+                t.drop(1).findAll { row -> row.size() > 1 }.each { row -> ora_rows << [ cid: row[t[0].indexOf('contrast_id')], db: row[t[0].indexOf('db')], dir: row[t[0].indexOf('direction')], n_query: row[t[0].indexOf('n_query')] as int ] }
+            }
+            def skips     = pw.warnings.findAll { w -> w.startsWith('ora_skipped_few_degs:') }.collect { w -> def p = w.split(':'); [ cid: p[1], db: p[2], dir: p[3] ] }
+            def deg_count = { cid, dir ->
+                def t = tsv(new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv"))
+                def i_padj = t[0].indexOf('padj')
+                def i_lfc  = t[0].indexOf('log2FoldChange')
+                t.drop(1).count { row ->
+                    def padj = row[i_padj] == 'NA' ? null : row[i_padj] as double
+                    def lfc  = row[i_lfc] == 'NA' ? null : row[i_lfc] as double
+                    // The DEG rule at the default --de_lfc 0 (PLAN.md 14.17 item 6): padj < 0.05 and a non-zero fold change
+                    padj != null && lfc != null && padj < 0.05 && lfc != 0 && (dir == 'all' || (dir == 'up' ? lfc > 0 : lfc < 0))
+                }
+            }
+            // Report hooks (PLAN.md 14.10 item 13, 14.11 item 15)
+            def report    = new File(sec, 'magic_rnaseq_report.html')
+            def html      = report.text
+            def modules   = (html =~ /data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
+            def art_ids   = (html =~ /data-magic-artifact="([^"]+)"/).collect { m -> m[1] }
+            def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
+            def first_mod = html.indexOf('data-magic-module=')
+            def box_text  = { code ->
+                def start = html.indexOf("data-magic-warning=\"${code}\"")
+                def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_mod ].findAll { p -> p > start }
+                html.substring(start, ends.min()).replaceAll(/<[^>]+>/, ' ')
+            }
+            def all_artifacts = manifest.values().collectMany { m -> m.artifacts }
+            def embedded  = all_artifacts.findAll { a -> (a.type == 'plot' && a.format == 'png') || a.type == 'table' }.collect { a -> a.id }
+            def boxed     = [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_low_replicates',
+                              'contrast_skipped_unfittable_design', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            // T2: the summary against the schema, the real MultiQC data and the real manifests
+            def summary_file = new File(outdir, 'pipeline_info/magic_summary.json')
+            def summary   = slurp(summary_file)
+            def stext     = summary_file.text
+            def schema    = slurp(new File("${baseDir}/assets/summary.schema.json"))
+            def req       = { node -> node.required as List }
+            def sdef      = schema.properties.samples.items.'$ref' ? schema.'$defs'[schema.properties.samples.items.'$ref'.tokenize('/')[-1]] : schema.properties.samples.items
+            def cdef      = schema.properties.de.properties.contrasts.items.'$ref' ? schema.'$defs'[schema.properties.de.properties.contrasts.items.'$ref'.tokenize('/')[-1]] : schema.properties.de.properties.contrasts.items
+            def mqc       = slurp(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def star      = mqc.report_general_stats_data.star
+            def picard    = mqc.report_general_stats_data.picard
+            def manifest_version = (new File("${baseDir}/nextflow.config").text =~ /(?m)^\s*version\s*=\s*'([^']+)'/)[0][1]
+            def flag_for  = { v, p, w -> v == null ? 'na' : v >= p ? 'pass' : v >= w ? 'warn' : 'fail' }
+            def worst     = { flags -> [ 'fail', 'warn', 'na', 'pass' ].find { f -> f in flags } }
+            def near      = { a, b -> Math.abs((a as double) - (b as double)) <= 0.0051 }
+            def th        = summary.qc.thresholds
+            def name_ok   = { n -> n ==~ /^[A-Za-z0-9 _.:()\[\]\/+-]{1,120}$/ }
+            def groups    = de.metrics.replicate_correlation
+            def non_null  = groups.findAll { g -> g.min_spearman != null }.collect { g -> g.min_spearman as double }
+            def ws        = System.getenv('MAGIC_WS') ?: new File(baseDir.toString()).canonicalFile.parentFile.path
+
+            assert workflow.success
+            assertAll(
+                // ---------------------------------------------------------------- T1: run and layout
+                { assert log_text.contains('STRING_PPI will not run') },
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
+                { assert !mqc_html.contains('id="mqc-module-section-failed_samples"') && !mqc_html.contains('id="failed_samples_table"') },
+                { assert new File(outdir, 'multiqc/multiqc_data/multiqc_data.json').isFile() },
+                { assert new File(outdir, 'primary').list().sort() == (merged + [ 'salmon', 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).sort() },
+                { assert !new File(outdir, 'primary').list().any { n -> n.startsWith("${aid}.") } },
+                { assert new File(outdir, 'primary/salmon.merged.gene_counts.tsv').readLines()[0].split('\t') as List == [ 'gene_id', 'gene_name' ] + ids },
+                { assert new File(outdir, 'primary/tx2gene.tsv').readLines()[0].split('\t') as List == [ 'transcript_id', 'gene_id', 'gene_name' ] },
+                { assert sec.list().sort() == [ 'de', 'gsva', 'magic_rnaseq_report.html', 'pathway', 'plots', 'wgcna' ] },
+                // Every bundle: schema_version, status vocabulary, every artifact path exists in the bundle
+                { assert bundles.every { b -> manifest[b].schema_version == '1.0' && manifest[b].status in [ 'ok', 'empty', 'skipped' ] } },
+                { assert bundles.every { b -> manifest[b].artifacts.every { a -> new File(sec, "${b}/${a.path}").exists() } } },
+                // de
+                { assert de.params.batch_col == 'batch' && de.params.min_replicates == 2 && de.params.allow_missing_samples == true },
+                { assert res_col(res_row('RAP1_UNINDUCED_vs_WT'), 'resolved_formula') == '~batch + condition' },
+                { assert res_col(res_row('RAP1_IAA_30M_vs_WT'), 'resolved_as') == 'skipped' },
+                { assert tested == [ 'RAP1_UNINDUCED_vs_WT' ] },
+                { assert tsv(new File(sec, "de/tables/${aid}.de_summary.tsv")).drop(1).collect { row -> row[0] } == [ 'RAP1_UNINDUCED_vs_WT' ] },
+                { assert !new File(sec, "de/tables/${aid}.RAP1_IAA_30M_vs_WT.deseq2.results.tsv").exists() },
+                { assert de.warnings.take(2) == [ 'low_replication:RAP1_UNINDUCED_vs_WT', 'contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
+                { assert !de.warnings.any { w -> code_of(w) in [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_unfittable_design' ] } },
+                { assert !de.artifacts.any { a -> a.id == 'deseq2.samples_removed' } && !new File(sec, "de/tables/${aid}.samples_removed.tsv").exists() },
+                { assert new File(sec, "de/tables/${aid}.vst_batch_corrected.tsv").isFile() },
+                { assert groups.collect { g -> [ g.group, g.n ] } == [ [ 'RAP1_IAA_30M', 1 ], [ 'RAP1_UNINDUCED', 2 ], [ 'WT', 2 ] ] },
+                { assert groups[0].min_spearman == null },
+                // Console: one line per selected de warning, in manifest order, and no other
+                { assert console == de.warnings.findAll { w -> code_of(w) in seven }.collect { w -> "DE warning: ${w}".toString() } },
+                { assert console.take(2) == [ 'DE warning: low_replication:RAP1_UNINDUCED_vs_WT', 'DE warning: contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
+                // plots
+                { assert manifest.plots.artifacts.any { a -> a.kind == 'pca_batch_corrected' } },
+                { assert manifest.plots.params.n_requested_genes == 3 && manifest.plots.warnings.contains('requested_genes_not_found:1') },
+                { assert requested.size() == 4 && requested.drop(1).count { row -> row[requested[0].indexOf('status')] == 'not_found' } == 1 },
+                { assert manifest.plots.artifacts.any { a -> a.id == 'de_plots.gene_expression.RAP1_UNINDUCED_vs_WT.requested_p1.png' } },
+                // pathway: the ORA minimum at its default and the ORA expectations
+                { assert ora_min == 25 },
+                { assert ora_rows.every { r -> r.n_query >= ora_min } },
+                { assert !skips.any { s -> ora_rows.any { r -> r.cid == s.cid && r.db == s.db && r.dir == s.dir } } },
+                { assert skips.every { s -> s.cid in tested && s.db in analysed && s.dir in [ 'up', 'down', 'all' ] } && skips.unique(false).size() == skips.size() },
+                { assert tested.every { cid -> [ 'up', 'down', 'all' ].every { dir -> deg_count(cid, dir) >= ora_min || !ora_rows.any { r -> r.cid == cid && r.dir == dir } } } },
+                // gsva: the gsva_dbs fallback to pathway_dbs, the GMT sets scored
+                { assert manifest.gsva.status == 'ok' && manifest.gsva.params.gmt_id_type == 'ensembl' },
+                { assert manifest.gsva.params.dbs == 'hallmark,c2,kegg,reactome,go_bp,go_mf,go_cc' },
+                { assert gsva_rows.size() == 4 },
+                // wgcna
+                { assert manifest.wgcna.status == 'skipped' && manifest.wgcna.status_reason == 'too_few_samples' },
+                // report hooks
+                { assert report.length() > 10000 },
+                { assert modules.collect { m -> m[0] }.sort() == [ 'de_plots', 'deseq2', 'gsva', 'pathway', 'wgcna' ] },
+                { assert modules.every { m -> m[1] == manifest[module_of.find { k, v -> v == m[0] }.key].status } },
+                { assert bundles.findAll { b -> manifest[b].status == 'ok' }.every { b -> art_ids.any { id -> manifest[b].artifacts.any { a -> a.id == id } } } },
+                { assert art_ids.every { id -> id in embedded && !id.endsWith('.pdf') } },
+                { assert warn_pos.every { w -> w[1] < first_mod } },
+                { assert warn_pos.collect { w -> w[0] }.unique(false).size() == warn_pos.size() },
+                { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
+                { assert warn_pos.collect { w -> w[0] }.containsAll([ 'contrast_skipped_low_replicates', 'low_replication' ]) },
+                { assert box_text('contrast_skipped_low_replicates').contains('RAP1_IAA_30M_vs_WT') },
+                { assert box_text('low_replication').contains('RAP1_UNINDUCED_vs_WT') },
+                // versions.yml of every process on the topic is collated; SUMMARY_JSON (after MultiQC) is not
+                { assert [ 'TXIMPORT', 'CUSTOM_TX2GENE', 'DESEQ2', 'QUARTO_REPORT' ].every { p -> versions.contains(p) } },
+                { assert !versions.contains('SUMMARY_JSON') },
+                // ---------------------------------------------------------------- T2: magic_summary.json
+                { assert summary.keySet() as List == req(schema) },
+                { assert summary.qc.keySet() as List == req(schema.properties.qc) },
+                { assert th.keySet() as List == req(schema.properties.qc.properties.thresholds) },
+                { assert summary.samples.every { s -> s.keySet() as List == req(sdef) && s.flags.keySet() as List == req(sdef.properties.flags) && s.kraken.keySet() as List == req(sdef.properties.kraken) } },
+                { assert summary.samples.every { s -> s.kraken.top_hits.every { h -> h.keySet() as List == req(sdef.properties.kraken.properties.top_hits.items) } } },
+                { assert summary.de.keySet() as List == req(schema.properties.de) },
+                { assert summary.de.contrasts.every { c -> c.keySet() as List == req(cdef) && c.top_pathways.every { p -> p.keySet() as List == req(cdef.properties.top_pathways.items) } } },
+                { assert summary.de.replicate_correlation.keySet() as List == req(schema.properties.de.properties.replicate_correlation) },
+                { assert summary.optional_modules.keySet() as List == req(schema.properties.optional_modules) },
+                { assert summary.omitted.keySet() as List == req(schema.properties.omitted) },
+                { assert summary.pipeline == 'magic-rnaseq' && summary.pipeline_version == manifest_version && summary.analysis_id == aid },
+                { assert summary.sample_count == 5 && summary.samples.collect { s -> s.id } as Set == ids as Set },
+                { assert summary.samples.every { s -> s.pipeline_status == 'ok' } && summary.qc.n_dropped == 0 },
+                { assert summary.qc.n_pass + summary.qc.n_warn + summary.qc.n_fail + summary.qc.n_na == summary.sample_count },
+                { assert th.collectEntries { k, v -> [ (k): v as double ] } == [ pass_uniquely_mapped_pct: 80.0d, warn_uniquely_mapped_pct: 50.0d, pass_aligned_reads: 30000000.0d,
+                                                                                warn_aligned_reads: 5000000.0d, pass_replicate_spearman: 0.9d, warn_replicate_spearman: 0.8d ] },
+                { assert !stext.contains('reads_after_trimming') && !stext.contains('salmon_mapped_pct') && !stext.contains('quantification') },
+                { assert summary.samples.every { s -> [ s.uniquely_mapped_pct, s.aligned_reads, s.duplication_pct ].every { v -> v != null } } },
+                { assert summary.samples.every { s -> [ s.uniquely_mapped_pct, s.duplication_pct ].every { v -> v >= 0 && v <= 100 } } },
+                { assert summary.samples.every { s -> near(s.uniquely_mapped_pct, star[s.id].uniquely_mapped_percent) } },
+                { assert summary.samples.every { s -> s.aligned_reads instanceof Integer || s.aligned_reads instanceof Long } },
+                { assert summary.samples.every { s -> s.aligned_reads == Math.round((star[s.id].uniquely_mapped as double) + (star[s.id].multimapped as double)) } },
+                { assert summary.samples.every { s -> near(s.duplication_pct, 100.0d * (picard[s.id].PERCENT_DUPLICATION as double)) } },
+                { assert summary.samples.every { s -> s.flags.alignment == flag_for(s.uniquely_mapped_pct, th.pass_uniquely_mapped_pct, th.warn_uniquely_mapped_pct) } },
+                { assert summary.samples.every { s -> s.flags.read_depth == flag_for(s.aligned_reads, th.pass_aligned_reads, th.warn_aligned_reads) && s.flags.read_depth == 'fail' } },
+                { assert summary.samples.every { s -> s.qc_status == worst(s.flags.values()) } },
+                { assert summary.samples.every { s -> s.kraken.status in [ 'ok', 'no_data' ] && s.kraken.top_hits.size() <= 5 && s.kraken.top_hits.every { h -> name_ok(h.name) } } },
+                { assert summary.samples.findAll { s -> s.kraken.status == 'no_data' }.every { s -> s.kraken.top_hits == [] } },
+                { assert summary.de.status == 'ok' && summary.de.status_reason == null },
+                { assert summary.de.contrasts.collect { c -> c.contrast_id } == tested },
+                { assert summary.de.contrasts.every { c -> c.alpha == 0.05 && c.lfc_threshold == 0.0 && c.top_pathways.size() <= 5 } },
+                { assert summary.de.contrasts.every { c -> def m = de.metrics.contrasts.find { x -> x.contrast_id == c.contrast_id }; c.n_up == m.n_up && c.n_down == m.n_down } },
+                // The default DEG rule (--de_lfc 0): n_up / n_down count padj < 0.05 with any non-zero fold change
+                { assert de.metrics.contrasts.every { m -> m.lfc_threshold == 0 && m.n_up == deg_count(m.contrast_id, 'up') && m.n_down == deg_count(m.contrast_id, 'down') } },
+                { assert summary.de.skipped_contrasts == [ 'RAP1_IAA_30M_vs_WT' ] },
+                { assert summary.de.warnings == de.warnings.findAll { w -> w ==~ /^[a-z][a-z0-9_]{0,63}(:[A-Za-z0-9_.-]{1,64})?$/ } },
+                { assert summary.de.replicate_correlation.groups == groups },
+                { assert summary.de.replicate_correlation.min_spearman == non_null.min() },
+                { assert summary.de.replicate_correlation.flag == flag_for(non_null.min(), th.pass_replicate_spearman, th.warn_replicate_spearman) },
+                { assert summary.optional_modules == [ gsva: 'ok', wgcna: 'skipped', string_ppi: 'not_run' ] },
+                { assert summary.omitted == [ sample_ids: 0, contrast_ids: 0, names_replaced: 0 ] },
+                { assert !stext.contains(ws) }
             )
         }
     }

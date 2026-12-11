@@ -1,0 +1,26 @@
+{
+    "stub": {
+        "content": [
+            [
+                "versions.yml:md5,4c6d582f636d1eeeecc68019a64eb50d"
+            ]
+        ],
+        "timestamp": "2026-12-11T00:27:36.52861549",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    },
+    "copy without the top-level manifest": {
+        "content": [
+            [
+                "versions.yml:md5,4c6d582f636d1eeeecc68019a64eb50d"
+            ]
+        ],
+        "timestamp": "2026-12-11T00:27:33.676829109",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.5"
+        }
+    }
+}

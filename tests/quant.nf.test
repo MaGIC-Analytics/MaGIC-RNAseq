@@ -42,8 +42,9 @@ nextflow_pipeline {
             }
             assert workflow.success
             assertAll(
-                // Published by default: exactly these top-level directories (no Bracken: no yeast read is classified)
-                { assert outdir.list().sort() == [ 'kraken2', 'multiqc', 'pipeline_info', 'primary' ] },
+                // Published by default: exactly these top-level directories (the screen as Krona plots;
+                // kraken2/ and bracken/ only with --save_qc_files, PLAN.md 14.17 item 9)
+                { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").exists() } },
                 { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").readLines().size() > 1 } },
                 // The unpublished QC files still reach MultiQC

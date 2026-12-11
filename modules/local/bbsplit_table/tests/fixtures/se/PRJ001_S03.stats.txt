@@ -1,0 +1,2 @@
+#name	%unambiguousReads	unambiguousMB	%ambiguousReads	ambiguousMB	unambiguousReads	ambiguousReads	assignedReads	assignedBases
+primary	97.38709	4.747614	0.00000	0.000000	47633	0	47633	4747614

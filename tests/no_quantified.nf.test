@@ -1,0 +1,82 @@
+// A summary is always written (PLAN.md 14.17 item 3): no sample reaches quantification, because
+// every sample of the samplesheet is task 09's fixture that fastp empties. The tests write their
+// own samplesheet with the five sample IDs of the test metadata, so that the differential
+// analysis is requested with a design that matches the samplesheet. The run ends without an
+// error, TXIMPORT and the differential analysis do not run, and magic_summary.json states that
+// no sample was quantified.
+nextflow_pipeline {
+
+    name "Test pipeline with no sample quantified"
+    script "../main.nf"
+    tag "pipeline"
+    tag "no_quantified"
+
+    test("T14 - differential analysis requested, no sample quantified") {
+
+        when {
+            params {
+                // outdir first: nf-core lint's nf_test_content check stops reading at the first line ending in '}'
+                outdir = "$outputDir"
+                def sheet = new File("${outputDir}/input/samplesheet_all_empty.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = ([ 'sample,fastq_1,fastq_2,strandedness' ] + (1..5).collect { i ->
+                    "PRJ001_S0${i},${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse".toString()
+                }).join('\n') + '\n'
+                input = sheet.toString()
+            }
+        }
+
+        then {
+            def ids     = (1..5).collect { i -> "PRJ001_S0${i}".toString() }
+            def outdir  = new File(params.outdir)
+            def ran     = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ || t.name ==~ /${proc}( .*)?/ } }
+            def summary = new groovy.json.JsonSlurper().parse(new File(outdir, 'pipeline_info/magic_summary.json'))
+            assert workflow.success
+            assertAll(
+                { assert new File(outdir, 'pipeline_info/failed_samples.tsv').readLines() == [ 'sample\tstage\treason' ] + ids.collect { id -> "${id}\ttrimming\tno_reads".toString() } },
+                // Nothing reached quantification or the differential analysis
+                { assert !ran('TXIMPORT') && !ran('CUSTOM_TX2GENE') && !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') },
+                { assert ran('MULTIQC') && ran('SUMMARY_JSON') },
+                { assert !new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('TXIMPORT:') },
+                { assert !new File(outdir, 'secondary').exists() },
+                // The summary says so: de empty with its own reason, every sample dropped
+                { assert summary.de == [ status: 'empty', status_reason: 'no_samples_quantified', contrasts: [], skipped_contrasts: [], warnings: [],
+                                         replicate_correlation: [ min_spearman: null, flag: 'na', groups: [] ] ] },
+                { assert summary.sample_count == 5 && summary.qc.n_dropped == 5 && summary.qc.n_fail == 5 },
+                { assert summary.samples.collect { s -> s.id } == ids },
+                { assert summary.samples.every { s -> s.pipeline_status == 'dropped_no_reads' && s.qc_status == 'fail' } },
+                { assert summary.samples.every { s -> s.bbsplit.status == 'not_run' && s.kraken.status == 'not_run' } },
+                { assert summary.optional_modules == [ gsva: 'not_run', wgcna: 'not_run', string_ppi: 'not_run' ] }
+            )
+        }
+    }
+
+    test("T15 - QC only, no sample quantified") {
+
+        config "./bamqc_multiqc_no_de.config"
+
+        when {
+            params {
+                outdir = "$outputDir"
+                def sheet = new File("${outputDir}/input/samplesheet_all_empty.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = ([ 'sample,fastq_1,fastq_2,strandedness' ] + (1..2).collect { i ->
+                    "PRJ001_S0${i},${baseDir}/subworkflows/local/fastq_preprocess/tests/fixtures/zero_after_trim.fastq.gz,,reverse".toString()
+                }).join('\n') + '\n'
+                input = sheet.toString()
+            }
+        }
+
+        then {
+            def outdir  = new File(params.outdir)
+            def summary = new groovy.json.JsonSlurper().parse(new File(outdir, 'pipeline_info/magic_summary.json'))
+            assert workflow.success
+            assertAll(
+                { assert summary.de == [ status: 'not_run', status_reason: null, contrasts: [], skipped_contrasts: [], warnings: [],
+                                         replicate_correlation: [ min_spearman: null, flag: 'na', groups: [] ] ] },
+                { assert summary.sample_count == 2 && summary.qc.n_dropped == 2 },
+                { assert summary.samples.every { s -> s.pipeline_status == 'dropped_no_reads' } }
+            )
+        }
+    }
+}
