@@ -108,6 +108,19 @@ a group of fewer than 3 samples gets `low_replication:<contrast>`. Rows that use
 not group-checked. If no contrast can be tested, DESeq2 ends `empty` with the reason
 `no_contrasts_testable`; the exploratory plots are still drawn.
 
+### Size factors (`--de_sf_type`)
+
+`--de_sf_type ratio` (the default) uses DESeq2's median-of-ratios size factors, the standard for
+bulk RNA-seq. They cannot be computed when every gene that passes the filter has a zero count in
+at least one sample (sparse counts, such as pseudobulk from single-cell or spatial data). The
+pipeline then falls back automatically to `poscounts` (geometric means over each gene's positive
+counts) for every fit, the normalized counts and the VST, and reports the warning
+`size_factors_poscounts_fallback` in the `deseq2` manifest, a warning box in the report,
+`de.warnings` in `magic_summary.json` and a console line. On bulk RNA-seq the fallback usually
+means that a sample has very few reads. `--de_sf_type poscounts` uses `poscounts` always, without
+a warning. The `deseq2` manifest records the requested type (`params.sf_type`) and the type used
+(`metrics.sf_type_used`).
+
 ### Dropped samples
 
 A sample with no reads left after fastp (stage `trimming`) or after BBSplit / SortMeRNA (stage
@@ -124,8 +137,8 @@ computed under `~ 1` (`design_unfittable_after_drop`), so the exploratory figure
 After the differential analysis the pipeline prints one line `DE warning: <warning>` for each
 warning of the `deseq2` manifest whose code is `samples_missing_from_matrix`,
 `contrast_skipped_low_replicates`, `contrast_skipped_unfittable_design`,
-`design_unfittable_after_drop`, `low_replication`, `dispersion_fit_fallback` or
-`vst_log2_fallback`, in manifest order, for example
+`design_unfittable_after_drop`, `low_replication`, `size_factors_poscounts_fallback`,
+`dispersion_fit_fallback` or `vst_log2_fallback`, in manifest order, for example
 `DE warning: low_replication:treated_vs_control`. The same conditions have warning boxes in the
 report. Other codes are recorded in the manifest only.
 

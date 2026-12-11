@@ -8,7 +8,7 @@ nextflow_function {
     function "deWarningLines"
     tag "functions"
 
-    test("T14 - the seven console codes in manifest order") {
+    test("T14 - the eight console codes in manifest order") {
 
         when {
             function {
@@ -20,6 +20,7 @@ nextflow_function {
                     'contrast_skipped_low_replicates:c2',
                     'contrast_skipped_unfittable_design:c3',
                     'batch_correction_skipped_confounded',
+                    'size_factors_poscounts_fallback',
                     'dispersion_fit_fallback',
                     'vst_small_matrix_fallback',
                     'vst_log2_fallback',
@@ -38,6 +39,7 @@ nextflow_function {
                 'DE warning: low_replication:c1',
                 'DE warning: contrast_skipped_low_replicates:c2',
                 'DE warning: contrast_skipped_unfittable_design:c3',
+                'DE warning: size_factors_poscounts_fallback',
                 'DE warning: dispersion_fit_fallback',
                 'DE warning: vst_log2_fallback'
             ]

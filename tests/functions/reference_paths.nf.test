@@ -1,0 +1,118 @@
+// Start-up existence checks of reference paths in validateStartup() (task 15 brief, item C3;
+// PLAN.md 14.18 item 5). The function runs no pipeline, so this file lives in tests/functions/,
+// which nf-core lint's nf_test_content check does not scan (PLAN.md 14.14 item 9).
+//
+// Every test builds a plain params map. Existing local files are this repository's own files
+// (projectDir is the repository root, where nf-test.config is); missing paths are under
+// projectDir/tests/functions/does_not_exist/, which is never created. URLs use the reserved
+// top-level domain .invalid, which never resolves: a test that touched the network would fail.
+nextflow_function {
+
+    name "Test function validateStartup (reference paths)"
+    script "../../subworkflows/local/utils_nfcore_rnaseq_pipeline/main.nf"
+    function "validateStartup"
+    tag "functions"
+
+    test("C3 - missing FASTA from the command line") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    fasta              : '${projectDir}/tests/functions/does_not_exist/genome.fa',
+                    gtf                : '${projectDir}/main.nf',
+                    skip_kraken        : true,
+                    bracken_read_length: 100
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert function.failed
+            def out = (function.stdout + function.stderr).join('\\n')
+            assert out.contains("--fasta '${projectDir}/tests/functions/does_not_exist/genome.fa' does not exist")
+        }
+    }
+
+    test("C3 - missing kraken_db from a genome entry") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    genome             : 'PRJ042_GENOME',
+                    genomes            : [
+                        PRJ042_GENOME: [
+                            fasta    : '${projectDir}/main.nf',
+                            gtf      : '${projectDir}/main.nf',
+                            kraken_db: '${projectDir}/tests/functions/does_not_exist/kraken_db'
+                        ]
+                    ],
+                    skip_kraken        : false,
+                    bracken_read_length: 100
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert function.failed
+            def out = (function.stdout + function.stderr).join('\\n')
+            assert out.contains("--genome PRJ042_GENOME: kraken_db '${projectDir}/tests/functions/does_not_exist/kraken_db' does not exist")
+            assert !out.contains('kmer_distrib')
+        }
+    }
+
+    test("C3 - URL values are left to Nextflow") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    fasta              : 'https://reference.invalid/genome.fa',
+                    gtf                : 'https://reference.invalid/genes.gtf.gz',
+                    transcript_fasta   : 's3://reference-bucket.invalid/transcripts.fa',
+                    kraken_db          : 'https://reference.invalid/kraken2_bracken.tar.gz',
+                    skip_kraken        : false,
+                    bracken_read_length: 100
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert function.success
+        }
+    }
+
+    test("C3 - references unused by a toggle are left alone") {
+
+        when {
+            function {
+                """
+                input[0] = [
+                    fasta               : '${projectDir}/main.nf',
+                    gtf                 : '${projectDir}/main.nf',
+                    kraken_db           : '${projectDir}/tests/functions/does_not_exist/kraken_db',
+                    skip_kraken         : true,
+                    bracken_read_length : 100,
+                    bbsplit_index       : '${projectDir}/tests/functions/does_not_exist/bbsplit_index',
+                    run_bbsplit         : false,
+                    sortmerna_index     : '${projectDir}/tests/functions/does_not_exist/sortmerna_index',
+                    sortmerna_fasta_list: '${projectDir}/tests/functions/does_not_exist/rrna.txt',
+                    run_sortmerna       : false
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assert function.success
+        }
+    }
+}

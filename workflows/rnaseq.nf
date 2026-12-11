@@ -427,7 +427,7 @@ def bundlePublishName(dir_name) {
 //
 // Console lines for the warnings of a deseq2 manifest (PLAN.md 14.11 item 7): one line
 // "DE warning: <warning>" per entry whose code (the part before the first ':') is one of the
-// seven listed below, in the given (manifest) order; every other code gives no line.
+// eight listed below, in the given (manifest) order; every other code gives no line.
 //
 def deWarningLines(warnings) {
     def console_codes = [
@@ -436,6 +436,7 @@ def deWarningLines(warnings) {
         'contrast_skipped_unfittable_design',
         'design_unfittable_after_drop',
         'low_replication',
+        'size_factors_poscounts_fallback',
         'dispersion_fit_fallback',
         'vst_log2_fallback'
     ]

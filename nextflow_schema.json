@@ -348,6 +348,17 @@
                     "help_text": "A contrast is skipped when its reference or target group has fewer samples than this: it gets no results table, is marked resolved_as skipped in the resolved contrasts table, and is reported as the warning contrast_skipped_low_replicates with the contrast ID in the deseq2 manifest, a warning box of the report, de.skipped_contrasts of magic_summary.json and a 'DE warning:' console line. A tested contrast with a group of fewer than 3 samples is reported as low_replication with the contrast ID. Rows that use the comparison column are not group-checked.",
                     "fa_icon": "fas fa-users"
                 },
+                "de_sf_type": {
+                    "type": "string",
+                    "default": "ratio",
+                    "enum": [
+                        "ratio",
+                        "poscounts"
+                    ],
+                    "description": "DESeq2 size-factor type: median of ratios (ratio) or poscounts.",
+                    "help_text": "ratio is DESeq2's median-of-ratios method, the standard for bulk RNA-seq. It cannot be computed when every gene that passes the filter has a zero count in at least one sample (sparse counts such as pseudobulk from single-cell or spatial data); ratio then falls back automatically to poscounts (geometric means over the positive counts of each gene) for every fit of the run, and the run reports the warning size_factors_poscounts_fallback in the deseq2 manifest, a warning box of the report, de.warnings of magic_summary.json and a 'DE warning:' console line. poscounts is used for every run that requests it, without a warning. The deseq2 manifest records the requested type (params.sf_type) and the type used (metrics.sf_type_used).",
+                    "fa_icon": "fas fa-balance-scale"
+                },
                 "genes_of_interest": {
                     "type": "string",
                     "description": "Genes to plot: a comma-separated list or a file with one gene per line (gene_id, unversioned gene_id or gene_name).",

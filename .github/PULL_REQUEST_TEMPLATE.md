@@ -6,7 +6,7 @@ Many thanks for contributing to magic/rnaseq!
 Please fill in the appropriate checklist below (delete whatever is not relevant).
 These are the most common things requested on pull requests (PRs).
 
-Remember that PRs should be made against the dev branch, unless you're preparing a pipeline release.
+Remember that PRs should be made against the main branch (the repository has no other long-lived branch).
 
 Learn more about contributing: [CONTRIBUTING.md](https://github.com/MaGIC-Analytics/MaGIC-RNAseq/tree/main/docs/CONTRIBUTING.md)
 -->

@@ -163,6 +163,39 @@ def resolveReferences(pipeline_params) {
 }
 
 //
+// One message per reference path that this run uses, that is local and that does not exist
+// (PLAN.md 14.18 item 5). A value with a URL scheme (https://, s3://, ...) is left to Nextflow,
+// so a start never depends on the network; a reference that a toggle makes unused is not
+// checked. A value that came from the --genome entry (its parameter is unset) names the key.
+//
+def missingReferenceMessages(pipeline_params, refs) {
+    def run_sortmerna = pipeline_params.run_sortmerna ? true : false
+    def used = [
+        fasta               : true,
+        gtf                 : true,
+        transcript_fasta    : true,
+        gene_bed            : true,
+        star_index          : true,
+        salmon_index        : true,
+        kraken_db           : !pipeline_params.skip_kraken,
+        bbsplit_index       : pipeline_params.run_bbsplit ? true : false,
+        sortmerna_index     : run_sortmerna,
+        sortmerna_fasta_list: run_sortmerna
+    ]
+    return used
+        .findAll { key, is_used -> is_used && refs.get(key) }
+        .collect { key, _is_used -> [ key, refs.get(key).toString() ] }
+        .findAll { entry -> !(entry[1] ==~ /^[A-Za-z][A-Za-z0-9+.-]*:\/\/.*/) }
+        .findAll { entry -> !file(entry[1], checkIfExists: false).exists() }
+        .collect { entry ->
+            def from_genome = pipeline_params.get(entry[0]) == null
+            from_genome
+                ? "--genome ${pipeline_params.genome}: ${entry[0]} '${entry[1]}' does not exist"
+                : "--${entry[0]} '${entry[1]}' does not exist"
+        }
+}
+
+//
 // True when any samplesheet row asks for strandedness inference
 //
 def samplesheetHasAutoStrandedness(input) {
@@ -284,6 +317,13 @@ def validateStartup(pipeline_params, samples) {
     def run_kraken = !pipeline_params.skip_kraken
     if (run_kraken && !refs.kraken_db) {
         error("--kraken_db is required unless --skip_kraken is set")
+    }
+
+    // Every resolved, used, local reference path exists (PLAN.md 14.18 item 5); before Rule 2,
+    // so a missing database is reported as missing and not as a database without kmer_distrib
+    def missing_refs = missingReferenceMessages(pipeline_params, refs)
+    if (missing_refs) {
+        error(missing_refs.join('\n'))
     }
 
     // Rule 2, directory form (an archive is checked after unpacking, in PREPARE_REFERENCE)

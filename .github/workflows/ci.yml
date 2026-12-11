@@ -1,0 +1,134 @@
+# magic-rnaseq CI: nf-core pipeline lint, Nextflow lint, nf-test in shards.
+#
+# STATUS: this workflow has NEVER been run. It was written in task 15 (Part C) of the
+# magic-rnaseq v1.0 build to replace the nf-core template's eight workflows, and it could not be
+# executed locally (PLAN.md 14.18 item 2). It needs:
+#   - the ghcr.io/magic-analytics/magic-r-* images that the magic modules name public on GHCR
+#     (the pipeline tests pull them);
+#   - MaGIC-Analytics/MaGIC-TestData readable by this workflow. If it is not public, define the
+#     repository secret MAGIC_CI_READ_TOKEN (a read-only token) and the checkout below uses it
+#     instead of github.token. MaGIC-RNAseq itself is public, so checking it out needs no token.
+#
+# Model: MaGIC-Modules' .github/workflows/ci.yml (same action pins, checkout layout, permissions,
+# concurrency and token fallback). Tool versions are those of the workspace's magic-devtools
+# image: nf-core/tools 4.2.2, Nextflow 26.10.5, nf-test 0.9.5.
+#
+# Test-data layout: the test profile reads magic fixtures through params.magic_testdata_base,
+# set from MAGIC_TESTDATA_BASE (conf/test.config). Fixture directories cannot be served by
+# raw.githubusercontent.com, so the nf-test job checks out MaGIC-TestData beside this repository
+# and MAGIC_TESTDATA_BASE points at that checkout: an absolute path with no trailing slash, the
+# same form the local nfx wrapper exports.
+#
+# Shards: nf-test's own --shard i/n (round-robin over the ordered list of test cases). Every test
+# of the suite stays within the test profile's limits (4 CPUs, 15 GB), which fit a 4-core 16 GB
+# hosted runner. The shard count and its reasons are in the matrix comment below.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAGIC_TESTDATA_BASE: ${{ github.workspace }}/magic-testdata
+  NXF_ANSI_LOG: false
+
+jobs:
+  lint:
+    name: nf-core and Nextflow lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MaGIC-RNAseq
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: magic-rnaseq
+          persist-credentials: false
+
+      # nf-core/tools runs from its public image (no pip install); the image also carries
+      # Nextflow. -e USER is required: the image crashes with "No username set in the
+      # environment" for a uid without a passwd entry. NFCORE_NO_VERSION_CHECK=1 stops the
+      # release check on every call.
+      - name: nf-core pipelines lint
+        working-directory: magic-rnaseq
+        run: |
+          docker run --rm --network host -u "$(id -u):$(id -g)" \
+            -e USER="$(id -un)" -e NFCORE_NO_VERSION_CHECK=1 \
+            -e HOME=/tmp/h -e NXF_HOME=/tmp/h/.nextflow -e NXF_VER=26.10.5 -e MAGIC_TESTDATA_BASE \
+            -v "$PWD:$PWD" -w "$PWD" --entrypoint nf-core nfcore/tools:4.2.2 pipelines lint
+
+      - name: nextflow lint
+        working-directory: magic-rnaseq
+        run: |
+          docker run --rm --network host -u "$(id -u):$(id -g)" \
+            -e USER="$(id -un)" \
+            -e HOME=/tmp/h -e NXF_HOME=/tmp/h/.nextflow -e NXF_VER=26.10.5 \
+            -v "$PWD:$PWD" -w "$PWD" --entrypoint nextflow nfcore/tools:4.2.2 lint .
+
+  nf-test:
+    name: nf-test ${{ matrix.shard }}/${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Four shards (2026-12-11, 206 tests): the whole suite takes about 44 minutes on the
+        # 32-core workstation and an estimated 95 minutes on a 4-core runner (the test profile
+        # caps a task at 4 CPUs, so a pipeline test's tasks queue there); round-robin gives four
+        # shards of about 20 to 26 minutes each, plus the image pulls (about 21 GB unpacked) and
+        # setup of every shard. More shards would mostly multiply the pulls.
+        shard: [1, 2, 3, 4]
+    steps:
+      # The Docker images of one shard (the three magic R images alone are about 7 GB unpacked)
+      # and the test work directories do not fit the hosted runner's free disk space as it comes.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
+      - name: Check out MaGIC-RNAseq
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: magic-rnaseq
+          persist-credentials: false
+
+      - name: Check out MaGIC-TestData
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: MaGIC-Analytics/MaGIC-TestData
+          ref: main
+          path: magic-testdata
+          token: ${{ secrets.MAGIC_CI_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Nextflow 26.10.5
+        uses: nf-core/setup-nextflow@c66f1bfa2dc817ae23f4b34eaa26fa5f1453ca71 # v3
+        with:
+          version: "26.10.5"
+
+      - name: Set up nf-test 0.9.5
+        uses: nf-core/setup-nf-test@4069fbbaabe94c08faba4ad261bfa88225ba133f # v2
+        with:
+          version: "0.9.5"
+
+      # The whole suite (pipeline tests in tests/ and the local modules' tests), this shard only.
+      # The '+' keeps the test profile that nf-test.config sets.
+      - name: Run nf-test (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+        working-directory: magic-rnaseq
+        run: nf-test test --profile +docker --ci --verbose --shard ${{ matrix.shard }}/${{ strategy.job-total }}

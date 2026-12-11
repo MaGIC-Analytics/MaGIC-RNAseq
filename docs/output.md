@@ -227,13 +227,17 @@ it shows one warning box per condition, in this order:
   when no contrast could be tested the box says so.
 - **Low replication** (`low_replication`): contrasts tested with fewer than 3 samples in a
   group; fold changes and p-values are imprecise.
+- **Size factors computed with the poscounts method** (`size_factors_poscounts_fallback`): every
+  gene had a zero count in at least one sample, so the median-of-ratios size factors could not be
+  computed and `poscounts` was used for every fit (`--de_sf_type`). Expected for sparse counts;
+  on bulk RNA-seq it usually means that a sample has very few reads.
 - **Dispersion trend could not be fitted** (`dispersion_fit_fallback`): gene-wise dispersions
   were used without trend shrinkage, so p-values are unreliable and typically anti-conservative
   (too many genes look significant).
 - **Expression values are not variance-stabilised** (`vst_log2_fallback`): `log2(normalized +
   1)` was used, so PCA and heatmaps over-weight noisy low-count genes.
 
-The two small-matrix fallbacks should not occur on a real transcriptome. The same seven
+The two small-matrix fallbacks should not occur on a real transcriptome. The same eight
 conditions are printed to the console as `DE warning: <warning>` lines.
 
 ## Contaminant screen

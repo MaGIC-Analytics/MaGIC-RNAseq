@@ -113,13 +113,18 @@ A contrast whose reference or target group has fewer than `--de_min_replicates` 
 summary, and in a `DE warning: contrast_skipped_low_replicates:<contrast>` console line. When
 samples are dropped and a design can no longer be fitted, its contrasts are skipped
 (`contrast_skipped_unfittable_design`) and the exploratory figures are computed under `~ 1`
-(`design_unfittable_after_drop`).
+(`design_unfittable_after_drop`). DESeq2 uses median-of-ratios size factors (`--de_sf_type
+ratio`, the default); when every gene has a zero count in some sample they cannot be computed,
+and the run falls back to `poscounts` with the warning `size_factors_poscounts_fallback`.
 
 ## References
 
 References come from `--genome` with the genome definitions of `magic-configs` loaded through
 `-c` (no HPC path lives in this repository), or from explicit `--fasta`, `--gtf` and the other
-reference parameters, which win over the `--genome` entry. **Salmon indices must be built with
+reference parameters, which win over the `--genome` entry. Every local reference path the run
+uses is checked at start-up; a missing one stops the run with a message that names the
+parameter and, for a value from the `--genome` entry, the genome key (URLs are left to
+Nextflow). **Salmon indices must be built with
 Salmon 2.x**: a Salmon 1.x index does not work with the Salmon 2.11.0 this pipeline uses.
 
 ## Optional modules and gene sets
