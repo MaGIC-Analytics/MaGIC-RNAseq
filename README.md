@@ -48,7 +48,7 @@ report. Every run ends with a sanitized machine-readable summary, `magic_summary
 ## Quick start
 
 ```bash
-nextflow run magic/rnaseq \
+nextflow run MaGIC-Analytics/MaGIC-RNAseq \
    -profile docker \
    -c /path/to/magic-configs/nextflow.config \
    --genome GRCh38 \

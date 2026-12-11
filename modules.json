@@ -2,7 +2,7 @@
     "name": "magic/rnaseq",
     "homePage": "https://github.com/magic/rnaseq",
     "repos": {
-        "http://127.0.0.1:8765/MaGIC-Analytics/MaGIC-Modules.git": {
+        "https://github.com/MaGIC-Analytics/MaGIC-Modules.git": {
             "modules": {
                 "magic": {
                     "de/plots": {

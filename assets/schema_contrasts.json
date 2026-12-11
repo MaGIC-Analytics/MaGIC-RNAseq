@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/magic/rnaseq/master/assets/schema_contrasts.json",
+    "$id": "https://raw.githubusercontent.com/MaGIC-Analytics/MaGIC-RNAseq/main/assets/schema_contrasts.json",
     "title": "magic/rnaseq pipeline - params.contrasts schema",
     "description": "Contrasts for differential expression. Contrasts are never generated automatically. log2 fold changes are target over reference. 'formula' and 'comparison' are restricted to plain names and arithmetic so that no function call can reach R.",
     "type": "array",

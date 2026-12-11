@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/magic/rnaseq/master/assets/schema_input.json",
+    "$id": "https://raw.githubusercontent.com/MaGIC-Analytics/MaGIC-RNAseq/main/assets/schema_input.json",
     "title": "magic/rnaseq pipeline - params.input schema",
     "description": "Schema for the samplesheet provided with --input. Several rows with the same sample are merged; they must agree on strandedness and on single-end or paired-end layout.",
     "type": "array",
