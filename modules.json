@@ -27,7 +27,7 @@
                     },
                     "quarto/report": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "b4be71a08ec8e3f6c6b0741addb490f3ccfc9aa2",
                         "installed_by": ["differential_analysis"]
                     },
                     "string/ppi": {
