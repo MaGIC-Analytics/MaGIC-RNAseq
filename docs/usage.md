@@ -10,9 +10,10 @@ pipeline. The full parameter list is in [parameters.md](parameters.md), generate
 `PRJ042_S01`).
 
 > [!NOTE]
-> `-profile apptainer` has not been tested on the development workstation. Only
-> `-profile docker` has been run. Apptainer was checked per image with smoke tests, not for the
-> whole pipeline.
+> The whole pipeline has been run under Apptainer 1.5.5 with the SLURM executor (Nextflow
+> 26.10.7, institutional profile from the shared configuration repository) on two full
+> datasets, human and mouse, the second with BBSplit; the results agreed with the Docker runs on
+> the development workstation. The pipeline's own `-profile apptainer` has not been run as such.
 
 ## Samplesheet input
 
@@ -266,6 +267,14 @@ work                # Directory containing the nextflow working files
 .nextflow_log       # Log file from Nextflow
 # Other nextflow hidden files, eg. history of pipeline runs and old logs.
 ```
+
+> [!NOTE]
+> To switch a flag off on the command line, give it the value `false`, for example
+> `--skip_kraken false` or `--publish_manifests false`; a bare `--skip_kraken` means `true`.
+> Boolean, integer and number parameters are converted to their type at start-up (they are
+> declared in the `params` block of `main.nf`), so `--de_top_n 30` is the integer 30. A value that
+> cannot be converted, such as `--skip_kraken maybe` or `--de_alpha abc`, stops the run before
+> any task starts, with a message that names the parameter.
 
 If you wish to repeatedly use the same parameters for multiple runs, rather than specifying each flag in the command, you can specify these in a params file.
 

@@ -63,12 +63,13 @@ Leave out `--metadata` and `--contrasts` for a QC and quantification run. Use `-
 when no Kraken2 database is available: `--kraken_db` is required otherwise.
 
 The minimum Nextflow version is set in `nextflow.config` (`manifest.nextflowVersion`, currently
-`>=25.10.4`).
+`>=26.10.5`).
 
 > [!NOTE]
-> `-profile apptainer` has not been tested on the development workstation. Only
-> `-profile docker` has been run. Apptainer was checked per image with smoke tests, not for the
-> whole pipeline.
+> The whole pipeline has been run under Apptainer 1.5.5 with the SLURM executor (Nextflow
+> 26.10.7, institutional profile from the shared configuration repository) on two full
+> datasets, human and mouse, the second with BBSplit; the results agreed with the Docker runs on
+> the development workstation. The pipeline's own `-profile apptainer` has not been run as such.
 
 ## Inputs
 

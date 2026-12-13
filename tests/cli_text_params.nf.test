@@ -1,0 +1,126 @@
+// Parameter values given as command-line text (task 17). Under the strict syntax parser a value
+// on the command line reaches the pipeline as a string, so before the typed `params` block in
+// main.nf `--skip_kraken false` was the truthy string 'false'. A `params { }` block of nf-test
+// passes typed values through a params file and never saw it; these tests therefore pass the
+// values with `options`, which puts them on the nextflow command line as a user does.
+// Stub runs: the assertions are on which tasks run and what is published, and on the types in
+// the params record (pipeline_info/params_*.json). They never snapshot the output tree.
+nextflow_pipeline {
+
+    name "Test parameter values given as command-line text"
+    script "../main.nf"
+    tag "pipeline"
+    tag "cli_text_params"
+
+    test("text false switches flags off; an integer and numbers arrive typed - stub") {
+
+        // Each 'false' was truthy before: Kraken skipped, GSVA, WGCNA and bigWig run, and with
+        // --publish_manifests false no bundle was published at all. The correct behaviour with
+        // --publish_manifests false: BUNDLE_WITHOUT_MANIFEST publishes every bundle to
+        // secondary/ without its manifest.json (the bundles' own publishDir is off).
+        options "-stub --skip_kraken false --run_gsva false --run_wgcna false --publish_manifests false --save_bigwig false --bracken_read_length 100 --de_alpha 0.001 --qc_pass_replicate_spearman 0.975"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            def secondary = new File(outdir, 'secondary')
+            def published = []
+            secondary.eachFileRecurse { f -> published << f.path }
+            def params_files = new File(outdir, 'pipeline_info').listFiles().findAll { f -> f.name ==~ /params_.*\.json/ }
+            def recorded = new groovy.json.JsonSlurper().parse(params_files[0])
+            assert workflow.success
+            assertAll(
+                // --skip_kraken false: the contaminant screen runs
+                { assert [ 'UNTAR_KRAKEN_DB', 'KRAKEN2_KRAKEN2', 'BRACKEN_BRACKEN', 'KRAKEN_SCREEN_TABLE' ].every { p -> ran(p) } },
+                { assert new File(outdir, 'krona').isDirectory() },
+                // --run_gsva false, --run_wgcna false: neither runs; DE itself does
+                { assert ran('DIFFERENTIAL_ANALYSIS:DESEQ2') },
+                { assert !ran('DIFFERENTIAL_ANALYSIS:GSVA') && !ran('DIFFERENTIAL_ANALYSIS:WGCNA') },
+                // --save_bigwig false: no bigWig task and no bigwig/
+                { assert !ran('UCSC_BEDGRAPHTOBIGWIG') && !new File(outdir, 'bigwig').exists() },
+                // --publish_manifests false: the bundles are published, without manifest.json
+                { assert ran('BUNDLE_WITHOUT_MANIFEST') },
+                { assert secondary.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                { assert !published.any { p -> p.endsWith('manifest.json') } },
+                // Collated versions: the screen and the manifest-free copy reported their tools
+                { assert [ 'KRAKEN2_KRAKEN2:', 'BUNDLE_WITHOUT_MANIFEST:' ].every { p -> new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains(p) } },
+                // The params record holds typed values, not text
+                { assert params_files.size() == 1 },
+                { assert [ 'skip_kraken', 'run_gsva', 'run_wgcna', 'publish_manifests', 'save_bigwig' ].every { k -> recorded[k] == false } },
+                { assert recorded.bracken_read_length instanceof Integer && recorded.bracken_read_length == 100 },
+                { assert recorded.de_alpha instanceof Number && recorded.de_alpha == 0.001 },
+                { assert recorded.qc_pass_replicate_spearman instanceof Number && recorded.qc_pass_replicate_spearman == 0.975 }
+            )
+        }
+    }
+
+    test("a bare flag and text true mean true - stub") {
+
+        options "-stub --skip_kraken --run_wgcna true --save_bigwig TRUE"
+
+        when {
+            params {
+                outdir    = "$outputDir"
+                kraken_db = null
+            }
+        }
+
+        then {
+            def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
+            def outdir = new File(params.outdir)
+            def params_files = new File(outdir, 'pipeline_info').listFiles().findAll { f -> f.name ==~ /params_.*\.json/ }
+            def recorded = new groovy.json.JsonSlurper().parse(params_files[0])
+            assert workflow.success
+            assertAll(
+                // bare --skip_kraken: no Kraken database needed, no screen
+                { assert !ran('UNTAR_KRAKEN_DB') && !ran('KRAKEN2_KRAKEN2') },
+                { assert !new File(outdir, 'krona').exists() },
+                // --run_wgcna true, --save_bigwig TRUE (case does not matter)
+                { assert ran('DIFFERENTIAL_ANALYSIS:WGCNA') },
+                { assert ran('UCSC_BEDGRAPHTOBIGWIG') && new File(outdir, 'bigwig').isDirectory() },
+                { assert [ 'skip_kraken', 'run_wgcna', 'save_bigwig' ].every { k -> recorded[k] == true } }
+            )
+        }
+    }
+
+    test("a boolean that is not true or false stops the run at start-up") {
+
+        options "--skip_kraken maybe"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            // Nextflow's typed-parameter check runs before nf-schema's validation
+            assert (workflow.stdout + workflow.stderr).join('\n').contains('Parameter `skip_kraken` with type Boolean cannot be assigned to maybe [String]')
+        }
+    }
+
+    test("a number that is not a number stops the run at start-up, also without schema validation") {
+
+        options "--de_alpha abc --validate_params false"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert (workflow.stdout + workflow.stderr).join('\n').contains('Parameter `de_alpha` with type Float cannot be assigned to abc [String]')
+        }
+    }
+}

@@ -18,6 +18,76 @@ include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_rnas
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_rnaseq_pipeline'
 include { resolveReferences       } from './subworkflows/local/utils_nfcore_rnaseq_pipeline'
 include { samplesheetHasAutoStrandedness } from './subworkflows/local/utils_nfcore_rnaseq_pipeline'
+
+/*
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    PARAMETER TYPES
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    Types only: the defaults stay in nextflow.config. Under the strict syntax parser a value
+    given on the command line arrives as text (`--skip_kraken false` would be the truthy
+    string 'false'); Nextflow converts it to the type declared here, and a value that cannot
+    be converted stops the run at start-up with a message naming the parameter. Every
+    boolean, integer and number parameter of nextflow_schema.json is listed (Float for the
+    schema type number); `help` (boolean or string) is left out on purpose.
+*/
+
+params {
+    // Reference
+    save_reference: Boolean
+
+    // Strandedness
+    strand_subsample_n: Integer
+    stranded_threshold: Float
+    unstranded_threshold: Float
+
+    // Toggles
+    run_bbsplit: Boolean
+    run_sortmerna: Boolean
+
+    // Contaminants
+    skip_kraken: Boolean
+    kraken_subsample_n: Integer
+    bracken_read_length: Integer
+
+    // DE
+    de_alpha: Float
+    de_lfc: Float
+    de_min_replicates: Integer
+    de_top_n: Integer
+
+    // Pathway
+    pathway_ora_min_degs: Integer
+
+    // Optional
+    run_gsva: Boolean
+    run_wgcna: Boolean
+    wgcna_min_samples: Integer
+    run_string_ppi: Boolean
+    string_score: Integer
+    string_top_n: Integer
+
+    // QC thresholds
+    qc_pass_uniquely_mapped_pct: Float
+    qc_warn_uniquely_mapped_pct: Float
+    qc_pass_aligned_reads: Integer
+    qc_warn_aligned_reads: Integer
+    qc_pass_replicate_spearman: Float
+    qc_warn_replicate_spearman: Float
+
+    // Published outputs
+    save_bam: Boolean
+    save_qc_files: Boolean
+    save_bigwig: Boolean
+    publish_manifests: Boolean
+
+    // Boilerplate options
+    monochrome_logs: Boolean
+    help_full: Boolean
+    show_hidden: Boolean
+    version: Boolean
+    validate_params: Boolean
+}
+
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE
