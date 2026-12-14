@@ -7,7 +7,7 @@
                 "magic": {
                     "de/plots": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
                         "installed_by": ["differential_analysis"]
                     },
                     "deseq2": {
@@ -27,7 +27,7 @@
                     },
                     "quarto/report": {
                         "branch": "main",
-                        "git_sha": "b4be71a08ec8e3f6c6b0741addb490f3ccfc9aa2",
+                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
                         "installed_by": ["differential_analysis"]
                     },
                     "string/ppi": {
@@ -51,7 +51,7 @@
                 "magic": {
                     "differential_analysis": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
                         "installed_by": ["subworkflows"]
                     }
                 }

@@ -39,6 +39,6 @@ output:
   - multiqc_files:
       description: Channel of bare paths (Picard metrics, samtools stats/flagstat/idxstats of the marked BAM, seven RSeQC outputs, Qualimap directory, dupRadar MultiQC files)
 authors:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"
 maintainers:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"

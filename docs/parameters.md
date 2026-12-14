@@ -122,7 +122,7 @@ Report template and MultiQC options.
 |-----------|-----------|-----------|-----------|-----------|-----------|
 | `report_template` | Quarto template for the differential expression report. When not given, the subworkflow's default template is used. | `string` |  |  |  |
 | `multiqc_title` | MultiQC report title. Printed as page header. | `string` |  |  |  |
-| `multiqc_logo` | Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file. | `string` |  |  |  |
+| `multiqc_logo` | Logo for the MultiQC report. It replaces the MaGIC logo in the light and the dark colour mode. | `string` |  |  |  |
 | `multiqc_config` | Extra MultiQC config file, added to the pipeline's built-in one. | `string` |  |  |  |
 
 ## QC thresholds

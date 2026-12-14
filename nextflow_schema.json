@@ -520,7 +520,7 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file.",
+                    "description": "Logo for the MultiQC report. It replaces the MaGIC logo in the light and the dark colour mode.",
                     "fa_icon": "fas fa-image"
                 },
                 "multiqc_config": {

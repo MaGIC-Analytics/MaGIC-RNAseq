@@ -95,8 +95,11 @@ skipped with a warning.
 
 Either a comma-separated list (`--genes_of_interest 'GENE1,GENE2'`) or the path of a file with one
 gene per line. Each entry is matched against `gene_id`, the unversioned `gene_id` and
-`gene_name`; every match is plotted per tested contrast, and an entry that matches nothing is
-listed as `not_found` in the plots bundle (warning `requested_genes_not_found:<n>`).
+`gene_name`; every match is plotted per tested contrast, and an entry that matches nothing in
+the VST matrix is listed as `not_found` in the plots bundle (warning
+`requested_genes_not_found:<n>`). The table and the report also give each entry an expression
+status: `expressed` (tested), `low_expression` (in the count matrix, below the DESeq2 expression
+filter) or `not_in_annotation`.
 
 ### Minimum replicates (`--de_min_replicates`)
 

@@ -58,7 +58,7 @@ template:
   name: rnaseq
   description: Lean bulk RNA-seq pipeline with STAR and Salmon quantification, QC,
     DESeq2 differential expression and reporting
-  author: MAGIC Bioinformatics Core
+  author: Molecular and Genomics Informatics Core (MaGIC)
   version: 1.0.0dev
   force: true
   outdir: .

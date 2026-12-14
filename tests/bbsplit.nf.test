@@ -71,17 +71,20 @@ nextflow_pipeline {
                 { assert ids.every { id -> table[id].genome1_reads == table[id].bbsplit_reads_ambiguous + table[id].bbsplit_reads_other_only } },
                 // No new flag: the two flags only
                 { assert summary.samples.every { s -> s.flags.keySet() as List == [ 'alignment', 'read_depth' ] } },
-                // MultiQC General Statistics: the front columns, % kept directly before STAR's, "after BBSplit"
-                { assert visible.take(10).collect { c -> c.title } == [ 'Total reads', 'Reads after filtering', '% rRNA', '% Duplication', '% PF reads', '% Adapter',
-                                                                         '% Kept by BBSplit', 'Aligned reads (after BBSplit)', 'Uniq aligned reads (after BBSplit)', '% Aligned (after BBSplit)' ] },
-                { assert visible.drop(10).take(3).collect { c -> c.title } == [ 'Reads kept by BBSplit', 'Assigned to copy', 'Assigned to human' ] },
+                // MultiQC General Statistics (task 18, the user's list with BBSplit): the three STAR columns "after BBSplit",
+                // then reads kept, % kept and one "Assigned to" column per other genome, then the rest of the list
+                { assert visible.collect { c -> c.title } == [ 'Total reads', 'Reads after filtering', '% rRNA', 'Aligned reads (after BBSplit)',
+                                                               'Uniquely aligned reads (after BBSplit)', '% Aligned (after BBSplit)', 'Reads kept by BBSplit',
+                                                               '% Kept by BBSplit', 'Assigned to copy', 'Assigned to human', '% Duplication', '% PF reads',
+                                                               '% Adapter', 'GC content', '% Mt rRNA', 'Insert size', 'Error rate', '% Proper pairs', "5'-3' bias" ] },
                 // MultiQC's stock BBSplit columns ("primary Assigned", in reads with both mates) are hidden
                 { assert !visible.any { c -> c.id.startsWith('bbtools_bbsplit-') } && columns.findAll { c -> c.id.startsWith('bbtools_bbsplit-') }*.id.sort() == [ 'bbtools_bbsplit-copy_assigned', 'bbtools_bbsplit-primary_assigned' ] },
                 { assert gs_head.contains('counted after BBSplit: STAR received only the reads BBSplit kept for the primary genome') },
                 // The Kraken note and the screening table say "after BBSplit"
                 { assert html.contains('BBSplit ran in this run, before STAR.') },
                 { assert html.contains('Library reads (after BBSplit)') },
-                // The BBSplit table section follows the BBTools section
+                // MultiQC's stock BBSplit table is removed (task 18), its plot stays; the table follows the BBTools section
+                { assert !html.contains('id="bbmap-bbsplit-stats"') && html.contains('id="bbmap-bbsplit"') },
                 { assert html.indexOf('id="mqc-module-section-bbmap"') < html.indexOf('id="mqc-module-section-bbsplit_kept"') },
                 { assert html.indexOf('id="mqc-module-section-bbsplit_kept"') < html.indexOf('id="mqc-module-section-star"') },
                 // BBSPLIT_TABLE reports on the versions topic (it runs before MultiQC)

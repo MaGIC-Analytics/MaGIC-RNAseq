@@ -55,6 +55,6 @@ output:
   - krona_html:
       description: Channel [ meta, html ], one <id>.krona.html per screened sample and kraken2_krona.html (meta [ id:'kraken2_krona' ]) for all of them; empty when no sample was screened
 authors:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"
 maintainers:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"

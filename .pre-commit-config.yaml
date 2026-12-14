@@ -21,6 +21,7 @@ repos:
         exclude: |
           (?x)^(
               .*ro-crate-metadata.json$|
+              assets/multiqc_branding/.*\.svg$|
               modules/(?!local/).*|
               subworkflows/(?!local/).*|
               .*\.snap$

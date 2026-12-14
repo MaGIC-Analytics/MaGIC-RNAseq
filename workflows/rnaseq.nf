@@ -358,7 +358,9 @@ workflow RNASEQ {
     // the collated versions and the workflow summary. Configs: the pipeline's, then with
     // --run_bbsplit the BBSplit titles (assets/multiqc_config_bbsplit.yml: the STAR columns and
     // the Kraken note say "after BBSplit", PLAN.md 14.17 item 2), then --multiqc_config, so the
-    // user's file overrides the pipeline's.
+    // user's file overrides the pipeline's. Branding (task 18): assets/multiqc_branding/ (logos,
+    // favicon, CSS) is the first file of the list, so the module stages it as 1/multiqc_branding,
+    // beside 1/multiqc_config.yml, whose paths are relative to its own folder.
     //
     ch_multiqc_files = ch_multiqc_files
         .mix(ch_strand_table)
@@ -370,11 +372,12 @@ workflow RNASEQ {
     def multiqc_configs = [ file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true) ] +
         (params.run_bbsplit ? [ file("${projectDir}/assets/multiqc_config_bbsplit.yml", checkIfExists: true) ] : []) +
         (multiqc_config ? [ file(multiqc_config, checkIfExists: true) ] : [])
+    def multiqc_branding = file("${projectDir}/assets/multiqc_branding", checkIfExists: true)
     MULTIQC(
         ch_multiqc_files.flatten().collect().map { files ->
             [
                 [id: 'multiqc'],
-                files,
+                [ multiqc_branding ] + files,
                 multiqc_configs,
                 multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
                 [],

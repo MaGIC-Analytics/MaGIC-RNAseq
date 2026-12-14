@@ -24,6 +24,6 @@ output:
   - genomecov:
       description: Channel [ meta, bedGraph ], the raw bedtools genomecov output, one item per track
 authors:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"
 maintainers:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"

@@ -77,11 +77,17 @@ nextflow_pipeline {
             def columns = (gs_head =~ /<th id="header_([^"]+)" class="([^"]*)"/).collect { m -> [ m[1], (m[2].split(' ') as List).contains('column-hidden') ] }
             def column_ids = columns.collect { c -> c[0] }
             def hidden = { id -> columns.find { c -> c[0] == id }?.getAt(1) }
-            def first_nine = [ 'fastqc_raw-total_sequences', 'fastp-filtering_result_passed_filter_reads', 'custom_content_salmon_qc-rrna_pct',
-                               'picard_mark_duplicates-PERCENT_DUPLICATION', 'fastp-pct_surviving_reads', 'fastp-pct_adapter', 'star-mapped',
-                               'star-uniquely_mapped', 'star-uniquely_mapped_percent' ]
+            // The user's column list (task 18); the top species columns follow only when a read was classified (E2)
+            def listed = [ 'fastqc_raw-total_sequences', 'fastp-filtering_result_passed_filter_reads', 'custom_content_salmon_qc-rrna_pct',
+                           'star-mapped', 'star-uniquely_mapped', 'star-uniquely_mapped_percent', 'picard_mark_duplicates-PERCENT_DUPLICATION',
+                           'fastp-pct_surviving_reads', 'fastp-pct_adapter', 'fastp-after_filtering_gc_content', 'custom_content_salmon_qc-mt_rrna_pct',
+                           'custom_content_salmon_qc-insert_size', 'samtools_stats-error_rate', 'samtools_stats-reads_properly_paired_percent',
+                           'qualimap_rnaseq-5_3_bias' ]
+            def visible = columns.findAll { c -> !c[1] }.collect { c -> c[0] }
             def header_title = { id -> (gs_head =~ /(?s)<th id="header_${java.util.regex.Pattern.quote(id)}"[^>]*>(.*?)<\/th>/)[0][1].replaceAll(/<[^>]+>/, '').trim() }
-            def last_salmon = column_ids.findLastIndexOf { id -> id.startsWith('salmon-') }
+            // Branding (task 18): the supplied marks and the CSS, embedded as they are in assets/multiqc_branding/
+            def branding = { name -> new File("${baseDir}/assets/multiqc_branding/${name}") }
+            def b64 = { name -> branding(name).bytes.encodeBase64().toString() }
             // "Total reads" on the sample's own row (the first row of its group), in millions as rendered
             def gs_body = html.substring(gs_start, html.indexOf('</table>', gs_start))
             def row_total = { id ->
@@ -100,12 +106,13 @@ nextflow_pipeline {
                                                    'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'secondary', 'star' ] },
                 // STAR arguments (PLAN.md 14.5 item 6), from the published STAR logs
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
-                // General Statistics (PLAN.md 14.16 items 9, 11, 14, 17): the first nine columns in order, all visible
-                { assert column_ids.take(9) == first_nine },
-                { assert first_nine.every { id -> hidden(id) == false } },
-                // Their titles without BBSplit (PLAN.md 14.17 item 2): no "after BBSplit", no BBSplit column
-                { assert first_nine.collect { id -> header_title(id) } == [ 'Total reads', 'Reads after filtering', '% rRNA', '% Duplication', '% PF reads',
-                                                                         '% Adapter', 'Aligned reads', 'Uniq aligned reads', '% Aligned' ] },
+                // General Statistics (task 18, the user's list): exactly the listed columns are visible, first and in this order
+                { assert column_ids.take(listed.size()) == listed },
+                { assert visible == listed },
+                // Their titles without BBSplit: no "after BBSplit", no BBSplit column
+                { assert listed.collect { id -> header_title(id) } == [ 'Total reads', 'Reads after filtering', '% rRNA', 'Aligned reads', 'Uniquely aligned reads',
+                                                                     '% Aligned', '% Duplication', '% PF reads', '% Adapter', 'GC content', '% Mt rRNA',
+                                                                     'Insert size', 'Error rate', '% Proper pairs', "5'-3' bias" ] },
                 { assert !gs_head.contains('BBSplit') && !html.contains('BBSplit ran in this run') && !html.contains('Library reads (after BBSplit)') },
                 // Total reads sits on the sample row: the sum of both mates for paired-end samples (FastQC
                 // mate rows fold under it), the single file for single-end samples
@@ -114,12 +121,11 @@ nextflow_pipeline {
                 } },
                 { assert [ 'PRJ001_S03', 'PRJ001_S04' ].every { id -> Math.abs((row_total(id) as double) - fastqc_raw_total(id) / 1e6) < 1e-6 } },
                 { assert html.contains('both mates are counted, and the sample row is the sum of Read 1 and Read 2') },
-                // fastp's duplication and the stock Kraken columns hidden
+                // Columns not on the list are hidden, not removed: among them fastp's duplication, the stock Kraken columns,
+                // Salmon's strand-mapping bias ("M Bias") and dupRadar's intercept
                 { assert hidden('fastp-pct_duplication') == true },
                 { assert column_ids.findAll { id -> id.startsWith('kraken-') }.size() > 0 && column_ids.findAll { id -> id.startsWith('kraken-') }.every { id -> hidden(id) } },
-                // % Mt rRNA and insert size visible, right after the Salmon columns
-                { assert column_ids[last_salmon + 1] == 'custom_content_salmon_qc-mt_rrna_pct' && column_ids[last_salmon + 2] == 'custom_content_salmon_qc-insert_size' },
-                { assert hidden('custom_content_salmon_qc-mt_rrna_pct') == false && hidden('custom_content_salmon_qc-insert_size') == false },
+                { assert hidden('salmon-strand_mapping_bias') == true && hidden('custom_content_dupradar-dupRadar_intercept') == true },
                 // % rRNA for every sample (yeast chromosome I has no rRNA gene); insert size for the paired-end samples only
                 { assert ids.every { id -> salmon_qc[id].rrna_pct == 0.0 && salmon_qc[id].mt_rrna_pct == 0.0 } },
                 { assert [ 'PRJ001_S01', 'PRJ001_S02', 'PRJ001_S05' ].every { id -> salmon_qc[id].insert_size > 0 } },
@@ -167,9 +173,21 @@ nextflow_pipeline {
                 { assert staged_kraken.size() == ids.size() },
                 { assert raw.multiqc_kraken.keySet().sort() == ids },
                 { assert ids.any { id -> kraken_report(id).every { row -> row[3] == 'U' || (row[1] as long) == 0 } && !new File(outdir, "bracken/${id}.tsv").exists() } },
-                // Section order (bbmap and sortmerna are off): failed_samples absent, then the fixed order
-                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'kraken_screening', 'strandedness_summary' ].every { a -> section(a) > 0 } },
-                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'salmon', 'samtools', 'picard', 'rseqc', 'qualimap', 'dupradar', 'kraken', 'kraken_screening', 'strandedness_summary', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                // Section order (task 18; bbmap and sortmerna are off): failed_samples absent, then the order of the analysis
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'samtools', 'salmon', 'picard', 'dupradar', 'rseqc', 'qualimap', 'strandedness_summary', 'kraken', 'kraken_screening' ].every { a -> section(a) > 0 } },
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'samtools', 'salmon', 'picard', 'dupradar', 'rseqc', 'qualimap', 'strandedness_summary', 'kraken', 'kraken_screening', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                // Removed subsections that repeat another section (task 18); their parsed tables stay in multiqc_data/
+                { assert [ 'fastp-seq-quality', 'fastp-seq-content-gc', 'fastp-seq-content-n', 'samtools-flagstat-pct', 'rseqc-bam_stat' ].every { a -> !html.contains("id=\"${a}\"") } },
+                { assert [ 'fastp-filtered-reads-chart', 'samtools-flagstat', 'rseqc-infer_experiment' ].every { a -> html.contains("id=\"${a}\"") } },
+                { assert raw.multiqc_rseqc_bam_stat.keySet().sort() == ids && raw.multiqc_samtools_flagstat.keySet().sort() == ids },
+                // Branding (task 18): title, the lock-up for the light and the knock-out lock-up for the dark mode, the icon as
+                // favicon, the colours; no work-directory path and no AI buttons in a report that goes to clients
+                { assert json.config_title == 'MaGIC RNA-seq QC report' && json.config_subtitle == 'Molecular and Genomics Informatics Core (MaGIC)' },
+                { assert html.contains('class="custom_logo custom_logo_light"') && html.contains('class="custom_logo custom_logo_dark"') },
+                { assert html.contains(b64('MaGIC_LockUp_0f344c.svg')) && html.contains(b64('MaGIC_LockUp_KO.svg')) },
+                { assert html.contains('rel="icon"') && html.contains(b64('MaGIC_Icon_0f344c.svg')) },
+                { assert html.contains(branding('magic_multiqc.css').text.trim()) },
+                { assert !html.contains('class="mqc_analysis_path"') && !html.contains('class="btn btn-outline-secondary btn-sm ai-copy-content') },
                 // The Kraken section states which reads were screened and what its shares are of; the
                 // screening table that follows names this run's input (PLAN.md 14.16 item 17)
                 { assert html.contains('Which reads were screened depends on the parameter') && html.contains('not of the library') },
@@ -219,7 +237,7 @@ nextflow_pipeline {
             def html         = new File(outdir, 'multiqc/multiqc_report.html').text
             def gs_start     = html.indexOf('<table id="general_stats_table_table"')
             def gs_head      = html.substring(gs_start, html.indexOf('</thead>', gs_start))
-            def column_ids   = (gs_head =~ /<th id="header_([^"]+)"/).collect { m -> m[1] }
+            def visible_ids  = (gs_head =~ /<th id="header_([^"]+)" class="([^"]*)"/).findAll { m -> !(m[2].split(' ') as List).contains('column-hidden') }.collect { m -> m[1] }
             assert workflow.success
             assertAll(
                 // PRJ001_KPOS: reads screened and the unmapped pool from the Kraken2 report, library from STAR's log
@@ -234,10 +252,11 @@ nextflow_pipeline {
                 { assert kpos.unclassified_pct instanceof Number && near(kpos.unclassified_pct, 100.0d * unclassified / (unclassified + classified)) },
                 // PRJ001_S02 has no classified read: 100 % unclassified, no taxon (SUMMARY_JSON gives it status no_data)
                 { assert screen.PRJ001_S02.unclassified_pct == 100.0 && !screen.PRJ001_S02.containsKey('top1_name') },
-                // General Statistics: the top species as a share of the library, with its name, visible, after dupRadar
+                // General Statistics: the top species as a share of the library, with its name, visible, the last two columns
                 { assert general.PRJ001_KPOS.top_taxon_name == kpos.top1_name && general.PRJ001_KPOS.top_taxon_pct_library == kpos.top1_pct_library },
-                { assert column_ids.takeRight(3) == [ 'custom_content_dupradar-dupRadar_intercept', 'custom_content_kraken_library-top_taxon_pct_library', 'custom_content_kraken_library-top_taxon_name' ] },
-                { assert !gs_head.contains('header_custom_content_kraken_library-top_taxon_pct_library" class="custom_content_kraken_library-top_taxon_pct_library column-hidden') },
+                // (task 18: they close the user's list; dupRadar's intercept is hidden and placed after them)
+                { assert visible_ids.takeRight(2) == [ 'custom_content_kraken_library-top_taxon_pct_library', 'custom_content_kraken_library-top_taxon_name' ] },
+                { assert !visible_ids.contains('custom_content_dupradar-dupRadar_intercept') },
                 { assert !general.containsKey('PRJ001_S02') },
                 { assert new File(outdir, 'kraken2/PRJ001_KPOS.kraken2.report.txt').exists() },
                 { assert new File(outdir, 'bracken/PRJ001_KPOS.tsv').exists() },
@@ -349,20 +368,28 @@ nextflow_pipeline {
         }
     }
 
-    test("E5 - MultiQC output names with a title") {
+    test("E5 - MultiQC output names with a title, and a logo") {
 
         when {
             params {
                 outdir        = "$outputDir"
                 multiqc_title = 'PRJ042 QC'
+                // Any small image stands for a user's logo; the MaGIC icon is in the repository
+                multiqc_logo  = "${baseDir}/assets/multiqc_branding/MaGIC_Icon_0f344c.svg"
             }
         }
 
         then {
             def outdir = new File(params.outdir)
             def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
+            def html   = new File(outdir, 'multiqc/multiqc_report.html').text
+            def logo   = { kind -> (html =~ /<img\s+src="data:image\/svg\+xml;base64,([^"]+)"[^>]*class="custom_logo custom_logo_${kind}"/)[0][1] }
+            def b64    = { name -> new File("${baseDir}/assets/multiqc_branding/${name}").bytes.encodeBase64().toString() }
             assert workflow.success
             assertAll(
+                // --multiqc_logo replaces the MaGIC lock-up in both colour modes (task 18)
+                { assert logo('light') == b64('MaGIC_Icon_0f344c.svg') && logo('dark') == b64('MaGIC_Icon_0f344c.svg') },
+                { assert !html.contains(b64('MaGIC_LockUp_0f344c.svg')) && !html.contains(b64('MaGIC_LockUp_KO.svg')) },
                 { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
                 { assert new File(outdir, 'multiqc/multiqc_data/multiqc_data.json').exists() },
                 { assert new File(outdir, 'multiqc').list().findAll { n -> n.endsWith('.html') } == [ 'multiqc_report.html' ] },

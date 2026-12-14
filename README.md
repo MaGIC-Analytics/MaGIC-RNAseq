@@ -3,7 +3,7 @@
 ## Introduction
 
 **magic/rnaseq** is a lean bulk RNA-seq pipeline (Nextflow DSL2, built on nf-core components and
-the MAGIC module library). It takes a samplesheet of FASTQ files (single- or paired-end, with
+the MaGIC module library). It takes a samplesheet of FASTQ files (single- or paired-end, with
 declared or inferred strandedness), quality-checks and trims the reads, aligns them with STAR,
 quantifies them with Salmon in alignment mode, merges the per-sample results into gene and
 transcript tables, and gathers the QC of every step into one MultiQC report. Given a sample
@@ -183,7 +183,7 @@ The test profile (`-profile test`) uses yeast chromosome I and five public sampl
 
 ## Credits
 
-magic/rnaseq was originally written by MAGIC Bioinformatics Core.
+magic/rnaseq was originally written by the Molecular and Genomics Informatics Core (MaGIC).
 
 ## Contributions and Support
 

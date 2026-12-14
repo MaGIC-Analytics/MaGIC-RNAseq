@@ -98,6 +98,6 @@ output:
   - sortmerna_fastas:
       description: Value channel, [ [:], [ fasta, ... ] ] uncompressed; empty when run_sortmerna is false
 authors:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"
 maintainers:
-  - "MAGIC Bioinformatics Core"
+  - "Molecular and Genomics Informatics Core (MaGIC)"

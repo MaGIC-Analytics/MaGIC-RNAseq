@@ -1,0 +1,60 @@
+/*
+  MaGIC colours for the MultiQC report (assets/multiqc_config.yml, custom_css_files).
+  Brand colours: navy #0f344c, teal #3ac1d0, pink #e26e93. Navy for headings and links on the
+  light theme, teal for links and the navigation accent on the dark theme, pink only for the
+  report comment's rule. MultiQC 1.35 sets data-bs-theme="light" or "dark" on the page; plots
+  and table colour scales keep MultiQC's own colours.
+*/
+
+:root,
+[data-bs-theme="light"] {
+  --bs-link-color: #0f344c;
+  --bs-link-color-rgb: 15, 52, 76;
+  --bs-link-hover-color: #0f344c;
+  --bs-link-hover-color-rgb: 15, 52, 76;
+  --magic-heading-color: #0f344c;
+  --magic-accent: #0f344c;
+}
+
+[data-bs-theme="dark"] {
+  --bs-link-color: #3ac1d0;
+  --bs-link-color-rgb: 58, 193, 208;
+  --bs-link-hover-color: #3ac1d0;
+  --bs-link-hover-color-rgb: 58, 193, 208;
+  --magic-heading-color: inherit;
+  --magic-accent: #3ac1d0;
+}
+
+/* Report title and section headings */
+.mainpage h1,
+.mainpage h2,
+.side-nav .side-nav-title a {
+  color: var(--magic-heading-color);
+}
+
+/* Navigation: the module links and the active (hovered) entry */
+.side-nav .mqc-nav li a.nav-l1 {
+  color: var(--magic-heading-color);
+}
+
+.side-nav .mqc-nav li a:hover,
+.side-nav .mqc-nav li a:focus {
+  box-shadow: inset 3px 0 0 #3ac1d0;
+}
+
+/* The logo sits beside the MultiQC logo; keep it from crowding the title on small screens */
+#page_title .custom_logo {
+  max-width: 45vw;
+  height: auto;
+}
+
+/* Comments: the report comment in pink, section comments in the accent colour */
+blockquote.report_comment {
+  border-left: 4px solid #e26e93;
+  padding-left: 0.75rem;
+}
+
+blockquote.mqc-section-comment {
+  border-left: 4px solid var(--magic-accent);
+  padding-left: 0.75rem;
+}

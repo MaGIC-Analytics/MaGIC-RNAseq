@@ -47,33 +47,77 @@ No `versions.yml` of a single process is published; the collated versions are in
 
 ## MultiQC
 
-- `multiqc/multiqc_report.html`: the QC report of the run.
+- `multiqc/multiqc_report.html`: the QC report of the run, titled "MaGIC RNA-seq QC report",
+  with the MaGIC logo (the knock-out logo in MultiQC's dark mode), the MaGIC icon as favicon and
+  the MaGIC colours (`assets/multiqc_branding/`). `--multiqc_title` replaces the title and
+  `--multiqc_logo` the logo, in both colour modes. The report shows no work-directory path and
+  no AI buttons.
 - `multiqc/multiqc_data/`: the parsed statistics, including `multiqc_data.json`, which
   `magic_summary.json` is built from.
 - `multiqc/multiqc_plots/`: the report's plots as static images.
 
 The report opens with a **Failed samples** section only when a sample was dropped (see
-`failed_samples.tsv` below); with nothing dropped the section is absent.
+`failed_samples.tsv` below); with nothing dropped the section is absent. The General Statistics
+table follows, then the sections in the order of the analysis:
 
-General Statistics begin with Total reads, Reads after filtering, % rRNA, % Duplication
-(Picard; fastp's figure is hidden), % PF reads, % Adapter, Aligned reads, Uniq aligned reads
-and % Aligned (STAR's uniquely mapped percentage). Read counts from FastQC and fastp count both
-mates of paired-end data; STAR counts read pairs.
+1. Read quality and trimming: FastQC (raw), fastp, FastQC (trimmed).
+2. Other genomes and rRNA, when they ran: BBTools (BBSplit), BBSplit reads kept, SortMeRNA.
+3. Alignment and quantification: STAR, Samtools, Salmon.
+4. Duplication: Picard (MarkDuplicates), dupRadar.
+5. RNA-seq QC: RSeQC, QualiMap, Strandedness.
+6. Contaminant screen: Kraken, Kraken screening.
+7. Software versions and the workflow summary (the run's parameters).
 
-- **BBSplit** (`--run_bbsplit`): **% Kept by BBSplit** stands directly before the STAR columns:
-  the reads BBSplit kept for the primary genome in percent of the reads it was given (the fastp
-  output). **Reads kept by BBSplit** and one **Assigned to `<genome>`** column per other genome
-  of `--bbsplit_fasta_list` follow the front columns. These counts are in STAR's unit, read
-  pairs for paired-end data and reads for single-end data (BBSplit itself counts both mates; the
-  pipeline halves its counts for paired-end samples). Reads kept include the reads that map
-  equally well to the primary and another genome (`ambiguous2=all` writes them to both), so they
-  are exactly what STAR receives; such reads also count for every other genome they map to, so
-  the shares can add up to more than 100 %. Reads that map to none of the genomes are not kept
-  either, as in nf-core/rnaseq: they are never aligned, and with `--kraken_input unmapped` never
-  screened, so a contaminant that matches none of the genomes cannot show in the screen of a
-  BBSplit run (`--kraken_input trimmed` screens the reads before BBSplit). MultiQC's stock BBSplit columns (reads with both mates counted, and an ambiguous read
-  counted for one genome only) are hidden; the BBTools section still shows BBSplit's own
-  figures, and the **BBSplit, reads kept** table after it gives reads in, reads kept, % kept and
+Subsections that repeat another section are left out: fastp's sequence quality, GC and N content
+plots (FastQC shows them before and after trimming), the Samtools flagstat table in percent (the
+table in counts stays), RSeQC's bam_stat table (Samtools holds the same counts) and MultiQC's
+stock BBSplit statistics table (see below). Their parsed tables stay in `multiqc_data/`.
+
+**General Statistics** shows these columns, in this order (read counts in millions):
+
+| Column                 | Source                                                                    |
+| ---------------------- | ------------------------------------------------------------------------- |
+| Total reads            | FastQC on the raw reads; both mates of paired-end data, summed per sample |
+| Reads after filtering  | fastp; both mates                                                         |
+| % rRNA                 | Salmon assignments to rRNA genes (see below)                              |
+| Aligned reads          | STAR, unique and multi-mapped; read pairs for paired-end data             |
+| Uniquely aligned reads | STAR; read pairs for paired-end data                                      |
+| % Aligned              | STAR's uniquely mapped percentage                                         |
+| % Duplication          | Picard MarkDuplicates on the genome alignments                            |
+| % PF reads             | fastp, reads passing its filters                                          |
+| % Adapter              | fastp, adapter-trimmed reads                                              |
+| GC content             | fastp, after filtering                                                    |
+| % Mt rRNA              | Salmon assignments to mitochondrial rRNA genes (see below)                |
+| Insert size            | Salmon's mean fragment length (paired-end samples)                        |
+| Error rate             | Samtools stats                                                            |
+| % Proper pairs         | Samtools stats                                                            |
+| 5'-3' bias             | QualiMap RNA-seq                                                          |
+| Top species, % library | Kraken2 or Bracken, as a share of the library (see below)                 |
+| Top species            | Its name                                                                  |
+
+Every other column MultiQC collects (FastQC's duplication and GC, Salmon's mapping rate and
+strand bias, further Samtools, RSeQC and QualiMap figures, dupRadar's intercept, MultiQC's stock
+Kraken and BBSplit columns, and so on) is hidden, not removed: "Configure columns" above the
+table shows it. A column whose tool did not run, or found nothing (for example the top species
+when no read was classified), is absent.
+
+- **BBSplit** (`--run_bbsplit`): the three STAR columns are titled **Aligned reads (after
+  BBSplit)**, **Uniquely aligned reads (after BBSplit)** and **% Aligned (after BBSplit)**, and
+  are followed by **Reads kept by BBSplit**, **% Kept by BBSplit** (the reads BBSplit kept for the
+  primary genome in percent of the reads it was given, the fastp output) and one **Assigned to
+  `<genome>`** column per other genome of `--bbsplit_fasta_list`; the rest of the list follows
+  from % Duplication. These counts are in STAR's unit, read pairs for paired-end data and reads
+  for single-end data (BBSplit itself counts both mates; the pipeline halves its counts for
+  paired-end samples). Reads kept include the reads that map equally well to the primary and
+  another genome (`ambiguous2=all` writes them to both), so they are exactly what STAR receives;
+  such reads also count for every other genome they map to, so the shares can add up to more
+  than 100 %. Reads that map to none of the genomes are not kept either, as in nf-core/rnaseq:
+  they are never aligned, and with `--kraken_input unmapped` never screened, so a contaminant
+  that matches none of the genomes cannot show in the screen of a BBSplit run
+  (`--kraken_input trimmed` screens the reads before BBSplit). MultiQC's stock BBSplit columns
+  and statistics table (reads with both mates counted, and an ambiguous read counted for one
+  genome only) are hidden and left out; the BBTools section still shows BBSplit's alignment
+  plot, and the **BBSplit, reads kept** table after it gives reads in, reads kept, % kept and
   the reads and share per other genome.
 - **How to read a BBSplit run:** STAR receives only the reads BBSplit kept, so **every figure
   from STAR onward is a share of the reads left after BBSplit**: the aligned and uniquely
@@ -81,7 +125,7 @@ mates of paired-end data; STAR counts read pairs.
   `--kraken_input unmapped`, the screened reads and the library of the contaminant screen. A
   sample that lost most of its reads to another genome can therefore show a high % Aligned;
   % Kept by BBSplit and the read depth show the loss. With BBSplit the titles of the three STAR
-  front columns and of the share-of-library column end in "(after BBSplit)", and the Kraken
+  columns and of the share-of-library column end in "(after BBSplit)", and the Kraken
   section says so (a second MultiQC configuration, `assets/multiqc_config_bbsplit.yml`, that the
   pipeline adds only when BBSplit runs).
 
@@ -93,7 +137,7 @@ mates of paired-end data; STAR counts read pairs.
   mouse (GENCODE M39) the figure is informative. With no gene type in the GTF the columns are
   left out.
 - **Insert size**: Salmon's mean fragment length (`frag_length_mean` in
-  `aux_info/meta_info.json`), shown for paired-end samples only, next to the Salmon columns.
+  `aux_info/meta_info.json`), shown for paired-end samples only.
 - **Top species, % library**: the most abundant screened taxon as a share of the whole library
   (see the contaminant screen below); MultiQC's stock Kraken columns, which are shares of the
   screened reads, are hidden.
@@ -146,7 +190,7 @@ Every downstream module writes one bundle directory, published under its publish
 | Directory | Module | Content |
 |---|---|---|
 | `de/` | DESeq2 | `manifest.json`, `tables/` (per-contrast results `<analysis_id>.<contrast>.deseq2.results.tsv`, normalized counts, VST, batch-corrected VST with `--batch_col`, size factors, sample metadata, resolved contrasts, DE summary, and `<analysis_id>.samples_removed.tsv` only when samples were removed), `<analysis_id>.dds.rds` |
-| `plots/` | DE plots | `manifest.json`; at the top the whole-analysis figures (PCA, PCA of the batch-corrected VST with `--batch_col`, sample distances, Venn and UpSet across contrasts) and `<analysis_id>.requested_genes.tsv` when genes were requested; one folder `<contrast_id>/` per tested contrast with its volcano plot, top-DEG heatmap and gene-expression pages (box-and-whisker plots per group with every sample as a point) of the top and the requested genes. Every figure as PNG and PDF |
+| `plots/` | DE plots | `manifest.json`; at the top the whole-analysis figures (PCA, PCA of the batch-corrected VST with `--batch_col`, sample distances, Venn and UpSet across contrasts), the PCA coordinate tables `<analysis_id>.pca.scores.tsv` (sample coordinates on the first 10 components) and `<analysis_id>.pca.variance.tsv` (variance explained per component), with `--batch_col` also `<analysis_id>.pca_batch_corrected.scores.tsv` and `.variance.tsv` (the same computation as the PCA figures; the report draws its interactive PCA from them), and `<analysis_id>.requested_genes.tsv` when genes were requested; one folder `<contrast_id>/` per tested contrast with its volcano plot, top-DEG heatmap and gene-expression pages (box-and-whisker plots per group with every sample as a point) of the top and the requested genes. Every figure as PNG and PDF |
 | `pathway/` | pathway enrichment | `manifest.json`; one folder per gene-set database, `<db>/tables/` (GSEA and ORA table per contrast, `<analysis_id>.<contrast_id>.<db>.{gsea,ora}.tsv`) and `<db>/plots/` (dot plots and GSEA curves, only when a contrast has an enriched set); a database without any GSEA or ORA row has no folder |
 | `gsva/`, `wgcna/`, `string_ppi/` | optional modules | `manifest.json` and their tables and plots |
 
@@ -172,6 +216,8 @@ secondary/pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.ora.tsv
 secondary/pathway/manifest.json
 secondary/plots/magic_rnaseq.pca.pdf
 secondary/plots/magic_rnaseq.pca.png
+secondary/plots/magic_rnaseq.pca.scores.tsv
+secondary/plots/magic_rnaseq.pca.variance.tsv
 secondary/plots/magic_rnaseq.sample_distance.pdf
 secondary/plots/magic_rnaseq.sample_distance.png
 secondary/plots/magic_rnaseq.upset.pdf
@@ -214,10 +260,61 @@ warnings, as `code` or `code:<id>` strings.
 `de/tables/<analysis_id>.samples_removed.tsv` (one column, `sample`) lists the metadata samples
 that had no expression data because they were dropped earlier in the run.
 
+`plots/<analysis_id>.requested_genes.tsv` (with `--genes_of_interest`) has the columns
+`requested`, `gene_id`, `gene_name`, `status` (`found` / `not_found` in the VST matrix),
+`expression_status` and `max_count` (the largest rounded count of the gene over the samples).
+`expression_status` is `expressed` (the gene was tested: it passed the DESeq2 expression
+filter), `low_expression` (in the annotation and the count matrix, but below the filter) or
+`not_in_annotation`.
+
 ### Report
 
-`magic_rnaseq_report.html` is a self-contained Quarto report of all bundles. Before the overview
-it shows one warning box per condition, in this order:
+`magic_rnaseq_report.html`, the "MaGIC RNA-seq differential expression report", is one
+self-contained HTML file (every image, table, script and font embedded; it opens without a
+network connection) built from the bundles by the `magic` module `quarto/report`. It carries the
+MaGIC logo and typeface and has a light and a dark theme: it follows the reader's system setting
+at first and has a toggle at the top right. Plots are interactive or PNG images on a white card;
+tables are interactive (sorting, search; at most the first 1000 rows, the full tables are in the
+bundles). From top to bottom:
+
+1. **Warnings** (see below), only when there is one.
+2. **Introduction**: what RNA-seq and this report are.
+3. **Overview**: the differential expression summary (genes tested, up and down per contrast),
+   then the analysis modules, one row each with a green check (completed with results), an
+   amber sign (ran without a result, with the reason) or a dash (skipped or not requested);
+   clicking a row opens that module's details (parameters, status, warnings), all closed at
+   first.
+4. **Exploratory analysis**: an interactive PCA (plotly) drawn from the PCA coordinate tables of
+   `plots/` (it is not recomputed): hover for a sample's details, a switch to show every label,
+   a switch to outline each group, and, with `--batch_col`, a choice between the VST and the
+   batch-corrected VST. The static PCA figures and the coordinate tables follow, folded. Then
+   the sample-distance heatmap, and the expression tables (normalized counts, VST,
+   batch-corrected VST, sample metadata, size factors) one at a time under pill navigation.
+5. **Requested genes** (with `--genes_of_interest`): each gene with its expression status
+   (expressed, low expression or not in the annotation, see the requested-genes table above).
+6. **Differential expression**: one pill per contrast (a drop-down list above six contrasts);
+   per contrast the volcano plot, the results table and, under further pills, the top-DEG
+   heatmap, the box plots of the top genes and the box plots of the requested genes ("Selected
+   genes").
+7. **Across contrasts**: the Venn diagram of the DEG sets for up to four contrasts (with the same
+   overlaps as an UpSet plot, folded), only an UpSet plot for more; then the DE summary and
+   resolved-contrasts tables under pills.
+8. **Pathway enrichment**: the same contrast pills (choosing a contrast in one section chooses it
+   in the others), and per contrast one pill per gene-set database with the GSEA dot plot, table
+   and curves, then the ORA dot plot and table.
+9. **GSVA** (one pill per database: heatmap, then table), **WGCNA** (the module-trait heatmap
+   first, the tables folded) and **STRING** (contrast pills; network plot, then tables), when
+   they ran.
+10. **Further results**: any artifact no section above shows, so nothing is dropped.
+
+Every section opens with a short plain-language text on what it shows and how to read it,
+filled with the run's own values (alpha, fold-change threshold, shrinkage, databases, gene
+counts). These texts are fixed text of the template, kept together in its `TEXT BLOCKS` part
+(`modules/magic/quarto/report/assets/magic_de_report.qmd`); nothing is generated at run time. A
+team or project can give its own template with `--report_template`; it is rendered from the
+same bundles.
+
+The warning boxes come first, one per condition, in this order:
 
 - **Samples removed** (`samples_missing_from_matrix`): names the dropped samples.
 - **Design could not be fitted** (`design_unfittable_after_drop`): the size factors and VST
