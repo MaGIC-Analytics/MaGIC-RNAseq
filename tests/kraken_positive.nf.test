@@ -1,7 +1,7 @@
-// Real Kraken2 and Bracken output through magic_summary.json (task 12 brief, test T12; PLAN.md
-// 14.9 item 8; addendum section 3). Task 10's positive control: PRJ001_KPOS carries sarscov2
+// Real Kraken2 and Bracken output through magic_summary.json (test T12). The positive control
+// (tests/fixtures/contaminant_screen/README.md): PRJ001_KPOS carries sarscov2
 // reads, PRJ001_S02 is yeast only (nothing classified). The summary reads the Kraken block from
-// the screening table in the MultiQC data (PLAN.md 14.16 item 17): shares of the screened reads
+// the screening table in the MultiQC data: shares of the screened reads
 // and of the library, and the unclassified share from the Kraken2 report also when Bracken ran.
 nextflow_pipeline {
 
@@ -37,7 +37,7 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 { assert summary.samples.collect { s -> s.id } as Set == [ 'PRJ001_KPOS', 'PRJ001_S02' ] as Set },
-                // PRJ001_KPOS: ok, with numbers (addendum section 3)
+                // PRJ001_KPOS: ok, with numbers
                 { assert kpos.status == 'ok' },
                 { assert kpos.top_hits.size() >= 1 && kpos.top_hits.size() <= 5 },
                 // The first populated rank of S, G, F, O, C, P, K, D is S (--bracken_level S)
@@ -54,10 +54,10 @@ nextflow_pipeline {
                 { assert s02.status == 'no_data' && s02.top_hits == [] },
                 { assert summary.omitted.names_replaced == 0 },
                 { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('BRACKEN_BRACKEN:') },
-                // BBSplit did not run: the block says so (PLAN.md 14.17 item 1)
+                // BBSplit did not run: the block says so
                 { assert summary.samples.every { s -> s.bbsplit == [ status: 'not_run', unit: null, reads_in: null, reads_kept: null, pct_kept: null,
                                                                   reads_ambiguous: null, reads_other_only: null, reads_unassigned: null, pct_unassigned: null, other_genomes: [] ] } },
-                // Krona (PLAN.md 14.17 item 9): published by default, one HTML per screened sample and one
+                // Krona: published by default, one HTML per screened sample and one
                 // combined; kraken2/ and bracken/ are not published without --save_qc_files
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary' ] },
                 { assert new File(outdir, 'krona').list().sort() == [ 'PRJ001_KPOS.krona.html', 'PRJ001_S02.krona.html', 'kraken2_krona.html' ] },

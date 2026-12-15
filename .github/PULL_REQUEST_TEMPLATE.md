@@ -22,4 +22,5 @@ Learn more about contributing: [CONTRIBUTING.md](https://github.com/MaGIC-Analyt
 - [ ] Usage Documentation in `docs/usage.md` is updated.
 - [ ] Output Documentation in `docs/output.md` is updated.
 - [ ] `CHANGELOG.md` is updated.
-- [ ] `README.md` is updated (including new tool citations and authors/contributors).
+- [ ] `CITATIONS.md` and the MultiQC tool citations (`subworkflows/local/utils_nfcore_rnaseq_pipeline/main.nf`) include any new tool.
+- [ ] `README.md` is updated.

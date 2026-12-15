@@ -50,7 +50,7 @@ nf-test test --profile +docker --verbose --update-snapshot
 When you open a pull request, or push to `main`, the GitHub Actions workflow `.github/workflows/ci.yml` runs.
 Pull requests are typically reviewed when it passes.
 It has two jobs: `lint` (`nf-core pipelines lint` and `nextflow lint .`) and `nf-test` (the whole suite with `--profile +docker`, split into shards that run in parallel).
-It uses the same tool versions as the workspace's `magic-devtools` image: Nextflow 26.10.5, nf-test 0.9.5 and nf-core/tools 4.2.2.
+It uses the same tool versions as the `magic-devtools` image of magic-containers: Nextflow 26.10.5, nf-test 0.9.5 and nf-core/tools 4.2.2.
 
 Two types of tests are typically run:
 
@@ -96,7 +96,7 @@ Please also refer to the [pipeline-specific contribution guidelines](#pipeline-s
 - [ ] Define the output channel if needed. Mix the version output channel into `ch_versions` and relevant files into `ch_multiqc`.
 - [ ] Add new or updated parameters to `nextflow.config` with a [default value](#default-parameter-values).
 - [ ] Add new or updated parameters and relevant help text to `nextflow_schema.json` with [nf-core/tools](#default-parameter-values).
-- [ ] Add validation for relevant parameters to the pipeline utilisation section of `utils_nfcore_\_pipeline/main.nf` subworkflow.
+- [ ] Add validation for relevant parameters to the start-up checks (`validateStartup`) of the `subworkflows/local/utils_nfcore_rnaseq_pipeline/main.nf` subworkflow.
 - [ ] Perform local tests to validate that the new code works as expected.
   - [ ] If applicable, add a new test in the `tests` directory.
 - [ ] Update `usage.md`, `output.md`, and `citation.md` as appropriate.
@@ -154,4 +154,23 @@ If you update images or graphics, follow the nf-core [style guidelines](https://
 
 ## Pipeline specific contribution guidelines
 
-<!-- TODO nf-core: Add any pipeline specific contribution guidelines here, such as coding styles, procedures, checklists etc. -->
+- **Components.** nf-core modules and subworkflows come from nf-core/modules; the `magic`
+  modules and the `differential_analysis` subworkflow come from
+  [MaGIC-Modules](https://github.com/MaGIC-Analytics/MaGIC-Modules) and are installed or updated
+  with `nf-core modules --git-remote https://github.com/MaGIC-Analytics/MaGIC-Modules.git install|update <name>`
+  (`nf-core subworkflows ...` for the subworkflow). Never edit files under `modules/nf-core/`,
+  `modules/magic/`, `subworkflows/nf-core/` or `subworkflows/magic/`, or `modules.json`, by hand:
+  change the component in its own repository and update it here.
+- **Tool options** go into `ext.args` in `conf/modules.config`, never into a module's `script:`
+  block. Resources come from the standard nf-core labels in `conf/base.config`; a module sets no
+  `cpus`, `memory` or `time` of its own.
+- **Software versions.** Local modules write `versions.yml` and emit it on the `versions` topic. A
+  process downstream of MultiQC (`SUMMARY_JSON`) emits its `versions.yml` without the topic:
+  MultiQC waits for the topic to close, so a topic emitter after it deadlocks the run.
+- **No site-specific settings.** Cluster paths, queues and reference genome paths belong in a
+  separate configuration loaded with `-c` (the README's quick start), not in this repository.
+- **De-identified IDs.** Sample and project IDs in code, tests and documentation are opaque, for
+  example `PRJ042_S01`.
+- **Checks before a pull request**, all through the `nfx` wrapper of magic-containers (see the
+  README): `nfx nf-core pipelines lint`, `nfx nextflow lint .` and
+  `nfx nf-test test --profile +docker`.

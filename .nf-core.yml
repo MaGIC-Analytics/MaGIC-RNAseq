@@ -4,6 +4,8 @@ nf_core_version: 4.2.2
 
 lint:
   files_unchanged:
+    - LICENSE
+    - .github/ISSUE_TEMPLATE/config.yml
     - .prettierignore
     - .prettierignore
     - docs/CONTRIBUTING.md
@@ -36,7 +38,6 @@ lint:
     - assets/sendmail_template.txt
     - assets/email_template.txt
     - conf/igenomes.config
-    - CITATIONS.md
     - CODE_OF_CONDUCT.md
     - assets/nf-core-rnaseq_logo_light.png
     - docs/images/nf-core-rnaseq_logo_light.png
@@ -56,10 +57,9 @@ lint:
 template:
   org: magic
   name: rnaseq
-  description: Lean bulk RNA-seq pipeline with STAR and Salmon quantification, QC,
-    DESeq2 differential expression and reporting
+  description: Lean bulk RNA-seq pipeline with STAR and Salmon quantification, QC, DESeq2 differential expression and reporting
   author: Molecular and Genomics Informatics Core (MaGIC)
-  version: 1.0.0dev
+  version: 1.0.0
   force: true
   outdir: .
   skip_features:

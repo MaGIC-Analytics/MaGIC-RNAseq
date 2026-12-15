@@ -1,5 +1,5 @@
-// A summary is always written (PLAN.md 14.17 item 3): no sample reaches quantification, because
-// every sample of the samplesheet is task 09's fixture that fastp empties. The tests write their
+// A summary is always written: no sample reaches quantification, because every sample of the
+// samplesheet is the FASTQ_PREPROCESS fixture that fastp empties. The tests write their
 // own samplesheet with the five sample IDs of the test metadata, so that the differential
 // analysis is requested with a design that matches the samplesheet. The run ends without an
 // error, TXIMPORT and the differential analysis do not run, and magic_summary.json states that

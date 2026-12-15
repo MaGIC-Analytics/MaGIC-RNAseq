@@ -11,6 +11,21 @@ metadata table **and** an explicit contrasts table, it also runs DESeq2 differen
 plots, pathway enrichment, optional GSVA, WGCNA and STRING network modules, and renders an HTML
 report. Every run ends with a sanitized machine-readable summary, `magic_summary.json`.
 
+![MaGIC-RNAseq metro map: read pre-processing, reference preparation, alignment, quantification, BAM QC, contaminant screen, differential analysis and reporting](docs/images/metro_map.svg)
+
+The map's source is `assets/metro_map.mmd`; it is rendered with [nf-metro](https://seqeralabs.github.io/nf-metro/latest/)
+3.3.0 from its BioContainers image (`quay.io/biocontainers/nf-metro:3.3.0--pyhdfd78af_0`) in the
+`nyc-subway` theme with numbered sections (`assets/metro_map_nyc.yaml`, named in the map's
+`%%metro theme:` line):
+
+```bash
+nf-metro render assets/metro_map.mmd --theme assets/metro_map_nyc.yaml -o docs/images/metro_map.svg
+nf-metro render assets/metro_map.mmd --theme assets/metro_map_nyc.yaml -o docs/images/metro_map.png --mode light
+```
+
+`--theme assets/metro_map_magic.yaml` renders the same map in the MaGIC line colours on nf-metro's
+default theme. Optional steps are drawn as open squares.
+
 ## What the pipeline does, in order
 
 1. **Reference preparation**: decompresses the genome and GTF, derives the transcript FASTA and
@@ -49,6 +64,7 @@ report. Every run ends with a sanitized machine-readable summary, `magic_summary
 
 ```bash
 nextflow run MaGIC-Analytics/MaGIC-RNAseq \
+   -r 1.0.0 \
    -profile docker \
    -c /path/to/magic-configs/nextflow.config \
    --genome GRCh38 \
@@ -62,14 +78,16 @@ nextflow run MaGIC-Analytics/MaGIC-RNAseq \
 Leave out `--metadata` and `--contrasts` for a QC and quantification run. Use `--skip_kraken`
 when no Kraken2 database is available: `--kraken_db` is required otherwise.
 
-The minimum Nextflow version is set in `nextflow.config` (`manifest.nextflowVersion`, currently
-`>=26.10.5`).
+`-r 1.0.0` runs this release; leave it out to run the latest commit of the default branch.
 
-> [!NOTE]
-> The whole pipeline has been run under Apptainer 1.5.5 with the SLURM executor (Nextflow
-> 26.10.7, institutional profile from the shared configuration repository) on two full
-> datasets, human and mouse, the second with BBSplit; the results agreed with the Docker runs on
-> the development workstation. The pipeline's own `-profile apptainer` has not been run as such.
+## Requirements and tested environments
+
+- Nextflow 26.10.5 or later (`manifest.nextflowVersion` is `!>=26.10.5`: an older Nextflow
+  stops at launch).
+- Tested: the complete test suite with Docker (Nextflow 26.10.5), and two full datasets, human
+  and mouse (the second with BBSplit), both with Docker on a workstation and under Apptainer
+  1.5.5 with the SLURM executor (Nextflow 26.10.7, an institutional configuration profile); the
+  results agreed. The pipeline's own `-profile apptainer` has not been run as such.
 
 ## Inputs
 
@@ -167,8 +185,9 @@ unless `--publish_manifests false`. See [docs/output.md](docs/output.md).
 
 ## Tests
 
-Nextflow, nf-test and nf-core are run through the workspace wrapper `nfx`
-(`../magic-containers/containers/magic-devtools/nfx`), never from a host installation:
+Nextflow, nf-test and nf-core are run through the `nfx` wrapper of magic-containers
+(`containers/magic-devtools/nfx`, which runs them in the magic-devtools image); the commands
+below assume a magic-containers checkout beside this repository:
 
 ```bash
 NFX=../magic-containers/containers/magic-devtools/nfx
@@ -190,6 +209,10 @@ magic/rnaseq was originally written by the Molecular and Genomics Informatics Co
 If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
 
 ## Citations
+
+magic/rnaseq has no DOI for version 1.0.0: cite it by name, version and repository. The tools and
+data sources it uses, with their references, are listed in [CITATIONS.md](CITATIONS.md); the
+"Methods and tool citations" section of each MultiQC report lists the ones that run used.
 
 This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE).
 

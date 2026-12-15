@@ -66,7 +66,14 @@ table follows, then the sections in the order of the analysis:
 4. Duplication: Picard (MarkDuplicates), dupRadar.
 5. RNA-seq QC: RSeQC, QualiMap, Strandedness.
 6. Contaminant screen: Kraken, Kraken screening.
-7. Software versions and the workflow summary (the run's parameters).
+7. Methods and tool citations: a methods paragraph (pipeline and Nextflow version, the command
+   line), the tools and data sources this run used with their references, and how to cite
+   magic/rnaseq. A tool or data source is listed only when the run's parameters use it (for
+   example BBSplit only with `--run_bbsplit`, the Kraken2 tools only without `--skip_kraken`,
+   DESeq2 and the enrichment packages only with differential expression, GSVA, WGCNA and STRING
+   only when they run, the MSigDB collections only when the bundled gene sets are used).
+   `CITATIONS.md` lists every reference with its source.
+8. Software versions and the workflow summary (the run's parameters).
 
 Subsections that repeat another section are left out: fastp's sequence quality, GC and N content
 plots (FastQC shows them before and after trimming), the Samtools flagstat table in percent (the

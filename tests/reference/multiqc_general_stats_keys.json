@@ -1,5 +1,5 @@
 {
-  "_about": "Real MultiQC keys recorded by task 10 (PLAN.md 14.5 item 15) from the magic-rnaseq test profile run (5 yeast samples, paired and single end, Kraken2 on, no BBSplit/SortMeRNA) and, for bracken_probe, the positive-control run on magic-testdata/rnaseq/pipeline/samplesheet_kraken_positive.csv. Sample keys equal the sample IDs except FastQC, which reports paired samples per mate (<id>_1, <id>_2).",
+  "_about": "Real MultiQC keys recorded from the magic-rnaseq test profile run (5 yeast samples, paired and single end, Kraken2 on, no BBSplit/SortMeRNA) and, for bracken_probe, the positive-control run on magic-testdata/rnaseq/pipeline/samplesheet_kraken_positive.csv. Sample keys equal the sample IDs except FastQC, which reports paired samples per mate (<id>_1, <id>_2).",
   "multiqc_version": "1.35",
   "report_general_stats_data": {
     "custom_content": {
@@ -1539,11 +1539,11 @@
         "PRJ001_S01": 190946.0
       },
       "unit": "reads (both mates counted for paired-end data)",
-      "note": "recorded for reference only; not the depth source (PLAN.md 14.12 item 1)"
+      "note": "recorded for reference only; not the depth source"
     }
   },
   "star_depth_counts": {
-    "_about": "Source of the summary's depth metric aligned_reads = uniquely mapped + multi-mapped reads (PLAN.md 14.12 item 1). SUMMARY_JSON looks both counts up by key.",
+    "_about": "Source of the summary's depth metric aligned_reads = uniquely mapped + multi-mapped reads. SUMMARY_JSON looks both counts up by key.",
     "uniquely_mapped": {
       "key": "uniquely_mapped",
       "star_log_line": "Uniquely mapped reads number",
@@ -1588,7 +1588,7 @@
         "report_saved_raw_data.multiqc_star"
       ],
       "unit": "reads (single end) or read pairs (paired end)",
-      "use": "reference only (PLAN.md 14.11 item 16)"
+      "use": "reference only"
     },
     "per_sample": {
       "PRJ001_S01": {
@@ -1644,7 +1644,7 @@
     }
   },
   "bracken_probe": {
-    "_about": "From the positive-control run. PLAN.md 14.9 item 8: unclassified_pct may be null when the Bracken report is the MultiQC input.",
+    "_about": "From the positive-control run. unclassified_pct may be null when the Bracken report is the MultiQC input.",
     "multiqc_kraken_samples": [
       "PRJ001_KPOS",
       "PRJ001_S02"

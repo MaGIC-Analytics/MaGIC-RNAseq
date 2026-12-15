@@ -1,10 +1,9 @@
-// Differential analysis continues after a sample is dropped (task 12 brief, test T11; PLAN.md
-// 14.10 items 1 and 2, 14.11 items 2, 5, 6, 7 and 13). The test writes its own samplesheet: the
+// Differential analysis continues after a sample is dropped (test T11). The test writes its own samplesheet: the
 // test-profile samplesheet with every PRJ001_S04 row replaced by one single-end row pointing at
-// task 09's fixture that fastp empties. PRJ001_S04 is in RAP1_UNINDUCED, so the groups become
+// the FASTQ_PREPROCESS fixture that fastp empties. PRJ001_S04 is in RAP1_UNINDUCED, so the groups become
 // WT 2, RAP1_UNINDUCED 1, RAP1_IAA_30M 1; de_min_replicates = 1 lets both contrasts be tested.
-// gsva_dbs names a key no table has (PLAN.md 14.11 item 8); pathway_ora_min_degs = 1 proves the
-// parameter reaches PATHWAY; genes_of_interest is the file form (tests/fixtures/task_12/).
+// gsva_dbs names a key no table has; pathway_ora_min_degs = 1 proves the
+// parameter reaches PATHWAY; genes_of_interest is the file form (tests/fixtures/genes_of_interest/).
 nextflow_pipeline {
 
     name "Test pipeline differential analysis after a dropped sample"
@@ -29,9 +28,9 @@ nextflow_pipeline {
                 run_gsva             = true
                 gsva_dbs             = 'hallmark,my_sets'
                 pathway_ora_min_degs = 1
-                // The fold-change cut-off (PLAN.md 14.17 item 6): this test keeps --de_lfc 1
+                // The fold-change cut-off: this test keeps --de_lfc 1
                 de_lfc               = 1
-                genes_of_interest    = "${baseDir}/tests/fixtures/task_12/genes_of_interest.txt"
+                genes_of_interest    = "${baseDir}/tests/fixtures/genes_of_interest/genes_of_interest.txt"
             }
         }
 
@@ -53,9 +52,11 @@ nextflow_pipeline {
             def gsva     = slurp(new File(sec, 'gsva/manifest.json'))
             def tested   = de.metrics.contrasts.collect { c -> c.contrast_id }
             def removed  = de.artifacts.find { a -> a.id == 'deseq2.samples_removed' }
-            // ORA expectations (a), (b1), (b2) and (c) of the brief's section 4.3, with the minimum of 1
+            // ORA expectations: every ORA row has at least ora_min_degs query genes; a skipped
+            // contrast, database and direction has no row and is named once; a direction with fewer DEGs than
+            // the minimum has no row (here the minimum is 1)
             def ora_min  = pw.params.ora_min_degs as int
-            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv (PLAN.md 14.17 item 5)
+            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv
             def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
             def ora_rows = []
             ora_files(new File(sec, 'pathway')).each { f ->
@@ -92,7 +93,7 @@ nextflow_pipeline {
             def non_null = groups.findAll { g -> g.min_spearman != null }.collect { g -> g.min_spearman as double }
             assert workflow.success
             assertAll(
-                // The drop, in the table and in MultiQC's "Failed samples" section (PLAN.md 14.11 item 6)
+                // The drop, in the table and in MultiQC's "Failed samples" section
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_S04\ttrimming\tno_reads\n" },
                 { assert mqc_html.contains('id="mqc-module-section-failed_samples"') },
                 { assert new File(outdir, 'primary/salmon.merged.gene_counts.tsv').readLines()[0].split('\t') as List == [ 'gene_id', 'gene_name' ] + ids },

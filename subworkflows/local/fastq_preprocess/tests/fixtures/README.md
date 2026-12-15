@@ -71,7 +71,7 @@ curl -sfL "$T/testdata/GSE110004/SRR6357073_1.fastq.gz" | zcat | head -n 80 \
 ```
 
 `zero_after_bbsplit.fastq.gz`: 200 reads of 100 nt (quality `I`) cut every 145 bp from the
-sarscov2 genome that task 08's `magic-testdata/rnaseq/pipeline/bbsplit_fasta_list.txt` lists as a
+sarscov2 genome that `magic-testdata/rnaseq/pipeline/bbsplit_fasta_list.txt` lists as a
 non-primary BBSplit reference. The reads pass fastp, and BBSplit assigns all of them away from the
 primary genome (yeast chromosome I), so its primary output holds no record (test B14).
 

@@ -1,13 +1,12 @@
-// Pipeline tests from the genome BAM to MultiQC (task 10 brief, section 6). Every assertion is on a
-// specific path or value. Nothing here snapshots the output tree, a directory listing, the versions
-// file or the task list (PLAN.md 14.11 item 10): task 12 adds directories and files to the same
-// output.
+// Pipeline tests from the genome BAM to MultiQC. Every assertion is on a specific path or value.
+// Nothing here snapshots the output tree, a directory listing, the versions file or the task list:
+// the later stages of the pipeline add directories and files to the same output.
 //
 // Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
-// params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
+// params.magic_testdata_base is null while nf-test evaluates that block.
 // The MULTIQC task directory is found through the task hash in meta/trace.csv.
 //
-// Published outputs (PLAN.md 14.16 items 8 and 12): E1 runs with all four publish switches and
+// Published outputs: E1 runs with all four publish switches and
 // asserts the exact top-level set; tests that read other published files switch on what they read.
 nextflow_pipeline {
 
@@ -77,7 +76,7 @@ nextflow_pipeline {
             def columns = (gs_head =~ /<th id="header_([^"]+)" class="([^"]*)"/).collect { m -> [ m[1], (m[2].split(' ') as List).contains('column-hidden') ] }
             def column_ids = columns.collect { c -> c[0] }
             def hidden = { id -> columns.find { c -> c[0] == id }?.getAt(1) }
-            // The user's column list (task 18); the top species columns follow only when a read was classified (E2)
+            // The General Statistics column list; the top species columns follow only when a read was classified (E2)
             def listed = [ 'fastqc_raw-total_sequences', 'fastp-filtering_result_passed_filter_reads', 'custom_content_salmon_qc-rrna_pct',
                            'star-mapped', 'star-uniquely_mapped', 'star-uniquely_mapped_percent', 'picard_mark_duplicates-PERCENT_DUPLICATION',
                            'fastp-pct_surviving_reads', 'fastp-pct_adapter', 'fastp-after_filtering_gc_content', 'custom_content_salmon_qc-mt_rrna_pct',
@@ -85,7 +84,7 @@ nextflow_pipeline {
                            'qualimap_rnaseq-5_3_bias' ]
             def visible = columns.findAll { c -> !c[1] }.collect { c -> c[0] }
             def header_title = { id -> (gs_head =~ /(?s)<th id="header_${java.util.regex.Pattern.quote(id)}"[^>]*>(.*?)<\/th>/)[0][1].replaceAll(/<[^>]+>/, '').trim() }
-            // Branding (task 18): the supplied marks and the CSS, embedded as they are in assets/multiqc_branding/
+            // Branding: the supplied marks and the CSS, embedded as they are in assets/multiqc_branding/
             def branding = { name -> new File("${baseDir}/assets/multiqc_branding/${name}") }
             def b64 = { name -> branding(name).bytes.encodeBase64().toString() }
             // "Total reads" on the sample's own row (the first row of its group), in millions as rendered
@@ -104,9 +103,9 @@ nextflow_pipeline {
                 // All four publish switches: exactly these top-level directories (no Bracken: no yeast read is classified)
                 { assert outdir.list().sort() == [ 'bigwig', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'krona', 'markduplicates', 'multiqc',
                                                    'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'secondary', 'star' ] },
-                // STAR arguments (PLAN.md 14.5 item 6), from the published STAR logs
+                // STAR arguments, from the published STAR logs
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
-                // General Statistics (task 18, the user's list): exactly the listed columns are visible, first and in this order
+                // General Statistics: exactly the listed columns are visible, first and in this order
                 { assert column_ids.take(listed.size()) == listed },
                 { assert visible == listed },
                 // Their titles without BBSplit: no "after BBSplit", no BBSplit column
@@ -133,7 +132,7 @@ nextflow_pipeline {
                 // Nothing classified in the yeast samples: no top species column value
                 { assert kraken_library == null || kraken_library.isEmpty() },
                 { assert raw.multiqc_kraken_screening_table.keySet().sort() == ids },
-                // Published paths of the brief's section 4.3, per sample (presence only)
+                // Published paths, per sample (presence only)
                 { assert ids.every { id -> [ "markduplicates/${id}.markdup.sorted.bam", "markduplicates/${id}.markdup.sorted.bam.bai", "markduplicates/${id}.markdup.sorted.metrics.txt" ].every { p -> exists(p) } } },
                 { assert ids.every { id -> [ 'stats', 'flagstat', 'idxstats' ].every { ext -> exists("markduplicates/samtools_stats/${id}.markdup.sorted.bam.${ext}") } } },
                 { assert ids.every { id -> [ 'bam_stat.txt', 'infer_experiment.txt', 'junction_annotation.log', 'junctionSaturation_plot.r', 'read_distribution.txt', 'pos.DupRate.xls' ].every { s -> exists("rseqc/${id}.${s}") } } },
@@ -149,7 +148,7 @@ nextflow_pipeline {
                     new File(outdir, d).eachFileRecurse { f -> if (f.name == 'versions.yml') { found << f } }
                     found.isEmpty()
                 } },
-                // bigWig tracks follow PLAN.md 5.7 for the resolved strandedness
+                // bigWig tracks follow the resolved strandedness (table in subworkflows/local/bigwig/main.nf)
                 { assert ids.every { id -> resolved.containsKey(id) } },
                 { assert ids.every { id -> new File(outdir, 'bigwig').list().findAll { n -> n.startsWith("${id}.") }.sort() == tracks(id).collect { n -> n.toString() }.sort() } },
                 // Collated versions: both shapes, the Workflow block, no MULTIQC; the MultiQC copy is identical
@@ -158,12 +157,12 @@ nextflow_pipeline {
                 { assert versions.containsKey('Workflow') },
                 { assert !versions.containsKey('MULTIQC') },
                 { assert mqc_versions != null && mqc_versions.text == new File(outdir, 'pipeline_info/software_versions.yml').text },
-                // PLAN.md 6.10 / 14.10 item 4 metrics, sample keys equal to the sample IDs
+                // The QC metrics of magic_summary.json, sample keys equal to the sample IDs
                 { assert ids.every { id -> gsd.star[id]?.uniquely_mapped_percent != null } },
                 { assert ids.every { id -> gsd.salmon[id]?.percent_mapped != null } },
                 { assert ids.every { id -> gsd.picard[id]?.PERCENT_DUPLICATION != null } },
                 { assert ids.every { id -> gsd.kraken[id]?.pct_unclassified != null } },
-                // Depth counts (PLAN.md 14.12 item 1): both STAR counts, whole and non-negative, sum within total_reads,
+                // Depth counts: both STAR counts, whole and non-negative, sum within total_reads,
                 // and no other section carries either key with another value for the same sample
                 { assert ids.every { id -> gsd.star[id]?.uniquely_mapped != null && gsd.star[id]?.multimapped != null } },
                 { assert ids.every { id -> [ 'uniquely_mapped', 'multimapped' ].every { key -> def v = gsd.star[id][key] as double; v >= 0 && v == Math.floor(v) } } },
@@ -173,26 +172,32 @@ nextflow_pipeline {
                 { assert staged_kraken.size() == ids.size() },
                 { assert raw.multiqc_kraken.keySet().sort() == ids },
                 { assert ids.any { id -> kraken_report(id).every { row -> row[3] == 'U' || (row[1] as long) == 0 } && !new File(outdir, "bracken/${id}.tsv").exists() } },
-                // Section order (task 18; bbmap and sortmerna are off): failed_samples absent, then the order of the analysis
+                // Section order (bbmap and sortmerna are off): failed_samples absent, then the order of the analysis
                 { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'samtools', 'salmon', 'picard', 'dupradar', 'rseqc', 'qualimap', 'strandedness_summary', 'kraken', 'kraken_screening' ].every { a -> section(a) > 0 } },
-                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'samtools', 'salmon', 'picard', 'dupradar', 'rseqc', 'qualimap', 'strandedness_summary', 'kraken', 'kraken_screening', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
-                // Removed subsections that repeat another section (task 18); their parsed tables stay in multiqc_data/
+                { assert [ 'fastqc_raw', 'fastp', 'fastqc_trimmed', 'star', 'samtools', 'salmon', 'picard', 'dupradar', 'rseqc', 'qualimap', 'strandedness_summary', 'kraken', 'kraken_screening', 'magic-rnaseq-methods-description', 'multiqc_software_versions', 'magic-rnaseq-summary' ].collect { a -> section(a) }.with { p -> p == p.sort(false) } },
+                // Methods and tool citations: the tools this run used are cited, the ones it did not run are not
+                // (differential expression and bigWig ran; BBSplit and SortMeRNA did not; species other, so no MSigDB)
+                { assert html.contains('Data were processed with magic/rnaseq v') && html.contains('Tools and data used in this run: FastQC (Andrews 2010), fastp (Chen et al. 2018)') },
+                { assert [ 'STAR (Dobin et al. 2013)', 'Salmon (Patro et al. 2017)', 'Kraken2 (Wood et al. 2019)', 'Krona (Ondov et al. 2011)', 'BEDTools (Quinlan and Hall 2010)',
+                           'DESeq2 (Love et al. 2014)', 'fgsea (Korotkevich et al. 2019)', 'Quarto (Allaire et al.)', 'MultiQC (Ewels et al. 2016)', 'Docker (Merkel 2014)' ].every { c -> html.contains(c) } },
+                { assert [ 'BBSplit of BBMap', 'SortMeRNA (Kopylova et al. 2012)', 'MSigDB (Subramanian', 'GSVA (H', 'WGCNA (Langfelder', 'STRING (Szklarczyk' ].every { c -> !html.contains(c) } },
+                // Removed subsections that repeat another section; their parsed tables stay in multiqc_data/
                 { assert [ 'fastp-seq-quality', 'fastp-seq-content-gc', 'fastp-seq-content-n', 'samtools-flagstat-pct', 'rseqc-bam_stat' ].every { a -> !html.contains("id=\"${a}\"") } },
                 { assert [ 'fastp-filtered-reads-chart', 'samtools-flagstat', 'rseqc-infer_experiment' ].every { a -> html.contains("id=\"${a}\"") } },
                 { assert raw.multiqc_rseqc_bam_stat.keySet().sort() == ids && raw.multiqc_samtools_flagstat.keySet().sort() == ids },
-                // Branding (task 18): title, the lock-up for the light and the knock-out lock-up for the dark mode, the icon as
+                // Branding: title, the lock-up for the light and the knock-out lock-up for the dark mode, the icon as
                 // favicon, the colours; no work-directory path and no AI buttons in a report that goes to clients
                 { assert json.config_title == 'MaGIC RNA-seq QC report' && json.config_subtitle == 'Molecular and Genomics Informatics Core (MaGIC)' },
                 { assert html.contains('class="custom_logo custom_logo_light"') && html.contains('class="custom_logo custom_logo_dark"') },
-                { assert html.contains(b64('MaGIC_LockUp_0f344c.svg')) && html.contains(b64('MaGIC_LockUp_KO.svg')) },
+                { assert html.contains(b64('MaGIC_LockUp_0f344c.png')) && html.contains(b64('MaGIC_LockUp_KO.png')) },
                 { assert html.contains('rel="icon"') && html.contains(b64('MaGIC_Icon_0f344c.svg')) },
                 { assert html.contains(branding('magic_multiqc.css').text.trim()) },
                 { assert !html.contains('class="mqc_analysis_path"') && !html.contains('class="btn btn-outline-secondary btn-sm ai-copy-content') },
                 // The Kraken section states which reads were screened and what its shares are of; the
-                // screening table that follows names this run's input (PLAN.md 14.16 item 17)
+                // screening table that follows names this run's input
                 { assert html.contains('Which reads were screened depends on the parameter') && html.contains('not of the library') },
                 { assert html.contains('This run screened the reads STAR did not align (--kraken_input unmapped)') },
-                // The header-only failed_samples.tsv was staged unchanged and gave no section (PLAN.md 14.11 item 6)
+                // The header-only failed_samples.tsv was staged unchanged and gave no section
                 { assert staged.find { f -> f.name == 'failed_samples.tsv' }?.text == "sample\tstage\treason\n" },
                 { assert section('failed_samples') < 0 },
                 { assert !html.contains('id="failed_samples_table"') }
@@ -209,7 +214,7 @@ nextflow_pipeline {
                 outdir   = "$outputDir"
                 input         = "${System.getenv('MAGIC_TESTDATA_BASE') ?: "${baseDir}/../magic-testdata"}/rnaseq/pipeline/samplesheet_kraken_positive.csv"
                 save_bam      = true
-                // kraken2/ and bracken/ are published only with --save_qc_files (PLAN.md 14.17 item 9)
+                // kraken2/ and bracken/ are published only with --save_qc_files
                 save_qc_files = true
             }
         }
@@ -218,7 +223,7 @@ nextflow_pipeline {
             def outdir = new File(params.outdir)
             def json   = new groovy.json.JsonSlurper().parse(new File(outdir, 'multiqc/multiqc_data/multiqc_data.json'))
             def kraken = json.report_saved_raw_data.multiqc_kraken
-            // The screening table (PLAN.md 14.16 item 17) against the published files
+            // The screening table against the published files
             def screen = json.report_saved_raw_data.multiqc_kraken_screening_table
             def kpos   = screen.PRJ001_KPOS
             def report = new File(outdir, 'kraken2/PRJ001_KPOS.kraken2.report.txt').readLines().collect { line -> line.split('\t', -1) as List }
@@ -228,7 +233,7 @@ nextflow_pipeline {
             def star_log     = new File(outdir, 'star/PRJ001_KPOS.Log.final.out').readLines()
             def star_count   = { label -> star_log.find { line -> line.contains(label + ' |') }.split('\\|')[1].trim() as long }
             def library      = star_count('Number of input reads')
-            // The unmapped pool is the reads screened (PLAN.md 14.17 item 11): STAR's unmapped file also
+            // The unmapped pool is the reads screened: STAR's unmapped file also
             // holds pairs with one mate aligned, so input - unique - multi can be smaller
             def pool         = unclassified + classified
             def pct_screened = 100.0d * (bracken[5] as long) / (unclassified + classified)
@@ -254,7 +259,7 @@ nextflow_pipeline {
                 { assert screen.PRJ001_S02.unclassified_pct == 100.0 && !screen.PRJ001_S02.containsKey('top1_name') },
                 // General Statistics: the top species as a share of the library, with its name, visible, the last two columns
                 { assert general.PRJ001_KPOS.top_taxon_name == kpos.top1_name && general.PRJ001_KPOS.top_taxon_pct_library == kpos.top1_pct_library },
-                // (task 18: they close the user's list; dupRadar's intercept is hidden and placed after them)
+                // (they close the column list; dupRadar's intercept is hidden and placed after them)
                 { assert visible_ids.takeRight(2) == [ 'custom_content_kraken_library-top_taxon_pct_library', 'custom_content_kraken_library-top_taxon_name' ] },
                 { assert !visible_ids.contains('custom_content_dupradar-dupRadar_intercept') },
                 { assert !general.containsKey('PRJ001_S02') },
@@ -350,7 +355,7 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\nPRJ001_DROP\ttrimming\tno_reads\nPRJ001_FDROP\tfiltering\tno_reads\n" },
-                // A 'filtering' drop stays on FASTQ_PREPROCESS.out.trimmed and is screened (PLAN.md 14.11 item 3)
+                // A 'filtering' drop stays on FASTQ_PREPROCESS.out.trimmed and is screened
                 { assert new File(outdir, 'krona/PRJ001_FDROP.krona.html').exists() },
                 { assert new File(outdir, 'krona/PRJ001_S03.krona.html').exists() },
                 { assert tasks.any { t -> t.contains('KRAKEN2_KRAKEN2 (PRJ001_FDROP)') } },
@@ -387,9 +392,9 @@ nextflow_pipeline {
             def b64    = { name -> new File("${baseDir}/assets/multiqc_branding/${name}").bytes.encodeBase64().toString() }
             assert workflow.success
             assertAll(
-                // --multiqc_logo replaces the MaGIC lock-up in both colour modes (task 18)
+                // --multiqc_logo replaces the MaGIC lock-up in both colour modes
                 { assert logo('light') == b64('MaGIC_Icon_0f344c.svg') && logo('dark') == b64('MaGIC_Icon_0f344c.svg') },
-                { assert !html.contains(b64('MaGIC_LockUp_0f344c.svg')) && !html.contains(b64('MaGIC_LockUp_KO.svg')) },
+                { assert !html.contains(b64('MaGIC_LockUp_0f344c.png')) && !html.contains(b64('MaGIC_LockUp_KO.png')) },
                 { assert new File(outdir, 'multiqc/multiqc_report.html').exists() },
                 { assert new File(outdir, 'multiqc/multiqc_data/multiqc_data.json').exists() },
                 { assert new File(outdir, 'multiqc').list().findAll { n -> n.endsWith('.html') } == [ 'multiqc_report.html' ] },
@@ -464,7 +469,7 @@ nextflow_pipeline {
             assertAll(
                 { assert keys.contains('KRAKEN2_KRAKEN2') },
                 { assert keys.contains('BRACKEN_BRACKEN') },
-                // The Krona tools report on the versions topic (PLAN.md 14.17 item 9)
+                // The Krona tools report on the versions topic
                 { assert [ 'KRAKENTOOLS_KREPORT2KRONA', 'KRONA_SAMPLE', 'KRONA_COMBINED' ].every { k -> keys.contains(k) } },
                 { assert keys.contains('PICARD_MARKDUPLICATES') && keys.contains('DUPRADAR') },
                 { assert !keys.contains('MULTIQC') },

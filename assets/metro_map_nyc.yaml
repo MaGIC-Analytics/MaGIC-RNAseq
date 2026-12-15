@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/seqeralabs/nf-metro/main/src/nf_metro/themes/theme.schema.json
+# nf-metro's nyc-subway theme for assets/metro_map.mmd, with the numbered section badges of the
+# default theme (nyc-subway turns them off).
+name: magic-nyc
+extends: nyc-subway
+number_sections: true

@@ -1,4 +1,4 @@
-// Parameter values given as command-line text (task 17). Under the strict syntax parser a value
+// Parameter values given as command-line text. Under the strict syntax parser a value
 // on the command line reaches the pipeline as a string, so before the typed `params` block in
 // main.nf `--skip_kraken false` was the truthy string 'false'. A `params { }` block of nf-test
 // passes typed values through a params file and never saw it; these tests therefore pass the

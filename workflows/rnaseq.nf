@@ -92,8 +92,6 @@ workflow RNASEQ {
     def ch_sortmerna_index  = PREPARE_REFERENCE.out.sortmerna_index  // value: [ [:], dir ]; empty unless --run_sortmerna
     def ch_sortmerna_fastas = PREPARE_REFERENCE.out.sortmerna_fastas // value: [ [:], [ fasta, ... ] ]; empty unless --run_sortmerna
 
-    // === TASK 09 BEGIN: FASTQ_PREPROCESS, ALIGN_QUANT ===
-
     //
     // SUBWORKFLOW: Merge, FastQC, fastp, optional BBSplit / SortMeRNA, zero-read guard,
     // strandedness inference for 'auto' samples
@@ -137,8 +135,7 @@ workflow RNASEQ {
 
     //
     // MODULE: % rRNA and % Mt rRNA from the Salmon results and the GTF gene types, and Salmon's
-    // mean insert size, for MultiQC's General Statistics (one task for all samples; PLAN.md 14.16
-    // items 9 and 11)
+    // mean insert size, for MultiQC's General Statistics (one task for all samples)
     //
     SALMON_QC (
         ch_salmon_results
@@ -148,10 +145,6 @@ workflow RNASEQ {
         ch_gtf
     )
     ch_multiqc_files = ch_multiqc_files.mix(SALMON_QC.out.mqc.map { _meta, mqc -> mqc })
-
-    // === TASK 09 END ===
-
-    // === TASK 10 BEGIN: BAM_PROCESSING_QC, BIGWIG, CONTAMINANT_SCREEN ===
 
     //
     // SUBWORKFLOW: Coordinate sort, Picard duplicate marking (flagged, never removed), samtools
@@ -166,8 +159,8 @@ workflow RNASEQ {
     ch_multiqc_files = ch_multiqc_files.mix(BAM_PROCESSING_QC.out.multiqc_files)
 
     //
-    // SUBWORKFLOW: bigWig coverage tracks from the marked BAM (PLAN.md 5.7), only with
-    // --save_bigwig: without it the tracks are not computed (PLAN.md 14.16 item 12)
+    // SUBWORKFLOW: bigWig coverage tracks from the marked BAM, only with --save_bigwig:
+    // without it the tracks are not computed
     //
     if (params.save_bigwig) {
         BIGWIG (
@@ -178,8 +171,8 @@ workflow RNASEQ {
 
     //
     // SUBWORKFLOW: Kraken2 and Bracken on the STAR unmapped reads or on the subsampled fastp
-    // output (FASTQ_PREPROCESS.out.trimmed, never the filtered reads; PLAN.md 14.5 item 5), and
-    // the screen as shares of the library (PLAN.md 14.16 item 17)
+    // output (FASTQ_PREPROCESS.out.trimmed, never the filtered reads), and the screen as shares
+    // of the library
     //
     if (!params.skip_kraken) {
         CONTAMINANT_SCREEN (
@@ -196,15 +189,11 @@ workflow RNASEQ {
             .mix(CONTAMINANT_SCREEN.out.screen_mqc)
     }
 
-    // === TASK 10 END ===
-
-    // === TASK 12 BEGIN: quantification merge, DIFFERENTIAL_ANALYSIS ===
-
     //
-    // Quantification merge, in every run (PLAN.md 5.3). One value item: the list of all Salmon
+    // Quantification merge, in every run. One value item: the list of all Salmon
     // quant directories sorted by directory name (= sample ID), so the task hashes of
     // CUSTOM_TX2GENE and TXIMPORT, and -resume after them, do not depend on arrival order
-    // (PLAN.md 14.5 item 11). A sample dropped for having no reads has no quant directory.
+    // A sample dropped for having no reads has no quant directory.
     //
     def ch_quant_dirs = ch_salmon_results
         .map { _meta, quant_dir -> quant_dir }
@@ -220,7 +209,7 @@ workflow RNASEQ {
 
     //
     // MODULE: merged gene and transcript tables and the tximport object (ext.prefix
-    // 'salmon.merged' gives nf-core/rnaseq's file names, PLAN.md 14.16 item 13)
+    // 'salmon.merged' gives nf-core/rnaseq's file names)
     //
     TXIMPORT (
         ch_quant_dirs.map { quant_dirs -> [ ameta, quant_dirs ] },
@@ -230,7 +219,7 @@ workflow RNASEQ {
     //
     // SUBWORKFLOW: differential expression, plots, pathways, optional modules and the Quarto
     // report, only when both --metadata and --contrasts are given. Nothing from it reaches
-    // MultiQC (PLAN.md 4.3).
+    // MultiQC.
     //
     def ch_de_bundles = channel.of([ ameta, [] ])   // SUMMARY_JSON's bundles in a QC-only run
     if (run_de) {
@@ -238,18 +227,17 @@ workflow RNASEQ {
             .join(TXIMPORT.out.txi, failOnMismatch: true, failOnDuplicate: true)  // [ ameta, counts, txi ]
         // The design follows the matrix: when no sample reached quantification, TXIMPORT does not
         // run and neither channel holds an item, so the subworkflow's joins have nothing to pair
-        // (PLAN.md 14.17 item 3)
         def metadata_file  = file(params.metadata, checkIfExists: true)
         def contrasts_file = file(params.contrasts, checkIfExists: true)
         def ch_design = TXIMPORT.out.counts.map { meta, _counts -> [ meta, metadata_file, contrasts_file ] }
-        // Reference inputs are value channels holding a path or [] (PLAN.md 14.5 item 22)
+        // Reference inputs are value channels holding a path or []
         def ch_geneset_db = channel.value(params.pathway_geneset_db ? file(params.pathway_geneset_db, checkIfExists: true) : [])
         def gmt_paths     = params.pathway_gmt ? params.pathway_gmt.toString().tokenize(',').collect { p -> p.trim() }.findAll { p -> p } : []
         def ch_extra_gmt  = channel.value(gmt_paths.collect { p -> file(p, checkIfExists: true) })
         def ch_string_db  = channel.value(params.string_db_dir ? file(params.string_db_dir, checkIfExists: true) : [])
         def ch_report_qmd = channel.value(params.report_template ? file(params.report_template, checkIfExists: true) : [])
         // --genes_of_interest: an existing file is passed as it is; otherwise the value is a comma
-        // list, written one gene per line in the given order (PLAN.md 14.5 item 20)
+        // list, written one gene per line in the given order
         def ch_genes_of_interest = channel.value([])
         if (params.genes_of_interest) {
             def goi_file = file(params.genes_of_interest.toString())
@@ -285,7 +273,7 @@ workflow RNASEQ {
         // MODULE: with --publish_manifests false, each bundle is published as a copy without its
         // manifest.json (publishDir cannot leave out a file inside a directory output; the bundles'
         // own publishDir is off then). The report and the summary use the work copies, manifests
-        // included (PLAN.md 14.17 item 8).
+        // included.
         //
         if (!params.publish_manifests) {
             BUNDLE_WITHOUT_MANIFEST(
@@ -297,7 +285,7 @@ workflow RNASEQ {
 
         //
         // Console warnings from the deseq2 manifest, one log.warn line per selected warning in
-        // manifest order (PLAN.md 14.11 items 7 and 13)
+        // manifest order
         //
         DIFFERENTIAL_ANALYSIS.out.bundles
             .flatMap { _meta, bundle_dirs -> bundle_dirs.findAll { d -> d.name.endsWith('.deseq2') } }
@@ -306,10 +294,6 @@ workflow RNASEQ {
                 deWarningLines(manifest.warnings).each { line -> log.warn(line) }
             }
     }
-
-    // === TASK 12 END ===
-
-    // === TASK 10 BEGIN: versions collation, MULTIQC ===
 
     //
     // Collate and save software versions
@@ -335,7 +319,7 @@ workflow RNASEQ {
         .mix(topic_versions_string)
 
     // The same content twice: the copy MultiQC reads (*_mqc_versions.yml) and
-    // pipeline_info/software_versions.yml (PLAN.md 4.3, 5.10). MULTIQC's own version is not on
+    // pipeline_info/software_versions.yml. MULTIQC's own version is not on
     // the topic: the collated file is one of its inputs.
     def ch_collated_versions = ch_versions_yaml
         .collectFile(
@@ -355,12 +339,12 @@ workflow RNASEQ {
     //
     // MODULE: MultiQC. Files: every multiqc_files emit, the strandedness table, failed_samples.tsv
     // (in every run, header-only or not; MultiQC writes its section only when it holds a row),
-    // the collated versions and the workflow summary. Configs: the pipeline's, then with
-    // --run_bbsplit the BBSplit titles (assets/multiqc_config_bbsplit.yml: the STAR columns and
-    // the Kraken note say "after BBSplit", PLAN.md 14.17 item 2), then --multiqc_config, so the
-    // user's file overrides the pipeline's. Branding (task 18): assets/multiqc_branding/ (logos,
-    // favicon, CSS) is the first file of the list, so the module stages it as 1/multiqc_branding,
-    // beside 1/multiqc_config.yml, whose paths are relative to its own folder.
+    // the collated versions, the workflow summary and the methods description. Configs: the
+    // pipeline's, then with --run_bbsplit the BBSplit titles (assets/multiqc_config_bbsplit.yml:
+    // the STAR columns and the Kraken note say "after BBSplit"), then --multiqc_config, so a file
+    // given there overrides the pipeline's. Branding: assets/multiqc_branding/ (logos, favicon,
+    // CSS) is the first file of the list, so the module stages it as 1/multiqc_branding, beside
+    // 1/multiqc_config.yml, whose paths are relative to its own folder.
     //
     ch_multiqc_files = ch_multiqc_files
         .mix(ch_strand_table)
@@ -369,6 +353,9 @@ workflow RNASEQ {
     def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
     def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
     ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
+    // Methods and tool citations: the citations name only the tools and data sources this run used
+    def ch_methods_description = channel.value(methodsDescriptionText(file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)))
+    ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
     def multiqc_configs = [ file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true) ] +
         (params.run_bbsplit ? [ file("${projectDir}/assets/multiqc_config_bbsplit.yml", checkIfExists: true) ] : []) +
         (multiqc_config ? [ file(multiqc_config, checkIfExists: true) ] : [])
@@ -385,18 +372,15 @@ workflow RNASEQ {
             ]
         }
     )
-    def ch_multiqc_data = MULTIQC.out.data // [ [id: 'multiqc'], multiqc_data dir ]; SUMMARY_JSON input (task 12)
-    // === TASK 10 END ===
-
-    // === TASK 12 BEGIN: SUMMARY_JSON ===
+    def ch_multiqc_data = MULTIQC.out.data // [ [id: 'multiqc'], multiqc_data dir ]; SUMMARY_JSON input
 
     //
     // MODULE: pipeline_info/magic_summary.json, after MultiQC, in every run, also when no sample
-    // reached quantification (PLAN.md 14.17 item 3). One item:
+    // reached quantification. One item:
     // [ ameta, multiqc_data, bundles or [], failed_samples.tsv ]. MultiQC's own meta is replaced
-    // by ameta and the bundles are matched to it by that key (PLAN.md 14.5 item 13, 14.10
-    // item 1). Its versions.yml is not on the versions topic and is consumed by nothing
-    // (PLAN.md 4.3): the topic must close before MultiQC starts.
+    // by ameta and the bundles are matched to it by that key. Its versions.yml is not on the
+    // versions topic and is consumed by nothing: the topic must close before MultiQC starts, so a
+    // process downstream of MultiQC that emitted on it would deadlock the run.
     //
     SUMMARY_JSON (
         ch_multiqc_data
@@ -404,8 +388,6 @@ workflow RNASEQ {
             .join(ch_de_bundles, failOnDuplicate: true)
             .combine(ch_failed_samples)
     )
-
-    // === TASK 12 END ===
 
     emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
@@ -428,7 +410,7 @@ def bundlePublishName(dir_name) {
 }
 
 //
-// Console lines for the warnings of a deseq2 manifest (PLAN.md 14.11 item 7): one line
+// Console lines for the warnings of a deseq2 manifest: one line
 // "DE warning: <warning>" per entry whose code (the part before the first ':') is one of the
 // eight listed below, in the given (manifest) order; every other code gives no line.
 //

@@ -1,5 +1,5 @@
 //
-// Unit tests of classifyStrandedness (PLAN.md 5.5, task 09 brief tests A1 to A10).
+// Unit tests of classifyStrandedness (tests A1 to A10).
 // salmon_2.11.0_{reverse,forward}.json are real Salmon 2.11.0 --skipQuant outputs (no --libType)
 // for SRR6357072 as given and with mates swapped; the other fixtures are hand-written
 // (tests/fixtures/README.md).

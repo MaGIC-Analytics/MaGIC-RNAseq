@@ -1,13 +1,13 @@
 # Second MultiQC configuration, added by the workflow after assets/multiqc_config.yml only when
-# --run_bbsplit is set (PLAN.md 14.17 item 2, task 18). BBSplit runs before STAR and passes on only
+# --run_bbsplit is set. BBSplit runs before STAR and passes on only
 # the reads it keeps for the primary genome, so every figure from STAR onward is counted on those
 # reads. The titles and descriptions of the three STAR columns and the Kraken section's note say so
 # here; the Kraken share-of-library column says so through KRAKEN_SCREEN_TABLE's own title
 # (ext.args --after_bbsplit, and only for --kraken_input unmapped, where the library is STAR's
-# input). MultiQC merges this file into the first one key by key, and a --multiqc_config file given
-# by the user is applied after it.
+# input). MultiQC merges this file into the first one key by key, and a file given with
+# --multiqc_config is applied after it.
 #
-# General Statistics with BBSplit (task 18, the user's list): total reads, reads after filtering,
+# General Statistics with BBSplit: total reads, reads after filtering,
 # % rRNA, the three STAR columns "(after BBSplit)", then reads kept by BBSplit (placement 999.1,
 # from BBSPLIT_TABLE), % kept by BBSplit (999.15, below) and one "Assigned to <genome>" column per
 # other genome (999.201 and up, from BBSPLIT_TABLE), then the rest of the list from 999.5

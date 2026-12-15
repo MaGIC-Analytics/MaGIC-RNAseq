@@ -1,5 +1,5 @@
-// --publish_manifests false (PLAN.md 14.17 item 8) and the bundle layouts of PLAN.md 14.17 items 4
-// and 5, in one real run with differential analysis. de_min_replicates = 1 lets both test contrasts
+// --publish_manifests false and the bundle layouts (de_plots per contrast, pathway per database),
+// in one real run with differential analysis. de_min_replicates = 1 lets both test contrasts
 // be tested, so plots/ has two per-contrast folders. No bundle's manifest.json is published; every
 // other file of every bundle is; the report and magic_summary.json are built from the work copies
 // and are complete.

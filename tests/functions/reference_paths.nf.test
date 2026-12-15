@@ -1,6 +1,6 @@
-// Start-up existence checks of reference paths in validateStartup() (task 15 brief, item C3;
-// PLAN.md 14.18 item 5). The function runs no pipeline, so this file lives in tests/functions/,
-// which nf-core lint's nf_test_content check does not scan (PLAN.md 14.14 item 9).
+// Start-up existence checks of reference paths in validateStartup() (tests C3). The function runs
+// no pipeline, so this file lives in tests/functions/,
+// which nf-core lint's nf_test_content check does not scan.
 //
 // Every test builds a plain params map. Existing local files are this repository's own files
 // (projectDir is the repository root, where nf-test.config is); missing paths are under

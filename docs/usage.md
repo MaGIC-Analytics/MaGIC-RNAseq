@@ -10,10 +10,8 @@ pipeline. The full parameter list is in [parameters.md](parameters.md), generate
 `PRJ042_S01`).
 
 > [!NOTE]
-> The whole pipeline has been run under Apptainer 1.5.5 with the SLURM executor (Nextflow
-> 26.10.7, institutional profile from the shared configuration repository) on two full
-> datasets, human and mouse, the second with BBSplit; the results agreed with the Docker runs on
-> the development workstation. The pipeline's own `-profile apptainer` has not been run as such.
+> The minimum Nextflow version and the environments the pipeline has been tested in are listed
+> in the [README](../README.md#requirements-and-tested-environments).
 
 ## Samplesheet input
 
@@ -240,8 +238,9 @@ their `manifest.json` (the report and the summary are unchanged).
 
 ## Running the tests
 
-Nextflow, nf-test and nf-core are run through the workspace wrapper `nfx`, never from a host
-installation:
+Nextflow, nf-test and nf-core are run through the `nfx` wrapper of magic-containers
+(`containers/magic-devtools/nfx`); the commands below assume a magic-containers checkout beside
+this repository:
 
 ```bash
 NFX=../magic-containers/containers/magic-devtools/nfx
@@ -257,7 +256,7 @@ The `+` in `--profile +docker` adds `docker` to the `test` profile that `nf-test
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run MaGIC-Analytics/MaGIC-RNAseq --input ./samplesheet.csv --outdir ./results  -profile docker
+nextflow run MaGIC-Analytics/MaGIC-RNAseq -r 1.0.0 --input ./samplesheet.csv --outdir ./results -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
@@ -289,7 +288,7 @@ Pipeline settings can be provided in a `yaml` or `json` file via `-params-file <
 The above pipeline run specified with a params file in yaml format:
 
 ```bash
-nextflow run MaGIC-Analytics/MaGIC-RNAseq -profile docker -params-file params.yaml
+nextflow run MaGIC-Analytics/MaGIC-RNAseq -r 1.0.0 -profile docker -params-file params.yaml
 ```
 
 with:
@@ -314,7 +313,7 @@ nextflow pull MaGIC-Analytics/MaGIC-RNAseq
 
 It is a good idea to specify the pipeline version when running the pipeline on your data. This ensures that a specific version of the pipeline code and software are used when you run your pipeline. If you keep using the same tag, you'll be running the same version of the pipeline, even if there have been changes to the code since.
 
-First, go to the [magic/rnaseq releases page](https://github.com/MaGIC-Analytics/MaGIC-RNAseq/releases) and find the latest pipeline version - numeric only (eg. `1.3.1`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.3.1`. Of course, you can switch to another version by changing the number after the `-r` flag.
+First, go to the [magic/rnaseq releases page](https://github.com/MaGIC-Analytics/MaGIC-RNAseq/releases) and find the latest pipeline version - numeric only (eg. `1.0.0`). Then specify this when running the pipeline with `-r` (one hyphen) - eg. `-r 1.0.0`. Of course, you can switch to another version by changing the number after the `-r` flag.
 
 This version number will be logged in reports when you run the pipeline, so that you'll know what you used when you look back in the future. For example, at the bottom of the MultiQC reports.
 
@@ -376,13 +375,13 @@ Specify the path to a specific config file (this is a core Nextflow command). Se
 
 ### Resource requests
 
-Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time. For most of the pipeline steps, if the job exits with any of the error codes specified [here](https://github.com/nf-core/rnaseq/blob/4c27ef5610c87db00c3c5a3eed10b1d161abf575/conf/base.config#L18) it will automatically be resubmitted with higher resources request (2 x original, then 3 x original). If it still fails after the third attempt then the pipeline execution is stopped.
+Whilst the default requirements set within the pipeline will hopefully work for most people and with most input data, you may find that you want to customise the compute resources that the pipeline requests. Each step in the pipeline has a default set of requirements for number of CPUs, memory and time (`conf/base.config`). If a job exits with one of the error codes listed in the `errorStrategy` of [`conf/base.config`](../conf/base.config) (130 to 145, 104 and 175 to 177), it is resubmitted once with twice the original request. If it fails again, or fails with any other code, the pipeline lets the running tasks finish and then stops.
 
 To change the resource requests, please see the [max resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#set-max-resources) and [customise process resources](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#customize-process-resources) section of the nf-core website.
 
 ### Custom Containers
 
-In some cases, you may wish to change the container or conda environment used by a pipeline steps for a particular tool. By default, nf-core pipelines use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects. However, in some cases the pipeline specified version maybe out of date.
+In some cases, you may wish to change the container or conda environment used by a pipeline step for a particular tool. The nf-core modules of this pipeline use containers and software from the [biocontainers](https://biocontainers.pro/) or [bioconda](https://bioconda.github.io/) projects and Seqera containers; the `magic` modules use the MaGIC images on GitHub Container Registry (`ghcr.io/magic-analytics/`).
 
 To use a different container from the default container or conda environment specified in a pipeline, please see the [updating tool versions](https://nf-co.re/docs/running/configuration/nextflow-for-your-system#update-tool-versions) section of the nf-core website.
 

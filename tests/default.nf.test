@@ -1,5 +1,5 @@
 // Pipeline tests in this file assert on specific paths and values only. They never snapshot the output
-// tree, the versions file or the task list, so later stages cannot break them (PLAN.md 14.11 item 10).
+// tree, the versions file or the task list, so later stages cannot break them.
 nextflow_pipeline {
 
     name "Test pipeline"
@@ -23,7 +23,7 @@ nextflow_pipeline {
             outdir.eachFileRecurse { f -> all_files << f }
             assert workflow.success
             assertAll(
-                // The Salmon guard (PLAN.md 14.5 item 10): the test samplesheet has an 'auto' sample
+                // The Salmon guard: the test samplesheet has an 'auto' sample
                 { assert ran('PREPARE_REFERENCE:SALMON_INDEX') },
                 { assert ran('PREPARE_REFERENCE:GUNZIP_GTF') },
                 { assert ran('PREPARE_REFERENCE:GFFREAD_TRANSCRIPTS') },
@@ -37,7 +37,7 @@ nextflow_pipeline {
                 // Reference files are not published without --save_reference
                 { assert !new File(outdir, 'reference').exists() },
                 { assert !all_files.any { f -> f.name == 'genomeParameters.txt' } },
-                // Published by default (PLAN.md 14.16 items 8 and 12, 14.17 item 9): exactly these
+                // Published by default: exactly these
                 // top-level directories; kraken2/ and bracken/ only with --save_qc_files
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 // No bigWig tracks are computed without --save_bigwig
@@ -66,7 +66,7 @@ nextflow_pipeline {
             outdir.eachFileRecurse { f -> all_files << f }
             assert workflow.success
             assertAll(
-                // The four switches together add exactly these top-level directories (PLAN.md 14.16 item 12)
+                // The four switches together add exactly these top-level directories
                 { assert outdir.list().sort() == [ 'bigwig', 'bracken', 'dupradar', 'fastp', 'fastqc', 'kraken2', 'krona', 'markduplicates',
                                                    'multiqc', 'pipeline_info', 'primary', 'qualimap', 'reference', 'rseqc', 'secondary', 'star' ] },
                 { assert workflow.trace.tasks().any { t -> t.name.contains(':BIGWIG:') } },
@@ -75,10 +75,10 @@ nextflow_pipeline {
         }
     }
 
-    // Task 12, tests T1 and T2 in one real run (the brief runs T2 on T1's output): the full pipeline
+    // Tests T1 and T2 in one real run (T2 checks T1's output): the full pipeline
     // with differential analysis, batch_col and genes_of_interest set, checked through the bundles,
-    // the report hooks, the console warnings and magic_summary.json. No snapshot (task 12 brief,
-    // section 3); unstable files are never checksummed.
+    // the report hooks, the console warnings and magic_summary.json. No snapshot;
+    // unstable files are never checksummed.
     test("T1 and T2 - full run with differential analysis, report hooks and summary from real data") {
 
         when {
@@ -113,18 +113,20 @@ nextflow_pipeline {
             def resolved  = tsv(new File(sec, "de/tables/${aid}.contrasts.resolved.tsv"))
             def res_col   = { row, col -> row[resolved[0].indexOf(col)] }
             def res_row   = { cid -> resolved.drop(1).find { row -> row[0] == cid } }
-            // de_plots layout (PLAN.md 14.17 item 4): whole-analysis files at the top of plots/
+            // de_plots layout: whole-analysis files at the top of plots/
             def requested = tsv(new File(sec, "plots/${aid}.requested_genes.tsv"))
             def gsva_rows = new File(sec, "gsva/tables/${aid}.custom.gsva_scores.tsv").readLines().drop(1).findAll { line -> line.trim() }
             def versions  = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
                 .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
             def mqc_html  = new File(outdir, 'multiqc/multiqc_report.html').text
-            // ORA expectations (a), (b1), (b2) and (c) of the brief's section 4.3
+            // ORA expectations: every ORA row has at least ora_min_degs query genes; a skipped
+            // contrast, database and direction has no row and is named once; a direction with fewer DEGs than
+            // the minimum has no row
             def pw        = manifest.pathway
             def ora_min   = pw.params.ora_min_degs as int
             def tested    = de.metrics.contrasts.collect { c -> c.contrast_id }
-            def analysed  = [ 'custom' ]   // species other with a GMT only (brief section 4.3)
-            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv (PLAN.md 14.17 item 5)
+            def analysed  = [ 'custom' ]   // species other with a GMT only: 'custom' is the only database
+            // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv
             def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
             def ora_rows  = []
             ora_files(new File(sec, 'pathway')).each { f ->
@@ -139,11 +141,11 @@ nextflow_pipeline {
                 t.drop(1).count { row ->
                     def padj = row[i_padj] == 'NA' ? null : row[i_padj] as double
                     def lfc  = row[i_lfc] == 'NA' ? null : row[i_lfc] as double
-                    // The DEG rule at the default --de_lfc 0 (PLAN.md 14.17 item 6): padj < 0.05 and a non-zero fold change
+                    // The DEG rule at the default --de_lfc 0: padj < 0.05 and a non-zero fold change
                     padj != null && lfc != null && padj < 0.05 && lfc != 0 && (dir == 'all' || (dir == 'up' ? lfc > 0 : lfc < 0))
                 }
             }
-            // Report hooks (PLAN.md 14.10 item 13, 14.11 item 15)
+            // Report hooks
             def report    = new File(sec, 'magic_rnaseq_report.html')
             def html      = report.text
             def modules   = (html =~ /data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
@@ -314,7 +316,7 @@ nextflow_pipeline {
                 { assert new File(reference, 'star').isDirectory() },
                 { assert new File(reference, 'star/genomeParameters.txt').exists() },
                 { assert new File(reference, 'salmon').isDirectory() },
-                // No versions.yml is published under reference/ (PLAN.md 14.5 item 15)
+                // No versions.yml is published under reference/
                 { assert !reference_files.any { f -> f.name == 'versions.yml' } }
             )
         }

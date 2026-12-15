@@ -1,7 +1,7 @@
-// QC-only run with non-default QC thresholds (task 12 brief, test T3): no differential analysis,
+// QC-only run with non-default QC thresholds (test T3): no differential analysis,
 // the merged tables in primary/, and magic_summary.json with the not_run DE block and the six
-// thresholds the test sets (PLAN.md 14.10 item 4, 14.12 item 1, 14.16 item 10), which proves the
-// parameter-to-ext.args mapping. Metadata and contrasts are nulled by task 10's QC-only config.
+// thresholds the test sets, which proves the parameter-to-ext.args mapping. Metadata and contrasts
+// are nulled by the QC-only config tests/bamqc_multiqc_no_de.config.
 nextflow_pipeline {
 
     name "Test pipeline QC-only run"

@@ -39,9 +39,9 @@ nextflow_process {
     def md5 = { String t -> java.security.MessageDigest.getInstance('MD5').digest(t.getBytes('UTF-8')).encodeHex().toString() }
 
     // ---------------------------------------------------------------------------------------
-    // The reusable checker (brief 5 item 11): exact key set and order at every level, every
+    // The reusable checker: exact key set and order at every level, every
     // string against its vocabulary or pattern, every number finite, counters summing to
-    // sample_count; plus the leak scan of section 6 (no path-like or file-like strings).
+    // sample_count; plus the leak scan (no path-like or file-like strings).
     // ---------------------------------------------------------------------------------------
     def ID = ~/[A-Za-z0-9_.-]{1,64}/
     def NAME = ~/[A-Za-z0-9 _.:()\[\]\/+-]{1,120}/
@@ -112,7 +112,7 @@ nextflow_process {
             keysAre(x.bbsplit, ['status', 'unit', 'reads_in', 'reads_kept', 'pct_kept', 'reads_ambiguous', 'reads_other_only', 'reads_unassigned', 'pct_unassigned', 'other_genomes'], "bbsplit ${x.id}")
             [ 'reads_ambiguous', 'reads_other_only', 'reads_unassigned' ].each { k -> assert x.bbsplit[k] == null || isCount(x.bbsplit[k]) : "${x.id}.bbsplit.${k}" }
             assert isNum(x.bbsplit.pct_unassigned)
-            // The read balance (PLAN.md 14.17 item 16), whenever all four counts are present
+            // The read balance, whenever all four counts are present
             if ([ x.bbsplit.reads_in, x.bbsplit.reads_kept, x.bbsplit.reads_other_only, x.bbsplit.reads_unassigned ].every { v -> v != null }) {
                 assert x.bbsplit.reads_in == x.bbsplit.reads_kept + x.bbsplit.reads_other_only + x.bbsplit.reads_unassigned : "${x.id}: read balance"
             }
@@ -183,8 +183,8 @@ nextflow_process {
     }
 
     // Expected per-sample values of the shared main MultiQC fixture at the default thresholds
-    // (task 02's fixtures/multiqc_data/README.md; depth = STAR uniquely_mapped + multimapped).
-    // Two flags since PLAN.md 14.16 item 10: alignment, read_depth.
+    // (magic-testdata rnaseq/de/fixtures/multiqc_data/README.md; depth = STAR uniquely_mapped +
+    // multimapped). Two flags: alignment, read_depth.
     def MAIN = [
         PRJ042_S01: [uniquely_mapped_pct: 88.2, aligned_reads: 36880000, duplication_pct: 42.0, flags: ['pass', 'pass'], qc_status: 'pass'],
         PRJ042_S02: [uniquely_mapped_pct: 79.5, aligned_reads: 29700000, duplication_pct: 35.0, flags: ['warn', 'warn'], qc_status: 'warn'],
@@ -766,14 +766,14 @@ nextflow_process {
                 // The same figures as the report's screening table, rounded to two decimals
                 { assert kpos.kraken.top_hits[0].pct_screened == r2(table.PRJ001_KPOS.top1_pct_screened) },
                 { assert kpos.kraken.top_hits[0].pct_library == r2(table.PRJ001_KPOS.top1_pct_library) },
-                // Nothing classified: no_data, as before this task, with the screened count and 100 % unclassified
+                // Nothing classified: no_data, with the screened count and 100 % unclassified
                 { assert s02.kraken == [ status: 'no_data', reads_screened: 3978, unclassified_pct: 100.0, top_hits: [] ] }
             )
         }
     }
 
     // ---------------------------------------------------------------------------------------
-    // BBSplit block (PLAN.md 14.17 item 1)
+    // BBSplit block
     // ---------------------------------------------------------------------------------------
 
     test("BBSplit - figures from the BBSplit table") {
@@ -836,7 +836,7 @@ nextflow_process {
     }
 
     // ---------------------------------------------------------------------------------------
-    // No sample quantified (PLAN.md 14.17 item 3)
+    // No sample quantified
     // ---------------------------------------------------------------------------------------
 
     test("no sample quantified - differential analysis requested") {

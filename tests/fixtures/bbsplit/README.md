@@ -1,4 +1,4 @@
-# Task 12d test fixtures
+# BBSplit test fixtures
 
 `yeast_copy.fa.gz` is a second BBSplit genome for `tests/bbsplit.nf.test` (test T16): a FASTA
 record `>copy` holding bases 60,001 to 120,000 of the test genome (yeast chromosome I,

@@ -3,7 +3,7 @@ name: "bundle_without_manifest"
 description: |
   A copy of one downstream bundle directory without its top-level `manifest.json`, named
   `meta.id` (the bundle's publish name, e.g. `de` or `plots`). The pipeline runs it only with
-  `--publish_manifests false` (PLAN.md 14.17 item 8): Nextflow's publishDir publishes a directory
+  `--publish_manifests false`: Nextflow's publishDir publishes a directory
   output as a whole and cannot leave out a file inside it, so the copy is published in place of
   the bundle. The report and magic_summary.json are still built from the bundles in the work
   directory, manifests included. A local module of magic-rnaseq; coreutils only (`cp -RL`, `rm`).

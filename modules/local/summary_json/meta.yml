@@ -5,8 +5,8 @@ description: |
   Slack agent: per-sample QC flags from MultiQC's data directory, the dropped samples of the
   pipeline's `failed_samples.tsv`, and the DE, pathway and optional-module results read from
   bundle manifests only. Python standard library only. The format is fixed by
-  `assets/summary.schema.json` of magic-rnaseq (version 1.0). A local module of magic-rnaseq
-  (PLAN.md 14.14 item 1): the metrics it reads are specific to this pipeline.
+  `assets/summary.schema.json` of magic-rnaseq (version 1.0). A local module of magic-rnaseq:
+  the metrics it reads are specific to this pipeline.
 
   Metrics are looked up by MultiQC metric key across all general-statistics sections (sorted by
   name) and then `report_saved_raw_data`, never by section name: STAR `uniquely_mapped_percent`;
@@ -15,9 +15,9 @@ description: |
   written as a percentage). Two flags, `alignment` (uniquely mapped percentage) and `read_depth`
   (`aligned_reads`): `pass` at or above the pass value, `warn` at or above the warn value, `fail`
   below, `na` when the metric is missing; `qc_status` is the worst flag (`fail` > `warn` > `na` >
-  `pass`). There is no quantification flag and no Salmon metric (PLAN.md 14.16 item 10).
+  `pass`). There is no quantification flag and no Salmon metric.
 
-  Kraken block (PLAN.md 14.16 item 17): read from the Kraken screening table that the pipeline's
+  Kraken block: read from the Kraken screening table that the pipeline's
   KRAKEN_SCREEN_TABLE module gives MultiQC as custom content, found in `report_saved_raw_data` as
   the first table (sorted by name) whose rows carry `reads_screened`, so the report and the
   summary show the same figures: `reads_screened`, `unclassified_pct` (from the Kraken2 report)
@@ -27,7 +27,7 @@ description: |
   nothing classified), `not_run` when the MultiQC data hold no Kraken data at all (no screening
   table, no Kraken module data).
 
-  BBSplit block (PLAN.md 14.17 item 1): read from the BBSplit table that the pipeline's
+  BBSplit block: read from the BBSplit table that the pipeline's
   BBSPLIT_TABLE module gives MultiQC as custom content, found in `report_saved_raw_data` as the
   first table (sorted by name) whose rows carry `bbsplit_reads_kept`. `status` is `ok` when the
   sample has a row, `no_data` when the table exists but the sample has no row, `not_run` when
@@ -44,7 +44,7 @@ description: |
   data like any other sample's.
 
   `de`: from the `deseq2` manifest; when `--de_requested` is given and no `deseq2` bundle was
-  staged (no sample reached quantification, PLAN.md 14.17 item 3), `status` `empty` with
+  staged (no sample reached quantification), `status` `empty` with
   `status_reason` `no_samples_quantified`; without `--de_requested` and without a bundle,
   `not_run`.
 
@@ -62,7 +62,7 @@ description: |
   pipeline-wide versions channel to close. The `versions` output is therefore a plain file
   output and is deliberately NOT published on that channel; doing so would deadlock the run.
   nf-core lint warns about this ("Module emits software versions YAML, please update this to
-  topics output"); the warning is accepted (PLAN.md 4.3).
+  topics output"); the warning is accepted.
 
   `ext.args` (`--key value`, and the flag `--de_requested`; an unknown option is an error):
   `--pipeline_name` (default `magic-rnaseq`), `--pipeline_version` (default unset, written as

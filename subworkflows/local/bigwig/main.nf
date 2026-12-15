@@ -1,5 +1,5 @@
 //
-// bigWig coverage tracks from the duplicate-marked genome BAM (PLAN.md 5.7).
+// bigWig coverage tracks from the duplicate-marked genome BAM.
 //
 //   meta.strandedness   tracks                                       genomecov arguments (conf/modules.config)
 //   unstranded          <id>.bigWig                                  -split -bg

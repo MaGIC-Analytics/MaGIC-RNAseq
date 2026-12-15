@@ -1,6 +1,6 @@
-// BBSplit in MultiQC and in magic_summary.json (PLAN.md 14.17 items 1 and 2), on real data. The
+// BBSplit in MultiQC and in magic_summary.json, on real data. The
 // test writes its own --bbsplit_fasta_list: 'copy', bases 60,001 to 120,000 of the primary genome
-// (tests/fixtures/task_12d/), so that a share of every sample's reads maps to both genomes and is
+// (tests/fixtures/bbsplit/), so that a share of every sample's reads maps to both genomes and is
 // ambiguous, and 'human', a slice of chr22 of nf-core/test-datasets. The Kraken input is the
 // default 'unmapped'. A QC-only run.
 nextflow_pipeline {
@@ -20,7 +20,7 @@ nextflow_pipeline {
                 outdir      = "$outputDir"
                 def list    = new File("${outputDir}/input/bbsplit_fasta_list.csv")
                 list.parentFile.mkdirs()
-                list.text   = "copy,${baseDir}/tests/fixtures/task_12d/yeast_copy.fa.gz\n" +
+                list.text   = "copy,${baseDir}/tests/fixtures/bbsplit/yeast_copy.fa.gz\n" +
                               "human,https://raw.githubusercontent.com/nf-core/test-datasets/626c8fab639062eade4b10747e919341cbf9b41a/reference/chr22_23800000-23980000.fa\n"
                 run_bbsplit        = true
                 bbsplit_fasta_list = list.toString()
@@ -62,7 +62,7 @@ nextflow_pipeline {
                 { assert ids.every { id -> def b = block(id); b.status == 'ok' && b.unit == table[id].bbsplit_unit && b.reads_in == table[id].bbsplit_reads_in && b.reads_kept == table[id].bbsplit_reads_kept && b.pct_kept == r2(table[id].bbsplit_pct_kept) } },
                 { assert ids.every { id -> block(id).other_genomes == [ [ name: 'copy', reads_assigned: table[id].genome1_reads, pct_assigned: r2(table[id].genome1_pct) ],
                                                                         [ name: 'human', reads_assigned: 0, pct_assigned: 0.0 ] ] } },
-                // The read balance (PLAN.md 14.17 item 16): every read given to BBSplit is kept, removed to other
+                // The read balance: every read given to BBSplit is kept, removed to other
                 // genomes only, or unassigned; here every sample has ambiguous and unassigned reads
                 { assert ids.every { id -> def b = block(id); b.reads_in == b.reads_kept + b.reads_other_only + b.reads_unassigned } },
                 { assert ids.every { id -> def b = block(id); b.reads_ambiguous > 0 && b.reads_unassigned > 0 && b.reads_ambiguous <= b.reads_kept } },
@@ -71,7 +71,7 @@ nextflow_pipeline {
                 { assert ids.every { id -> table[id].genome1_reads == table[id].bbsplit_reads_ambiguous + table[id].bbsplit_reads_other_only } },
                 // No new flag: the two flags only
                 { assert summary.samples.every { s -> s.flags.keySet() as List == [ 'alignment', 'read_depth' ] } },
-                // MultiQC General Statistics (task 18, the user's list with BBSplit): the three STAR columns "after BBSplit",
+                // MultiQC General Statistics with BBSplit: the three STAR columns "after BBSplit",
                 // then reads kept, % kept and one "Assigned to" column per other genome, then the rest of the list
                 { assert visible.collect { c -> c.title } == [ 'Total reads', 'Reads after filtering', '% rRNA', 'Aligned reads (after BBSplit)',
                                                                'Uniquely aligned reads (after BBSplit)', '% Aligned (after BBSplit)', 'Reads kept by BBSplit',
@@ -82,8 +82,10 @@ nextflow_pipeline {
                 { assert gs_head.contains('counted after BBSplit: STAR received only the reads BBSplit kept for the primary genome') },
                 // The Kraken note and the screening table say "after BBSplit"
                 { assert html.contains('BBSplit ran in this run, before STAR.') },
+                // The methods section cites BBSplit because it ran
+                { assert html.contains('BBSplit of BBMap') },
                 { assert html.contains('Library reads (after BBSplit)') },
-                // MultiQC's stock BBSplit table is removed (task 18), its plot stays; the table follows the BBTools section
+                // MultiQC's stock BBSplit table is removed, its plot stays; the table follows the BBTools section
                 { assert !html.contains('id="bbmap-bbsplit-stats"') && html.contains('id="bbmap-bbsplit"') },
                 { assert html.indexOf('id="mqc-module-section-bbmap"') < html.indexOf('id="mqc-module-section-bbsplit_kept"') },
                 { assert html.indexOf('id="mqc-module-section-bbsplit_kept"') < html.indexOf('id="mqc-module-section-star"') },

@@ -7,42 +7,42 @@
                 "magic": {
                     "de/plots": {
                         "branch": "main",
-                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     },
                     "deseq2": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     },
                     "gsva": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     },
                     "pathway": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     },
                     "quarto/report": {
                         "branch": "main",
-                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
+                        "git_sha": "11372a185a012f93d3f7479f63e7210ea6fa702b",
                         "installed_by": ["differential_analysis"]
                     },
                     "string/ppi": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     },
                     "tximport": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["modules"]
                     },
                     "wgcna": {
                         "branch": "main",
-                        "git_sha": "cc01b446444485465523c480b163c38193fdb9f5",
+                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
                         "installed_by": ["differential_analysis"]
                     }
                 }
@@ -51,7 +51,7 @@
                 "magic": {
                     "differential_analysis": {
                         "branch": "main",
-                        "git_sha": "23beeff80066e2fc86d226512542a1a6d656d7f8",
+                        "git_sha": "11372a185a012f93d3f7479f63e7210ea6fa702b",
                         "installed_by": ["subworkflows"]
                     }
                 }
@@ -122,7 +122,7 @@
                     },
                     "kraken2/kraken2": {
                         "branch": "master",
-                        "git_sha": "c578dba977c0ce72256de346cde6731045714313",
+                        "git_sha": "e9d938d57e8cdc95cbbe66234f91a2353312427f",
                         "installed_by": ["modules"]
                     },
                     "krakentools/kreport2krona": {
@@ -137,7 +137,7 @@
                     },
                     "multiqc": {
                         "branch": "master",
-                        "git_sha": "98403d15b0e50edae1f3fec5eae5e24982f1fade",
+                        "git_sha": "772fed86c946e28a6cbf34c5c97967f01250a6d1",
                         "installed_by": ["modules"]
                     },
                     "picard/markduplicates": {
@@ -237,7 +237,7 @@
                     },
                     "star/align": {
                         "branch": "master",
-                        "git_sha": "ac76138a732011d67dae39404841b5a8e85f2517",
+                        "git_sha": "861a4a72f074e9181bd38fc05cf89980fb74c491",
                         "installed_by": ["modules"]
                     },
                     "star/genomegenerate": {

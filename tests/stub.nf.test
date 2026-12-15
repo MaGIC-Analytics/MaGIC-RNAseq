@@ -1,9 +1,9 @@
-// Stub runs of the complete pipeline (task 12 brief, tests T4, T5, T6 and T13). T4 is the
-// deadlock guard: the verification command V2 runs this file under a wall-clock timeout, so a
-// process downstream of MultiQC that emitted on the versions topic would show as a hang.
-// Every assertion is on a specific path or value; nothing here snapshots the output tree
-// (PLAN.md 14.11 item 10). Stub manifests and the stub summary are empty, so no JSON content is
-// asserted. log.warn lines are read from "${metaDir}/nextflow.log" (PLAN.md section 15, wave 2).
+// Stub runs of the complete pipeline (tests T4, T5, T6 and T13). T4 is the deadlock guard: a
+// process downstream of MultiQC that emitted on the versions topic would make it hang, so run it
+// under a wall-clock timeout to see that as a failure.
+// Every assertion is on a specific path or value; nothing here snapshots the output tree. Stub
+// manifests and the stub summary are empty, so no JSON content is asserted. log.warn lines are
+// read from "${metaDir}/nextflow.log" (nf-test does not capture them in workflow.stdout).
 nextflow_pipeline {
 
     name "Test pipeline stub runs"

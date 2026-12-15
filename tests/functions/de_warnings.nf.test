@@ -1,6 +1,6 @@
-// Selection of the console warnings printed after DIFFERENTIAL_ANALYSIS (task 12 brief, test T14;
-// PLAN.md 14.11 items 7 and 13). The function runs no pipeline, so this file lives in
-// tests/functions/, which nf-core lint's nf_test_content check does not scan (PLAN.md 14.14 item 9).
+// Selection of the console warnings printed after DIFFERENTIAL_ANALYSIS (test T14). The function
+// runs no pipeline, so this file lives in
+// tests/functions/, which nf-core lint's nf_test_content check does not scan.
 nextflow_function {
 
     name "Test function deWarningLines"

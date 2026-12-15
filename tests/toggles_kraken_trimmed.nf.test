@@ -1,6 +1,6 @@
 // The optional read filters and the trimmed Kraken input in one stub run of the complete
-// pipeline (task 12 brief, test T8). Test data paths in `params { }` are built from
-// MAGIC_TESTDATA_BASE, because params.magic_testdata_base is null there (PLAN.md section 15).
+// pipeline (test T8). Test data paths in `params { }` are built from
+// MAGIC_TESTDATA_BASE, because params.magic_testdata_base is null there.
 nextflow_pipeline {
 
     name "Test pipeline toggles with the trimmed Kraken input"

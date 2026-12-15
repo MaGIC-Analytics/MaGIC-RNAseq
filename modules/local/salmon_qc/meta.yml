@@ -7,8 +7,8 @@ description: |
   transcripts), % Mt rRNA (genes of type `Mt_rRNA`) and the insert size (Salmon's mean fragment
   length, `aux_info/meta_info.json` `frag_length_mean`, only when Salmon estimated it from the
   alignments, i.e. for paired-end reads). The gene type is the GTF attribute `gene_type`
-  (GENCODE) or `gene_biotype` (Ensembl). A local module of magic-rnaseq (PLAN.md 14.16 items 9 and
-  11). Python standard library only.
+  (GENCODE) or `gene_biotype` (Ensembl). A local module of magic-rnaseq. Python standard library
+  only.
 
   Only reads that align to annotated rRNA genes are counted: the human GENCODE annotation holds
   almost none of the 45S rDNA copies, so a human library can show about 0 % however much rRNA it

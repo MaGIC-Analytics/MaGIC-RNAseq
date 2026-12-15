@@ -1,4 +1,4 @@
-# Task 10 test fixtures
+# Contaminant-screen test fixtures
 
 Small FASTQ fixtures for the `contaminant_screen` subworkflow tests, and the provenance of the
 Kraken2 positive-control samplesheet in `magic-testdata`.
@@ -8,9 +8,9 @@ Commit pins of nf-core/test-datasets (as in `magic-testdata/rnaseq/pipeline/READ
 - `C = 626c8fab639062eade4b10747e919341cbf9b41a` (rnaseq data, yeast GSE110004 reads)
 - `K = eb0cbf73c3f103f8aeda9878ba200e92b4d045d8` (modules data, sarscov2 reads and Kraken2 + Bracken database)
 
-The local subworkflow tests of task 10 read further public fixtures from the `modules` branch
-pinned to `b875f9779b20a29b824bc4c28c6f6bde6635f110` (the yeast BAM, genome, BED12 and GTF
-fixtures do not exist at `K`).
+The local subworkflow tests of `bam_processing_qc`, `bigwig` and `contaminant_screen` read further
+public fixtures from the `modules` branch pinned to `b875f9779b20a29b824bc4c28c6f6bde6635f110`
+(the yeast BAM, genome, BED12 and GTF fixtures do not exist at `K`).
 
 ## Files
 

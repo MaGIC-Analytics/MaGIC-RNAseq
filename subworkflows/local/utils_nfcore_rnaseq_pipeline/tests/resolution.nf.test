@@ -1,5 +1,5 @@
 //
-// Reference resolution (task 08 brief, section 4.6; PLAN.md 14.5 item 18): an explicitly set
+// Reference resolution: an explicitly set
 // parameter wins over the params.genomes[params.genome] entry; a key neither sets is null.
 // The function is pure: it is given the params map, here as a literal.
 //

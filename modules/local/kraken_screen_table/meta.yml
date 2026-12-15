@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "kraken_screen_table"
 description: |
-  The contaminant screen of all screened samples as shares of the library, in one task
-  (PLAN.md 14.16 item 17), written as two MultiQC custom-content files: a table (its own section,
-  placed after the Kraken section) and two General Statistics columns. A local module of
+  The contaminant screen of all screened samples as shares of the library, in one task,
+  written as two MultiQC custom-content files: a table (its own section, placed after
+  the Kraken section) and two General Statistics columns. A local module of
   magic-rnaseq. Python standard library only.
 
   Per sample: `reads_screened` (classified plus unclassified in the Kraken2 report: what Kraken2

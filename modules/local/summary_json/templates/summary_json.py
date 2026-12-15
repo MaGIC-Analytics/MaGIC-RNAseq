@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 # MAGIC_SUMMARY_JSON_TEMPLATE
 #
-# SUMMARY_JSON: write the sanitized magic_summary.json (PLAN.md 6.10 as amended by 14.9 to 14.13,
-# 14.16 items 10 and 17 and 14.17 items 1 and 3; machine-readable format:
+# SUMMARY_JSON: write the sanitized magic_summary.json (machine-readable format:
 # magic-rnaseq/assets/summary.schema.json) from
 #   multiqc_data/multiqc_data.json   per-sample QC metrics, looked up by metric key only, the
 #                                    Kraken screening table (custom content, found by its
@@ -36,7 +35,7 @@ TAB = chr(9)
 NL = chr(10)
 
 # ------------------------------------------------------------------------------------------
-# Fixed vocabularies and patterns (PLAN.md 6.10, 14.9, 14.10, 14.12, 14.13)
+# Fixed vocabularies and patterns
 # ------------------------------------------------------------------------------------------
 ID_RE = re.compile("[A-Za-z0-9_.-]{1,64}")
 NAME_RE = re.compile("[]A-Za-z0-9 _.:()[/+-]{1,120}")
@@ -47,16 +46,16 @@ FLAG_ORDER = ["fail", "warn", "na", "pass"]
 KRAKEN_RANKS = ["S", "G", "F", "O", "C", "P", "K", "D"]
 MANIFEST_STATUSES = ["ok", "empty", "skipped"]
 # no_samples_quantified: differential analysis was requested (--de_requested) and no deseq2
-# bundle arrived, because no sample reached quantification (PLAN.md 14.17 item 3)
+# bundle arrived, because no sample reached quantification
 DE_EMPTY_REASONS = ["no_genes_pass_filter", "no_contrasts_testable", "no_samples_quantified"]
 OPTIONAL_MODULES = ["gsva", "wgcna", "string_ppi"]
-# The metric keys whose sections define the sample set (PLAN.md 14.9 item 9)
+# The metric keys whose sections define the sample set
 SAMPLE_KEYS = ["uniquely_mapped_percent", "uniquely_mapped", "multimapped",
                "PERCENT_DUPLICATION", "pct_unclassified"]
-# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content, PLAN.md 14.16 item 17) is the
+# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content) is the
 # raw table whose rows carry this key
 SCREEN_KEY = "reads_screened"
-# The BBSplit table (BBSPLIT_TABLE custom content, PLAN.md 14.17 item 1) is the raw table whose
+# The BBSplit table (BBSPLIT_TABLE custom content) is the raw table whose
 # rows carry this key
 BBSPLIT_KEY = "bbsplit_reads_kept"
 BBSPLIT_UNITS = ["pairs", "reads"]
@@ -84,7 +83,7 @@ def is_id(value):
 
 
 def is_name(value):
-    # Character pattern, then the path guard of PLAN.md 14.9 item 5.
+    # Character pattern, then the path guard: no leading '/', '.' or '~', no '..', '//' or ':/'.
     if not isinstance(value, str) or NAME_RE.fullmatch(value) is None:
         return False
     if value.startswith("/") or value.startswith(".") or value.startswith("~"):
@@ -293,7 +292,7 @@ def bbsplit_table(data):
 
 
 def bbsplit_block(sample, bbsplit, names):
-    """The per-sample bbsplit block (PLAN.md 14.17 items 1 and 14): figures in the unit of the row.
+    """The per-sample bbsplit block: figures in the unit of the row.
 
     reads_in = reads_kept + reads_other_only + reads_unassigned holds exactly for the table that
     BBSPLIT_TABLE writes; when a table's counts do not add up, the three balance fields are null."""
@@ -347,7 +346,7 @@ def rounded(value):
 
 
 def kraken_block(sample, screen, present, names):
-    """The per-sample kraken block from the screening table (PLAN.md 14.16 item 17)."""
+    """The per-sample kraken block from the screening table."""
     if not present:
         return {"status": "not_run", "reads_screened": None, "unclassified_pct": None, "top_hits": []}
     row = screen.get(sample)
@@ -570,7 +569,7 @@ def de_block(manifests, thresholds, names, omitted, de_requested):
 
 
 # ------------------------------------------------------------------------------------------
-# Self-check against the format (summary.schema.json, PLAN.md 6.10 and 14.9 to 14.13)
+# Self-check against the format (summary.schema.json)
 # ------------------------------------------------------------------------------------------
 TOP_KEYS = ["schema_version", "pipeline", "pipeline_version", "analysis_id", "sample_count", "qc",
             "samples", "de", "optional_modules", "omitted"]

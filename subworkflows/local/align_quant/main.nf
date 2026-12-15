@@ -1,6 +1,6 @@
 //
 // STAR alignment (genome BAM, transcriptome BAM, optional unmapped reads) and Salmon
-// quantification of the STAR transcriptome BAM in alignment mode (PLAN.md 5.3, 14.5 item 6).
+// quantification of the STAR transcriptome BAM in alignment mode.
 // The Salmon library type comes from meta.single_end and the resolved meta.strandedness
 // (conf/modules.config), so strandedness must be forward, reverse or unstranded here.
 //

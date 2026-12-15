@@ -1,5 +1,5 @@
 //
-// Contaminant screening with Kraken2 and Bracken (PLAN.md 5.8, 14.5 items 5 and 7).
+// Contaminant screening with Kraken2 and Bracken.
 //
 //   kraken_input 'unmapped' : the STAR unmapped reads
 //   kraken_input 'trimmed'  : read guard, then FQ_SUBSAMPLE_KRAKEN on the fastp output (before
@@ -15,12 +15,12 @@
 // the pipeline. In stub runs both guards pass every sample (stub files are empty by design).
 //
 // KRAKEN_SCREEN_TABLE (one task for all screened samples) turns the screen into shares of the
-// library (PLAN.md 14.16 item 17): it reads each sample's Kraken2 report, its Bracken table when
+// library: it reads each sample's Kraken2 report, its Bracken table when
 // Bracken ran, its STAR Log.final.out ('unmapped': library size and pool) and its fastp JSON
 // ('trimmed': pool and library, the fastp output the subsample is drawn from), and writes two
 // MultiQC custom-content files (emit screen_mqc).
 //
-// Krona (PLAN.md 14.17 item 9): every screened sample's Kraken2 report is converted
+// Krona: every screened sample's Kraken2 report is converted
 // (KRAKENTOOLS_KREPORT2KRONA, <id>.txt) and rendered twice with KRONA_KTIMPORTTEXT: one HTML per
 // sample (<id>.krona.html) and one combined HTML of all screened samples (kraken2_krona.html,
 // datasets sorted by sample ID, so -resume holds). A report without classified reads gives a
@@ -110,7 +110,7 @@ workflow CONTAMINANT_SCREEN {
 
     //
     // Read guard: a sample whose FASTQ holds no record is dropped with one warning line. On the
-    // 'trimmed' branch it also runs before FQ_SUBSAMPLE_KRAKEN (PLAN.md 14.14 item 4): fq 0.12.0
+    // 'trimmed' branch it also runs before FQ_SUBSAMPLE_KRAKEN: fq 0.12.0
     // ('fq subsample') panics on an empty FASTQ ("Uniform::new called with low >= high", exit 101).
     // A sample removed before the subsample never reaches the second guard, so it is warned once.
     //
@@ -131,14 +131,14 @@ workflow CONTAMINANT_SCREEN {
     }
 
     //
-    // Read guard before Kraken2 (PLAN.md 5.8): never launch Kraken2 on a FASTQ without records
+    // Read guard before Kraken2: never launch Kraken2 on a FASTQ without records
     //
     def ch_kraken_input = ch_reads.filter(read_guard)
 
     KRAKEN2_KRAKEN2(ch_kraken_input, ch_kraken_db, false, false)
 
     //
-    // Bracken guard (PLAN.md 14.5 item 7): Bracken exits non-zero when no taxon at the
+    // Bracken guard: Bracken exits non-zero when no taxon at the
     // requested rank reaches its threshold
     //
     def ch_bracken_input = KRAKEN2_KRAKEN2.out.report.filter { meta, report ->

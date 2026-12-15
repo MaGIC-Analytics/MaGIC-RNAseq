@@ -1,7 +1,7 @@
 //
 // Read pre-processing: merge multi-run FASTQs, FastQC before and after fastp, optional BBSplit
 // and SortMeRNA filtering, a zero-read guard after every step that can empty a sample, and
-// Salmon 2.x strandedness inference for samples declared 'auto' (PLAN.md 5.3, 5.5, 14.5, 14.10).
+// Salmon 2.x strandedness inference for samples declared 'auto'.
 //
 // Every sample on ch_reads_raw ends either as one item on `reads` or as one row of
 // failed_samples.tsv, never both and never neither (stub runs: every sample passes the guard).
@@ -17,7 +17,7 @@ include { BBSPLIT_TABLE             } from '../../../modules/local/bbsplit_table
 include { FASTQ_SUBSAMPLE_FQ_SALMON } from '../../nf-core/fastq_subsample_fq_salmon/main'
 
 //
-// Classify library strandedness from a Salmon 2.x lib_format_counts.json (PLAN.md 5.5).
+// Classify library strandedness from a Salmon 2.x lib_format_counts.json.
 // Reads only num_assigned_fragments and strand_mapping_bias; the per-format counts (ISF, ISR,
 // SF, SR, ...) are not fragment-exclusive under Salmon 2.x and are never used.
 // Returns [ strandedness: forward|reverse|unstranded|undetermined, forward_pct, reverse_pct ];
@@ -184,7 +184,7 @@ workflow FASTQ_PREPROCESS {
         ch_multiqc_files = ch_multiqc_files.mix(BBMAP_BBSPLIT.out.stats)
 
         //
-        // What BBSplit kept and assigned, per sample, in STAR's unit (PLAN.md 14.17 items 1 and 2):
+        // What BBSplit kept and assigned, per sample, in STAR's unit:
         // one task for all samples BBSplit ran on, sorted by sample ID; its two MultiQC
         // custom-content files are the emit bbsplit_mqc
         //

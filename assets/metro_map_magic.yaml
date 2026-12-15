@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/seqeralabs/nf-metro/main/src/nf_metro/themes/theme.schema.json
+# MaGIC line colours for assets/metro_map.mmd on nf-metro's default theme, in the order the map
+# declares its lines: every run (navy), the two contaminant-screen lines (pink), differential
+# expression (teal). The dark palette lightens the navy so that it reads on the dark background.
+name: magic
+light:
+  line_colors: ["#0f344c", "#e26e93", "#e26e93", "#3ac1d0"]
+dark:
+  line_colors: ["#c9d6df", "#e26e93", "#e26e93", "#3ac1d0"]

@@ -48,7 +48,7 @@ nextflow_process {
     }
     def failureText = { proc -> (proc.stdout + proc.stderr + [proc.errorReport ?: '']).join('\n') }
 
-    // Self-containment (brief of task 7 section 6; task 18 ruling 9). Returns the list of problems.
+    // Self-containment of the report HTML. Returns the list of problems.
     // 1. No src/href of a resource tag outside data: and #.
     // 2. Embedded third-party library scripts are identified positively by their banner (name and
     //    version) and left out of the pattern search, because their code names remote addresses it
@@ -115,8 +115,8 @@ nextflow_process {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Task 18 structure readers. Text blocks are found by their hook data-magic-text="<name>";
-    // their wording is never asserted (the user edits it).
+    // Structure readers. Text blocks are found by their hook data-magic-text="<name>";
+    // their wording is never asserted, so it can be edited in the template without a test change.
     // ---------------------------------------------------------------------------------------
     def textHooks = { String s -> (s =~ /data-magic-text="([a-z_0-9]+)"/).collect { m -> m[1] } }
     // the block names of the template's TEXT list (as edited), read from the template itself
@@ -234,7 +234,8 @@ nextflow_process {
                 { assert moduleHooks(s) == OK_KEYS.collect { k -> [k, 'ok'] } },
                 { assert arts.sort(false) == expected.sort(false) },
                 { assert arts.size() == arts.unique(false).size() },
-                { assert h.count('data:image/png;base64,') >= pngs.size() },
+                // the footer's two lock-ups (light and dark) are PNG data URIs as well
+                { assert h.count('data:image/png;base64,') >= pngs.size() + 2 },
                 { assert warningHooks(s) == ['low_replication'] && boxesFirst(s) },
                 { assert boxText(s, 'low_replication').contains('treatedA_vs_control') && boxText(s, 'low_replication').contains('treatedB_vs_control') },
                 { assert phrasesPresent(s, 'low_replication') },
@@ -242,7 +243,7 @@ nextflow_process {
                 { assert ['gsva.gsva_summary_table', 'wgcna.soft_threshold_table', 'wgcna.module_eigengene_table',
                           'wgcna.module_trait_table', 'wgcna.wgcna_summary_table', 'string_ppi.ppi_summary_table'].every { it in arts } },
                 { assert selfContained(h, true) },
-                // task 18: icons with text alternatives, folded details, theme toggle, synchronised navigation, text blocks
+                // icons with text alternatives, folded details, theme toggle, synchronised navigation, text blocks
                 { assert statusIcons(s) == [['ok', 'Completed']] * 6 },
                 { assert detailClasses(s).size() == 6 && detailClasses(s).every { it.split(' ').contains('collapse') && !it.split(' ').contains('show') } },
                 { assert themeToggle(h) },
@@ -517,7 +518,7 @@ nextflow_process {
     }
 
     // ---------------------------------------------------------------------------------------
-    // Task 18: the reworked report
+    // Interactive report: PCA, navigation, the Venn/UpSet rule, text blocks
     // ---------------------------------------------------------------------------------------
 
     test("interactive report - every section") {
@@ -694,8 +695,8 @@ nextflow_process {
             // (embed_branding.py writes them; nobody edits the base64 by hand)
             def assets = "${moduleDir}/assets"
             def tpl = new File("${assets}/magic_de_report.qmd").text
-            def embedded = (tpl =~ /data:(?:image\/svg\+xml|font\/ttf);base64,([A-Za-z0-9+\/=]+)/).collect { m -> sha256(m[1].decodeBase64()) }.sort()
-            def files = ['MaGIC_Logo_0f344c.svg', 'MaGIC_Logo_KO.svg', 'MaGIC_Icon_0f344c.svg', 'MaGIC_LockUp_0f344c.svg', 'MaGIC_LockUp_KO.svg',
+            def embedded = (tpl =~ /data:(?:image\/svg\+xml|image\/png|font\/ttf);base64,([A-Za-z0-9+\/=]+)/).collect { m -> sha256(m[1].decodeBase64()) }.sort()
+            def files = ['MaGIC_Logo_0f344c.svg', 'MaGIC_Logo_KO.svg', 'MaGIC_Icon_0f344c.svg', 'MaGIC_LockUp_0f344c.png', 'MaGIC_LockUp_KO.png',
                          'font/Yantramanav-Regular.ttf', 'font/Yantramanav-Bold.ttf'].collect { f -> sha256(new File("${assets}/branding/${f}").bytes) }.sort()
             assertAll(
                 { assert process.success },

@@ -1,7 +1,8 @@
-// Strandedness inference end to end (task 12 brief, test T7): two 'auto' samples, the same
+// Strandedness inference end to end (test T7): two 'auto' samples, the same
 // reverse-stranded library as given and with mates swapped, through the bigWig tracks
-// (--save_bigwig: the tracks are computed only on request, PLAN.md 14.16 item 12) and the summary.
-// Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (PLAN.md section 15).
+// (--save_bigwig: the tracks are computed only on request) and the summary.
+// Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE, because
+// params.magic_testdata_base is null while nf-test evaluates that block.
 nextflow_pipeline {
 
     name "Test pipeline strandedness auto"

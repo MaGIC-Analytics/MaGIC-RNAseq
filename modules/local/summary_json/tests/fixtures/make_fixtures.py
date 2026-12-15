@@ -41,7 +41,7 @@ def manifest(module, status="ok", reason=None, metrics=None, warnings=None, anal
     }
 
 
-# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content, PLAN.md 14.16 item 17) as
+# The Kraken screening table (KRAKEN_SCREEN_TABLE custom content) as
 # MultiQC 1.35 stores it: report_saved_raw_data["multiqc_kraken_screening_table"], one row per
 # screened sample. Rows are derived from a fixture's multiqc_kraken counts (rank S) and multiqc_star
 # counts: reads_screened = unclassified + root; library_reads = STAR total_reads; screened pool =
@@ -134,7 +134,7 @@ def main():
     custom[raw] = {("multiqc_kraken" if k == "multiqc_kraken" else "custom_" + k): v for k, v in main_screen[raw].items()}
     # MultiQC 1.35 also saves a raw multiqc_general_stats table whose keys carry a module prefix
     # (picard_mark_duplicates-PERCENT_DUPLICATION already times 100) and whose rows include FastQC
-    # mates <id>_1/<id>_2 (task 10's magic-rnaseq/tests/reference/multiqc_general_stats_keys.json).
+    # mates <id>_1/<id>_2 (magic-rnaseq/tests/reference/multiqc_general_stats_keys.json).
     # Prefixed keys are not the metric keys, so this table adds no sample and no value.
     stats = {}
     for section, rows in main_mqc[gen].items():
@@ -194,7 +194,7 @@ def main():
     hostile[raw][SCREEN_TABLE] = screen_rows(hostile)
     write_json(HERE / "multiqc" / "hostile_taxa" / "multiqc_data.json", hostile)
 
-    # -- the main fixture plus the Kraken screening table and a BBSplit table (PLAN.md 14.17 item 1)
+    # -- the main fixture plus the Kraken screening table and a BBSplit table
     # BBSPLIT_TABLE custom content as MultiQC stores it: report_saved_raw_data
     # ["multiqc_bbsplit_kept_table"], counts in pairs (paired-end) or reads (single-end):
     # S01 pairs, 2 genomes; S02 everything assigned elsewhere; S03 a hostile genome name;
@@ -204,7 +204,7 @@ def main():
     genomes2 = [("human", 9000000, 30.0), ("sarscov2", 0, 0.0)]
 
     def bbsplit_row(reads_in, kept, unit, genomes, ambiguous=0, other_only=0, unassigned=None):
-        # reads_in = kept + other_only + unassigned (BBSPLIT_TABLE's read balance, PLAN.md 14.17 item 16)
+        # reads_in = kept + other_only + unassigned (BBSPLIT_TABLE's read balance)
         row = {}
         if reads_in is not None:
             row["bbsplit_reads_in"] = reads_in
@@ -236,7 +236,7 @@ def main():
     }
     write_json(HERE / "multiqc" / "bbsplit" / "multiqc_data.json", bbsplit)
 
-    # -- no sample quantified (PLAN.md 14.17 item 3): FastQC and fastp rows of the two samples of
+    # -- no sample quantified: FastQC and fastp rows of the two samples of
     # sample_status/two_stages only, and MultiQC's failed-samples table; no STAR, Picard or Kraken
     none = {
         gen: {"fastqc_raw": {"PRJ042_S07": {"total_sequences": 20.0}, "PRJ042_S08": {"total_sequences": 200.0}},

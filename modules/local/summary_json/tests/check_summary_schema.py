@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate every magic_summary.json written by SUMMARY_JSON under a directory (V7 of task 07).
+"""Validate every magic_summary.json written by SUMMARY_JSON under a directory.
 
 Usage (inside the magic-devtools image, which has the third-party `jsonschema` package):
 

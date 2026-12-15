@@ -2,7 +2,7 @@
 name: "bbsplit_table"
 description: |
   What BBSplit kept for the primary genome and assigned to each other genome, for all samples in
-  one task (PLAN.md 14.17 items 1 and 2), written as two MultiQC custom-content files: a table
+  one task, written as two MultiQC custom-content files: a table
   (its own section, after the BBTools section) and General Statistics columns. A local module of
   magic-rnaseq. Python standard library only.
 

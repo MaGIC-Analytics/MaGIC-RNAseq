@@ -1,5 +1,5 @@
 //
-// BAM processing and QC on the STAR genome BAM (PLAN.md 5.3): coordinate sort and index,
+// BAM processing and QC on the STAR genome BAM: coordinate sort and index,
 // Picard duplicate marking (duplicates flagged, never removed), samtools statistics of the
 // marked BAM, seven RSeQC tools, Qualimap RNA-seq on a name-sorted copy and dupRadar.
 // Every step after Picard reads the duplicate-marked BAM; only Picard reads the unmarked one.

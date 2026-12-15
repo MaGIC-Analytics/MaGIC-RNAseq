@@ -1,4 +1,4 @@
-// No contrast can be tested (task 12 brief, test T15; PLAN.md 14.10 item 2, 14.13 items 8 and 9):
+// No contrast can be tested (test T15):
 // de_min_replicates = 3 skips both contrasts (WT and RAP1_UNINDUCED have two samples,
 // RAP1_IAA_30M one). DESEQ2 ends empty / no_contrasts_testable, DE_PLOTS still draws the
 // exploratory figures, PATHWAY is skipped, and the report and the summary say so.
@@ -54,7 +54,7 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 { assert sec.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
-                // de: empty, both contrasts skipped, the conditions still recorded (PLAN.md 14.13 item 9)
+                // de: empty, both contrasts skipped, the conditions still recorded
                 { assert de.status == 'empty' && de.status_reason == 'no_contrasts_testable' && de.params.min_replicates == 3 },
                 { assert de.warnings.take(2) == [ 'contrast_skipped_low_replicates:RAP1_UNINDUCED_vs_WT', 'contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
                 { assert de.metrics.contrasts == [] },

@@ -1,8 +1,5 @@
-# magic-rnaseq CI: nf-core pipeline lint, Nextflow lint, nf-test in shards.
-#
-# STATUS: this workflow has NEVER been run. It was written in task 15 (Part C) of the
-# magic-rnaseq v1.0 build to replace the nf-core template's eight workflows, and it could not be
-# executed locally (PLAN.md 14.18 item 2). It needs:
+# magic-rnaseq CI: nf-core pipeline lint, Nextflow lint, nf-test in shards. It replaces the
+# nf-core template's eight workflows. It needs:
 #   - the ghcr.io/magic-analytics/magic-r-* images that the magic modules name public on GHCR
 #     (the pipeline tests pull them);
 #   - MaGIC-Analytics/MaGIC-TestData readable by this workflow. If it is not public, define the
@@ -10,8 +7,8 @@
 #     instead of github.token. MaGIC-RNAseq itself is public, so checking it out needs no token.
 #
 # Model: MaGIC-Modules' .github/workflows/ci.yml (same action pins, checkout layout, permissions,
-# concurrency and token fallback). Tool versions are those of the workspace's magic-devtools
-# image: nf-core/tools 4.2.2, Nextflow 26.10.5, nf-test 0.9.5.
+# concurrency and token fallback). Tool versions are those of the magic-devtools image
+# (magic-containers): nf-core/tools 4.2.2, Nextflow 26.10.5, nf-test 0.9.5.
 #
 # Test-data layout: the test profile reads magic fixtures through params.magic_testdata_base,
 # set from MAGIC_TESTDATA_BASE (conf/test.config). Fixture directories cannot be served by

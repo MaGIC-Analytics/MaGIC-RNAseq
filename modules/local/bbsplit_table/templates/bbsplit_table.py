@@ -2,7 +2,7 @@
 # MAGIC_BBSPLIT_TABLE_TEMPLATE
 #
 # BBSPLIT_TABLE: what BBSplit kept for the primary genome and assigned to each other genome, for
-# all samples in one task (PLAN.md 14.17 items 1 and 2). Inputs per sample (file names in the
+# all samples in one task. Inputs per sample (file names in the
 # `samples` list, staged under stats/ and logs/): BBSplit's refstats file (<id>.stats.txt) and its
 # log (<id>.log, BBSplit's standard error).
 #

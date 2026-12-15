@@ -13,7 +13,7 @@ sarscov2 Kraken2 + Bracken test database of nf-core/test-datasets. Opaque sample
 | `star/PRJ001_KPOS.Log.final.out`, `star/PRJ001_S02.Log.final.out` | STAR final logs (library size; the unmapped pool) |
 | `fastp/PRJ001_KPOS.fastp.json`, `fastp/PRJ001_S02.fastp.json` | fastp JSON reduced to `summary`, `filtering_result` and `read1_after_filtering` / `read2_after_filtering` `total_reads` and `total_bases` (the trimmed pool and library) |
 
-Derivation (task 11c): a run of the pipeline on the positive-control samplesheet,
+Derivation: a run of the pipeline on the positive-control samplesheet,
 
 ```bash
 nfx nextflow run . -profile test,docker -c tests/bamqc_multiqc_no_de.config \

@@ -12,7 +12,7 @@ refstats file (`<id>.stats.txt`) and its log (`<id>.log`, BBSplit's standard err
 | `pe/PRJ042_S01.*` | paired-end, same index: 95,922 reads (47,961 pairs) in, 95,526 reads (47,763 pairs) kept |
 | `pe/PRJ042_AMB.*` | paired-end, an index of the yeast genome as primary and `copy`, bases 60,001 to 120,000 of chrI, so reads from that region map to both genomes: refstats `primary` 78,772 unambiguous + 16,758 ambiguous reads, `copy` 0 + 16,758; the primary output holds 47,765 pairs, the `copy` output 8,379 pairs (`assignedReads` of `primary`, 78,772, would miss the ambiguous reads that STAR receives) |
 
-Derivation (task 12d): `se/` and `pe/PRJ042_S01.*` are copied from the BBSplit tasks of the
+Derivation: `se/` and `pe/PRJ042_S01.*` are copied from the BBSplit tasks of the
 pipeline tests `bamqc_multiqc.nf.test` (filtering-drop test) and
 `subworkflows/local/fastq_preprocess/tests/main.nf.test` (B8). `pe/PRJ042_AMB.*`:
 
@@ -24,7 +24,7 @@ bbsplit.sh -Xmx4g path=idx threads=4 in=PRJ042_S01_R1.fastp.fastq.gz in2=PRJ042_
     basename=PRJ042_AMB_%_#.fastq.gz refstats=PRJ042_AMB.stats.txt build=1 ambiguous2=all maxindel=150000 ow=f 2> PRJ042_AMB.log
 ```
 
-`pe/PRJ042_AM2.*` and `se/PRJ001_AM2.*` (task 12d, part 3): the same reads (paired-end: the
+`pe/PRJ042_AM2.*` and `se/PRJ001_AM2.*`: the same reads (paired-end: the
 fastp output of PRJ042_S01; single-end: the fastp output of PRJ001_S03 in `bamqc_multiqc.nf.test`)
 against an index with two other genomes that overlap the primary genome and each other: `copy`
 (bases 60,001 to 120,000) and `copy2` (bases 90,001 to 150,000, a `>copy2` record):

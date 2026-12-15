@@ -1,8 +1,8 @@
-// Start-up validation of magic-rnaseq (task 08 brief, sections 4.4 to 4.6).
+// Start-up validation of magic-rnaseq.
 //
 // Nulling a test-profile value: an nf-test `params { }` block CAN set a profile value back to null
-// (for example `metadata = null`); this file does that throughout. Tasks 09 and 12 null `metadata`
-// and `contrasts` the same way.
+// (for example `metadata = null`); this file does that throughout, and other pipeline tests null
+// `metadata` and `contrasts` the same way.
 // Test data paths: params.magic_testdata_base is set by the test profile, which nf-test does not see
 // while it evaluates a `params { }` block (the value is null there). Paths are therefore built from the
 // MAGIC_TESTDATA_BASE environment variable that nfx exports, with the profile's own fallback.
@@ -11,7 +11,7 @@
 // workflow.stdout or workflow.stderr; they are read from the run's own log, "${metaDir}/nextflow.log".
 //
 // These tests assert on specific messages and paths only. They never snapshot the output tree, the
-// versions file or the task list (PLAN.md 14.11 item 10). "Zero tasks" proves the failure happened
+// versions file or the task list. "Zero tasks" proves the failure happened
 // at start-up, before any task was submitted.
 nextflow_pipeline {
 

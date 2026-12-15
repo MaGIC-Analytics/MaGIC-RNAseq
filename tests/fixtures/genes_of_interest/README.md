@@ -1,4 +1,4 @@
-# Task 12 test fixtures
+# Genes-of-interest test fixtures
 
 `genes_of_interest.txt` is the file form of `--genes_of_interest` (one gene per line), used by
 `tests/dropped_sample.nf.test` (test T11):

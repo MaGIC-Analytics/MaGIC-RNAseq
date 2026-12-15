@@ -1,0 +1,149 @@
+%% Metro map of MaGIC-RNAseq for nf-metro 3.3.0 (docs/images/metro_map.svg and .png; the README
+%% has the render commands). The theme is metro_map_nyc.yaml (nyc-subway with numbered
+%% sections); --theme at render time overrides it. The lines name no colour, so they follow the
+%% theme. The logos are the MaGIC lock-ups of assets/multiqc_branding/.
+%%metro theme: metro_map_nyc.yaml
+%%metro title: MaGIC-RNAseq
+%%metro logo: multiqc_branding/MaGIC_LockUp_0f344c.png | multiqc_branding/MaGIC_LockUp_KO.png
+%%metro file: fastq_in | FASTQ | Samplesheet
+%%metro file: ref_in | FASTA, GTF
+%%metro file: design_in | CSV | Metadata, contrasts
+%%metro file: counts_out | TSV | Merged tables
+%%metro file: krona_out | HTML | Krona plots
+%%metro file: mqc_out | HTML | MultiQC report
+%%metro file: summary_out | JSON | magic_summary.json
+%%metro file: report_out | HTML | Analysis report
+%%metro line: core | Every run: QC, alignment, quantification, reporting
+%%metro line: kraken_unmapped | Contaminant screen of the unaligned reads (default)
+%%metro line: kraken_trimmed | Contaminant screen of trimmed reads (--kraken_input trimmed) | | dashed
+%%metro line: de | Differential expression (--metadata and --contrasts)
+%%metro marker_legend: square, open | Optional step (a parameter, or 'auto' strandedness in the samplesheet)
+%%metro legend: bl
+%%metro grid: reporting | 3,1
+%%metro grid: de_stage | 1,3,1,2
+
+graph LR
+    subgraph preprocessing [Read pre-processing]
+        %%metro number: 1
+        fastq_in[ ]
+        cat_fastq[Merge FASTQs]
+        fastqc_raw[FastQC]
+        fastp[fastp]
+        fastqc_trimmed[FastQC]
+        bbsplit[BBSplit]
+        sortmerna[SortMeRNA]
+        strandedness[Strandedness: fq, Salmon]
+        fq_subsample[fq subsample]
+        fastq_in -->|core,kraken_unmapped,kraken_trimmed,de| cat_fastq
+        cat_fastq -->|core,kraken_unmapped,kraken_trimmed,de| fastqc_raw
+        fastqc_raw -->|core,kraken_unmapped,kraken_trimmed,de| fastp
+        fastp -->|core,kraken_unmapped,kraken_trimmed,de| fastqc_trimmed
+        fastqc_trimmed -->|core,kraken_unmapped,de| bbsplit
+        bbsplit -->|core,kraken_unmapped,de| sortmerna
+        sortmerna -->|core,kraken_unmapped,de| strandedness
+        fastqc_trimmed -->|kraken_trimmed| fq_subsample
+    end
+
+    subgraph reference [Reference preparation]
+        %%metro number: 2
+        ref_in[ ]
+        gffread[GffRead]
+        gtf2bed[gtf2bed]
+        salmon_index[Salmon index, strandedness]
+        star_index[STAR index]
+        ref_in -->|core| gffread
+        gffread -->|core| gtf2bed
+        gtf2bed -->|core| salmon_index
+        salmon_index -->|core| star_index
+    end
+
+    subgraph align [Alignment]
+        %%metro number: 3
+        star[STAR]
+    end
+
+    subgraph quant [Quantification]
+        %%metro number: 4
+        salmon_quant[Salmon]
+        tximport[tximport]
+        counts_out[ ]
+        salmon_quant -->|core,de| tximport
+        tximport -->|core| counts_out
+    end
+
+    subgraph bamqc [BAM QC]
+        %%metro number: 5
+        samtools[SAMtools]
+        picard[Picard MarkDuplicates]
+        rseqc[RSeQC]
+        qualimap[Qualimap]
+        dupradar[dupRadar]
+        bigwig[bigWig tracks]
+        samtools -->|core| picard
+        picard -->|core| rseqc
+        rseqc -->|core| qualimap
+        qualimap -->|core| dupradar
+        dupradar -->|core| bigwig
+    end
+
+    subgraph screen [Contaminant screen]
+        %%metro number: 6
+        kraken2[Kraken2]
+        bracken[Bracken]
+        krona[Krona]
+        krona_out[ ]
+        kraken2 -->|kraken_unmapped,kraken_trimmed| bracken
+        kraken2 -->|kraken_unmapped,kraken_trimmed| krona
+        krona -->|kraken_unmapped,kraken_trimmed| krona_out
+    end
+
+    subgraph de_stage [Differential analysis]
+        %%metro number: 7
+        design_in[ ]
+        deseq2[DESeq2]
+        de_plots[DE plots]
+        pathway[Pathway enrichment]
+        gsva[GSVA]
+        wgcna[WGCNA]
+        string_ppi[STRING]
+        quarto[Quarto report]
+        report_out[ ]
+        design_in -->|de| deseq2
+        deseq2 -->|de| de_plots
+        de_plots -->|de| pathway
+        pathway -->|de| gsva
+        gsva -->|de| wgcna
+        wgcna -->|de| string_ppi
+        string_ppi -->|de| quarto
+        quarto -->|de| report_out
+    end
+
+    subgraph reporting [Reporting]
+        %%metro number: 8
+        multiqc[MultiQC]
+        summary[Summary]
+        mqc_out[ ]
+        summary_out[ ]
+        multiqc -->|core,kraken_unmapped,kraken_trimmed| mqc_out
+        multiqc -->|core| summary
+        summary -->|core| summary_out
+    end
+
+    strandedness -->|core,kraken_unmapped,de| star
+    star_index -->|core| star
+    star -->|core,de| salmon_quant
+    star -->|core| samtools
+    star -->|kraken_unmapped| kraken2
+    fq_subsample -->|kraken_trimmed| kraken2
+    bigwig -->|core| multiqc
+    bracken -->|kraken_unmapped,kraken_trimmed| multiqc
+    tximport -->|de| deseq2
+
+    %%metro marker: bbsplit | square, open
+    %%metro marker: sortmerna | square, open
+    %%metro marker: strandedness | square, open
+    %%metro marker: salmon_index | square, open
+    %%metro marker: bigwig | square, open
+    %%metro marker: gsva | square, open
+    %%metro marker: wgcna | square, open
+    %%metro marker: string_ppi | square, open

@@ -1,12 +1,11 @@
-// Pipeline tests through quantification (task 09 brief, tests D1, D2 and D4; D3 is the timed stub
-// run of the verification commands). Every assertion is on a specific path or value. Nothing here
-// snapshots the output tree, a directory listing or the versions file (PLAN.md 14.11 item 10):
-// tasks 10 and 12 add directories and files to the same output. D1 is the default run of the
-// published-output rules (PLAN.md 14.16 items 8 and 12): it asserts the exact top-level set and that
+// Pipeline tests through quantification (tests D1, D2 and D4). Every assertion is on a specific
+// path or value. Nothing here snapshots the output tree, a directory listing or the versions file:
+// the later stages of the pipeline add directories and files to the same output. D1 is the default
+// run of the published-output rules: it asserts the exact top-level set and that
 // the statistics of the unpublished QC files still reach MultiQC.
 //
 // Test data paths in `params { }` are built from MAGIC_TESTDATA_BASE (nfx exports it), because
-// params.magic_testdata_base is null while nf-test evaluates that block (PLAN.md section 15).
+// params.magic_testdata_base is null while nf-test evaluates that block.
 nextflow_pipeline {
 
     name "Test pipeline reads to quantification"
@@ -43,7 +42,7 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 // Published by default: exactly these top-level directories (the screen as Krona plots;
-                // kraken2/ and bracken/ only with --save_qc_files, PLAN.md 14.17 item 9)
+                // kraken2/ and bracken/ only with --save_qc_files)
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").exists() } },
                 { assert ids.every { id -> new File(outdir, "primary/salmon/${id}/quant.sf").readLines().size() > 1 } },
@@ -60,10 +59,10 @@ nextflow_pipeline {
                 { assert rows.drop(1) == ids.drop(1).collect { id -> [ id, 'reverse', 'reverse', 'NA', 'NA', 'declared' ] } },
                 // Nothing dropped
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
-                // The Salmon index is always built in the test profile (PLAN.md 14.5 item 10)
+                // The Salmon index is always built in the test profile
                 { assert ran('PREPARE_REFERENCE:SALMON_INDEX') },
                 { assert ran('FASTQ_PREPROCESS:CAT_FASTQ') },
-                // STAR arguments (PLAN.md 14.5 item 6)
+                // STAR arguments
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
                 // Published tree: no JSON at the top of primary/salmon/
                 { assert !new File(outdir, 'primary/salmon').list().any { n -> n.endsWith('.json') } },

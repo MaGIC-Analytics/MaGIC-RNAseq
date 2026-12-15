@@ -1,5 +1,5 @@
 //
-// ALIGN_QUANT (task 09 brief, tests C1 to C5). The STAR index, the uncompressed GTF and the
+// ALIGN_QUANT (tests C1 to C5). The STAR index, the uncompressed GTF and the
 // transcript FASTA are built in `setup` with PREPARE_REFERENCE from the parameters
 // conf/test.config defines. Reads are the public FASTQs with strandedness already resolved.
 //
@@ -12,7 +12,7 @@
 // Salmon directories are not byte-stable).
 //
 // The publish switch --save_bam is on in every test here: the assertions read published files, which
-// a default run no longer publishes (PLAN.md 14.16 items 8 and 12).
+// a default run does not publish.
 nextflow_workflow {
 
     name "Test Subworkflow ALIGN_QUANT"
@@ -95,7 +95,7 @@ nextflow_workflow {
                 // Each quant directory is named by its sample ID and holds data rows
                 { assert ids.every { id -> salmon[id].name == id } },
                 { assert ids.every { id -> new File(salmon[id], 'quant.sf').readLines().size() > 1 } },
-                // The library type Salmon recorded equals the brief's table (cmd_info.json, libType)
+                // The library type Salmon recorded equals the expected table (cmd_info.json, libType)
                 { assert ids.collectEntries { id -> [ (id): lib_type(id) ] } == expected_lib },
                 // Unmapped reads under default parameters (kraken_input 'unmapped', Kraken on)
                 { assert workflow.out.unmapped_fastq.collect { item -> item[0].id }.sort() == ids },

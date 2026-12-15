@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "pipeline_initialisation"
+description: |
+  Pipeline-specific initialisation and completion. PIPELINE_INITIALISATION prints the version,
+  validates the parameters and the samplesheet with nf-schema, checks the Nextflow configuration,
+  groups the samplesheet rows by sample and runs every start-up check that nf-schema cannot
+  express (reference resolution and existence, toggles and their inputs, metadata, contrasts and
+  design columns, species), so that a failure stops the run before any task starts.
+  PIPELINE_COMPLETION prints the completion summary. The file also holds the functions the
+  workflow uses: reference resolution, optional-module flags and the MultiQC methods
+  description with its tool citations.
+keywords:
+  - initialisation
+  - validation
+  - samplesheet
+  - completion
+components:
+  - utils_nfschema_plugin
+  - utils_nfcore_pipeline
+  - utils_nextflow_pipeline
+  # the completionSummary function, included from utils_nfcore_pipeline
+  - completionsummary
+input:
+  - version:
+      description: Boolean, print the pipeline version and exit
+  - validate_params:
+      description: Boolean, validate the parameters against nextflow_schema.json
+  - monochrome_logs:
+      description: Boolean, no coloured log output
+  - nextflow_cli_args:
+      description: List of positional Nextflow command-line arguments
+  - outdir:
+      description: String, the output directory
+  - input:
+      description: String, path to the samplesheet
+  - help:
+      description: Boolean, print the help message and exit
+  - help_full:
+      description: Boolean, print the full help message
+  - show_hidden:
+      description: Boolean, show hidden parameters in the help message
+  - pipeline_params:
+      description: Map, the pipeline parameters for the start-up checks after schema validation
+output:
+  - samplesheet:
+      description: Channel [ meta, [ fastq, ... ] ], one item per sample, meta = [ id, single_end, strandedness ]
+  - versions:
+      description: Channel, empty (the initialisation runs no process)
+authors:
+  - "Molecular and Genomics Informatics Core (MaGIC)"
+maintainers:
+  - "Molecular and Genomics Informatics Core (MaGIC)"
