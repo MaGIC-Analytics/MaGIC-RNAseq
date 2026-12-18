@@ -33,6 +33,14 @@ and `pipeline_info/magic_summary.json` are unchanged.
   and the screen of a subsample differ from 1.0.0. The analysis modules record their seed (42)
   in their manifests; GSEA p-values, and the label placement and jitter of the figures, differ
   from 1.0.0. STAR keeps `--runRNGseed 0`.
+- `pipeline_info/software_versions.yml` and its copy `rnaseq_software_mqc_versions.yml` keep
+  a version that looks like a number as text: it is written in quotes (`r-knitr: '1.52'`) and
+  keeps its trailing zeros, so a version such as `1.20` is no longer written as `1.2`. A script
+  that reads these files with a YAML parser gets text for these versions, not a number. The
+  MultiQC software versions table is unchanged.
+- `pipeline_info/params_<time>.json` leaves out the parameters that have no value (in 1.0.0
+  they were listed as `null`). A script that reads a parameter from this file must treat a
+  missing key as "not set".
 
 ### `Added`
 
@@ -62,6 +70,10 @@ and `pipeline_info/magic_summary.json` are unchanged.
   `gsva`, `wgcna`, `string/ppi` and the subworkflow `differential_analysis` updated; the figures
   of each module are drawn by a figure-code file that the stage notebooks source too; figure
   labels are placed without a time limit, so a figure is the same from run to run.
+- Plugin nf-schema 3.0.0 (was 2.7.3) and the nf-core subworkflows `utils_nfschema_plugin`,
+  `utils_nextflow_pipeline` and `utils_nfcore_pipeline` updated. Parameters, sample sheets and
+  start-up messages are checked as before. The `--help` text has one more blank line at its
+  start and end, and `--help input` lists the sample sheet columns in a different order.
 
 ### `Removed`
 

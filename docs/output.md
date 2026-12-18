@@ -156,7 +156,8 @@ when no read was classified), is absent.
 
 - `pipeline_info/execution_report_<time>.html`, `execution_timeline_<time>.html`,
   `execution_trace_<time>.txt`, `pipeline_dag_<time>.html`: Nextflow's reports.
-- `pipeline_info/params_<time>.json`: the parameters of the run.
+- `pipeline_info/params_<time>.json`: the parameters of the run that have a value; a parameter
+  that is not set is left out.
 - `pipeline_info/software_versions.yml` (and the identical copy MultiQC reads,
   `rnaseq_software_mqc_versions.yml`): the versions of every tool, collected from the `versions`
   topic. `SUMMARY_JSON` is absent from it by design: it runs after MultiQC, and a process
