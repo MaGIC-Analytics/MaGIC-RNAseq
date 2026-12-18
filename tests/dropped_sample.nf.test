@@ -4,6 +4,8 @@
 // WT 2, RAP1_UNINDUCED 1, RAP1_IAA_30M 1; de_min_replicates = 1 lets both contrasts be tested.
 // gsva_dbs names a key no table has; pathway_ora_min_degs = 1 proves the
 // parameter reaches PATHWAY; genes_of_interest is the file form (tests/fixtures/genes_of_interest/).
+// With both contrasts tested it also checks the bundle layouts as published (de_plots per
+// contrast, pathway per database), and the run summary's warning boxes by their hooks and IDs.
 nextflow_pipeline {
 
     name "Test pipeline differential analysis after a dropped sample"
@@ -46,10 +48,12 @@ nextflow_pipeline {
                              'design_unfittable_after_drop', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
             def console  = new File("${metaDir}/nextflow.log").readLines().findAll { line -> line.contains('DE warning: ') }.collect { line -> line.substring(line.indexOf('DE warning: ')) }
             def mqc_html = new File(outdir, 'multiqc/multiqc_report.html').text
-            def de       = slurp(new File(sec, 'de/manifest.json'))
-            def plots    = slurp(new File(sec, 'plots/manifest.json'))
-            def pw       = slurp(new File(sec, 'pathway/manifest.json'))
-            def gsva     = slurp(new File(sec, 'gsva/manifest.json'))
+            def bdir     = { k -> new File(sec, "${aid}.${k}") }
+            def de       = slurp(new File(bdir('deseq2'), 'manifest.json'))
+            def plots    = slurp(new File(bdir('de_plots'), 'manifest.json'))
+            def pw       = slurp(new File(bdir('pathway'), 'manifest.json'))
+            def gsva     = slurp(new File(bdir('gsva'), 'manifest.json'))
+            def contrasts = [ 'RAP1_IAA_30M_vs_WT', 'RAP1_UNINDUCED_vs_WT' ]
             def tested   = de.metrics.contrasts.collect { c -> c.contrast_id }
             def removed  = de.artifacts.find { a -> a.id == 'deseq2.samples_removed' }
             // ORA expectations: every ORA row has at least ora_min_degs query genes; a skipped
@@ -59,13 +63,13 @@ nextflow_pipeline {
             // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv
             def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
             def ora_rows = []
-            ora_files(new File(sec, 'pathway')).each { f ->
+            ora_files(bdir('pathway')).each { f ->
                 def t = tsv(f)
                 t.drop(1).findAll { row -> row.size() > 1 }.each { row -> ora_rows << [ cid: row[t[0].indexOf('contrast_id')], db: row[t[0].indexOf('db')], dir: row[t[0].indexOf('direction')], n_query: row[t[0].indexOf('n_query')] as int ] }
             }
             def skips    = pw.warnings.findAll { w -> w.startsWith('ora_skipped_few_degs:') }.collect { w -> def p = w.split(':'); [ cid: p[1], db: p[2], dir: p[3] ] }
             def deg_count = { cid, dir ->
-                def t = tsv(new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv"))
+                def t = tsv(new File(bdir('deseq2'), "tables/${aid}.${cid}.deseq2.results.tsv"))
                 def i_padj = t[0].indexOf('padj')
                 def i_lfc  = t[0].indexOf('log2FoldChange')
                 t.drop(1).count { row ->
@@ -75,9 +79,9 @@ nextflow_pipeline {
                     padj != null && lfc != null && padj < 0.05 && lfc != 0 && Math.abs(lfc) >= 1.0 && (dir == 'all' || (dir == 'up' ? lfc > 0 : lfc < 0))
                 }
             }
-            // Report warning boxes
-            def html      = new File(sec, 'magic_rnaseq_report.html').text
-            def first_mod = html.indexOf('data-magic-module=')
+            // Warning boxes of the run summary
+            def html      = new File(sec, 'report/00_summary.html').text
+            def first_mod = html.indexOf('class="magic-module-row')
             def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
             def box_text  = { code ->
                 def start = html.indexOf("data-magic-warning=\"${code}\"")
@@ -102,10 +106,10 @@ nextflow_pipeline {
                 { assert de.warnings.take(3) == [ 'samples_missing_from_matrix:1', 'low_replication:RAP1_UNINDUCED_vs_WT', 'low_replication:RAP1_IAA_30M_vs_WT' ] },
                 { assert !de.warnings.any { w -> code_of(w) in [ 'design_unfittable_after_drop', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design' ] } },
                 { assert tested.sort() == [ 'RAP1_IAA_30M_vs_WT', 'RAP1_UNINDUCED_vs_WT' ] },
-                { assert tested.every { cid -> new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv").isFile() } },
+                { assert tested.every { cid -> new File(bdir('deseq2'), "tables/${aid}.${cid}.deseq2.results.tsv").isFile() } },
                 { assert removed != null && removed.type == 'table' && removed.section == 'eda' && removed.kind == 'samples_removed' },
                 { assert removed.path == "tables/${aid}.samples_removed.tsv".toString() },
-                { assert new File(sec, "de/tables/${aid}.samples_removed.tsv").text == "sample\nPRJ001_S04\n" },
+                { assert new File(bdir('deseq2'), "tables/${aid}.samples_removed.tsv").text == "sample\nPRJ001_S04\n" },
                 { assert groups.collect { g -> [ g.group, g.n ] } == [ [ 'RAP1_IAA_30M', 1 ], [ 'RAP1_UNINDUCED', 1 ], [ 'WT', 2 ] ] },
                 { assert groups[0].min_spearman == null && groups[1].min_spearman == null },
                 // Console
@@ -122,12 +126,24 @@ nextflow_pipeline {
                 // gsva: requested keys that no table has become warnings; the GMT sets are always scored
                 { assert gsva.params.dbs == 'hallmark,my_sets' && gsva.params.gmt_id_type == 'ensembl' },
                 { assert gsva.warnings.contains('db_not_found:hallmark') && gsva.warnings.contains('db_not_found:my_sets') },
-                { assert new File(sec, "gsva/tables/${aid}.custom.gsva_scores.tsv").isFile() },
-                // Report: boxes before the first module, exactly the boxed codes of the de warnings
+                { assert new File(bdir('gsva'), "tables/${aid}.custom.gsva_scores.tsv").isFile() },
+                // Bundle layouts as published. de_plots: whole-analysis files at the top, one folder per tested contrast
+                { assert contrasts.every { c -> new File(bdir('de_plots'), c).isDirectory() } },
+                { assert new File(bdir('de_plots'), "${aid}.pca.png").isFile() && new File(bdir('de_plots'), "${aid}.sample_distance.png").isFile() },
+                { assert contrasts.every { c -> new File(bdir('de_plots'), "${c}/${aid}.${c}.volcano.png").isFile() } },
+                { assert !new File(bdir('de_plots'), 'plots').exists() && !new File(bdir('de_plots'), 'tables').exists() },
+                // Every artifact of the published manifests is published at its path
+                { assert [ de, plots, pw, gsva ].every { m -> m.artifacts.every { a -> new File(bdir(m.module), a.path).isFile() } } },
+                // pathway: <db>/tables and <db>/plots (the GMT database is 'custom'; a database folder has
+                // plots/ only when some contrast has an enriched set)
+                { assert bdir('pathway').list().findAll { n -> new File(bdir('pathway'), n).isDirectory() } == [ 'custom' ] },
+                { assert (new File(bdir('pathway'), 'custom').list() as List).minus('plots') == [ 'tables' ] },
+                { assert contrasts.every { c -> [ 'gsea', 'ora' ].every { k -> new File(bdir('pathway'), "custom/tables/${aid}.${c}.custom.${k}.tsv").isFile() } } },
+                // Run summary: boxes before the module table, exactly the boxed codes of the de warnings
                 { assert warn_pos.every { w -> w[1] < first_mod } },
                 { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
                 { assert warn_pos.collect { w -> w[0] }.containsAll([ 'samples_missing_from_matrix', 'low_replication' ]) },
-                { assert box_text('samples_missing_from_matrix').contains('PRJ001_S04') && box_text('samples_missing_from_matrix').contains('1 sample(s)') },
+                { assert box_text('samples_missing_from_matrix').contains('PRJ001_S04') },
                 { assert box_text('low_replication').contains('RAP1_UNINDUCED_vs_WT') && box_text('low_replication').contains('RAP1_IAA_30M_vs_WT') },
                 // Summary
                 { assert summary.sample_count == 5 && summary.qc.n_dropped == 1 },

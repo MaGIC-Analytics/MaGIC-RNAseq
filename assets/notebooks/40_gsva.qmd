@@ -1,0 +1,106 @@
+---
+title: GSVA
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_gsva_plots.R")
+nb <- magic_open("40_gsva.params.yml")
+conv <- nb$conv
+gv <- magic_bundle(nb, "gsva", ok_only = TRUE)
+gp <- if (is.null(nb$bundles$gsva)) list() else nb$bundles$gsva$manifest$params
+seed <- magic_seed(conv, gp$seed)
+metadata <- magic_artifact_data(magic_bundle(nb, "deseq2"), "sample_metadata")
+# The database of a GSVA artifact: the part of its ID after gsva.<kind>.
+key_of <- function(a) sub("[.](png|pdf)$", "", sub(paste0("^gsva[.]", a$kind, "[.]"), "", a$id))
+scores <- list()
+for (a in magic_artifacts(gv, "gsva_table")) scores[[key_of(a)]] <- magic_read_tsv(magic_file(gv, a))
+dbs_listed <- if (is.character(gp$dbs)) strsplit(gp$dbs, ",", fixed = TRUE)[[1]] else character(0)
+keys <- c(intersect(dbs_listed, names(scores)), setdiff(names(scores), dbs_listed))
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  gsva = c(
+    "Whereas ORA and GSEA evaluate pathway changes between groups, Gene Set Variation Analysis (GSVA) condenses each gene set into a single enrichment score per sample so pathway activity can be compared across individual samples. Scores are calculated from variance-stabilized data (method: {gsva_method}) for sets of {gsva_min_size} to {gsva_max_size} genes, where positive values indicate higher overall pathway expression in that sample relative to the rest of the cohort. The heatmap displays the most variable gene sets (row-scaled) for descriptive exploration; formal group-level statistical tests are not run on these scores here."
+  )
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "gsva", values), magic_module_warnings(nb, "gsva"))
+```
+
+## Scores by gene-set database
+
+```{r}
+#| label: gsva
+n_sets <- conv$module_constants$gsva_heatmap_sets
+heatmap <- function(k) {
+  table <- scores[[k]]
+  if (nrow(table) < 2 || is.null(metadata)) return(NULL)
+  top <- gsva_top_sets(table, n_sets)
+  annotated <- gsva_annotation_columns(metadata[match(colnames(top), metadata$sample), , drop = FALSE])
+  width <- 6.5 + 0.35 * ncol(top) + 0.075 * max(nchar(rownames(top)))
+  height <- 2.5 + 0.14 * nrow(top) + 0.3 * length(annotated)
+  arts <- Filter(function(a) identical(key_of(a), k), magic_artifacts(gv, "gsva_heatmap"))
+  magic_module_figure(nb, arts, magic_png(function() gsva_draw_heatmap(table, metadata, gp$method, k, n_sets), width, height, paste("GSVA", k), conv))
+}
+section <- list(magic_status_note(nb, "gsva"))
+if (length(keys)) {
+  panes <- lapply(keys, function(k) {
+    a <- Filter(function(x) identical(key_of(x), k), magic_artifacts(gv, "gsva_table"))[[1]]
+    tagList(heatmap(k), magic_artifact_table(gv, a, conv))
+  })
+  names(panes) <- keys
+  section <- c(section, list(magic_tabs(panes, nav = "database", conv = conv, label = conv$text$navigation_label$database)))
+}
+summary_art <- magic_artifacts(magic_bundle(nb, "gsva"), "gsva_summary_table")
+if (length(summary_art)) section <- c(section, list(magic_artifact_table(nb$bundles$gsva, summary_art[[1]], conv)))
+tagList(section)
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, "gsva")
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+if (!length(keys) || is.null(metadata)) cat(conv$text$extend_none, "\n") else {
+  library(ggplot2)
+  top <- gsva_top_sets(scores[[keys[1]]], 1)
+  group <- setdiff(names(metadata), "sample")[1]
+  df <- data.frame(sample = colnames(top), score = as.numeric(top[1, ]))
+  df$group <- metadata[[group]][match(df$sample, metadata$sample)]
+  ggplot(df, aes(group, score)) + geom_boxplot(outlier.shape = NA) + geom_point(position = position_jitter(width = 0.1, seed = seed)) +
+    labs(title = rownames(top)[1], x = group, y = "GSVA score") + theme_bw()
+}
+```

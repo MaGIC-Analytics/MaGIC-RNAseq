@@ -15,7 +15,6 @@ Samplesheet, optional metadata and contrasts, output directory and analysis ID.
 | `save_bam` | Publish the STAR logs and splice-junction tables to <outdir>/star/ and the duplicate-marked BAM with its index to <outdir>/markduplicates/. <details><summary>Help</summary><small>By default the alignments stay in the work directory; their statistics reach the MultiQC report either way.</small></details>| `boolean` |  |  |  |
 | `save_qc_files` | Publish the per-sample QC files: fastqc/, fastp/, rseqc/, qualimap/, dupradar/, the Picard metrics and samtools statistics under markduplicates/, and the Kraken2 and Bracken reports (kraken2/, bracken/). <details><summary>Help</summary><small>By default these files stay in the work directory; their statistics reach the MultiQC report either way.</small></details>| `boolean` |  |  |  |
 | `save_bigwig` | Compute bigWig coverage tracks and publish them to <outdir>/bigwig/. <details><summary>Help</summary><small>Without this option the tracks are not computed at all.</small></details>| `boolean` |  |  |  |
-| `publish_manifests` | Publish the manifest.json of every bundle under secondary/. <details><summary>Help</summary><small>With false, the bundles under secondary/ are published without their manifest.json; everything else is unchanged. The Quarto report and magic_summary.json are built from the bundles in the work directory either way.</small></details>| `boolean` | True |  |  |
 | `analysis_id` | Analysis ID: the prefix of per-analysis files and the meta.id of per-analysis channels. <details><summary>Help</summary><small>1 to 64 characters from A-Z, a-z, 0-9, '_', '.' and '-'.</small></details>| `string` | magic_rnaseq |  |  |
 
 ## Reference
@@ -116,11 +115,10 @@ Optional downstream analyses, all off by default.
 
 ## Reporting
 
-Report template and MultiQC options.
+MultiQC options.
 
 | Parameter | Description | Type | Default | Required | Hidden |
 |-----------|-----------|-----------|-----------|-----------|-----------|
-| `report_template` | Quarto template for the differential expression report. When not given, the subworkflow's default template is used. | `string` |  |  |  |
 | `multiqc_title` | MultiQC report title. Printed as page header. | `string` |  |  |  |
 | `multiqc_logo` | Logo for the MultiQC report. It replaces the MaGIC logo in the light and the dark colour mode. | `string` |  |  |  |
 | `multiqc_config` | Extra MultiQC config file, added to the pipeline's built-in one. | `string` |  |  |  |

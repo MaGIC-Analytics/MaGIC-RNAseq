@@ -1,0 +1,250 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "quarto_assemble"
+description: |
+  Builds the MaGIC-branded multi-page report of one analysis from stage notebooks that
+  `QUARTO_STAGE` has already executed and frozen. It runs in an image with Quarto and `jq` and
+  no R, no Python and no Jupyter, so nothing can be computed again: every page shows the code of
+  its stage (folded) with the results stored in the stage's freeze entry.
+
+  Steps, all inside `secondary/notebooks/` of the task directory (the layout of the published
+  tree): the inputs, staged under the hidden folder `.magic_inputs/`, are copied with `cp -L` /
+  `cp -RL` (no page is rendered through a symbolic link), the shared files beside the notebooks;
+  the stale guard checks, with `jq` and `md5sum`, that the md5 of every `<stage>.qmd` equals the
+  `hash` of `_freeze/<stage>/execute-results/html.json`, and that every file named in the
+  stage's record of shared files (`_freeze/<stage>/magic_shared.md5`, written by
+  `QUARTO_STAGE`) is one of the shared files given here with the same md5; a stage without a
+  record passes only when no shared file is given (freezes made before records were written).
+  Every stale stage is named, once per reason, and the task stops (with `freeze: true` Quarto
+  would render an edited notebook with its old results without a warning, and would try to
+  execute a stage that has no freeze entry). The theme folder is copied to `_magic_theme/`; the
+  module writes `_quarto.yml`, `index.qmd` and `jupytext.toml` and runs the theme's rebuild
+  script `_magic_theme/rebuild_report.sh`. `HOME`, `TMPDIR` and the XDG folders are at the task
+  root under hidden names.
+
+  `_quarto.yml`: `project: type: website` with `output-dir: ../report` and a `render:` list of
+  exactly `index.qmd` (left out with `--landing`) and the stages in name order (a stray `.qmd`
+  in the folder is never rendered); with `--landing`, a top-level `magic-landing: <stage>`;
+  `execute: freeze: true` and `plotly-connected: false` (so that a single-file render in the
+  published project records a Python plotly figure with plotly.js inline); `website:` with the
+  title, `search: false`, the favicon, a navy navbar with the knock-out wordmark linking the
+  overview (not with `--landing`) and every stage, and a footer holding the lock-up and the
+  site map; `format: html:` with `embed-resources: true`, `code-fold: true`, `code-tools: true`
+  (one page-level control that shows the page's source and opens or closes all code; code
+  stays folded), `toc: true` with `toc-depth: 2`, light (`default` + `magic-light.scss`) and
+  dark (`slate` + `magic-dark.scss`) themes with the reader's toggle (starting from the
+  reader's system setting), the Yantramanav typeface (`fonts.css`), the page styles
+  `magic-pages.css` and the page script `magic-pages.html` (`include-after-body`). Every file
+  it refers to is in `_magic_theme/`, a folder Quarto does not treat as content, so the
+  published project renders again in place.
+
+  Site map: the footer of every page holds, next to the lock-up, a native `<details>` element
+  (`class="magic-sitemap"`, hook `data-magic-sitemap`) whose list links every page by title
+  (`data-magic-sitemap-page="<page>"`; the overview first, as "Overview", when there is one). A
+  title is the `title:` line of the notebook's front matter (quotes removed) when it matches
+  `^[A-Za-z0-9 _.,:()/+-]{0,120}$` and is not empty, else the stage name; underscores are
+  written as `&#95;` so that they never turn into emphasis. The rebuild script marks each
+  page's own entry with `aria-current="page"`.
+
+  Page styles and script (`magic-pages.css`, `magic-pages.html`) act on class names and
+  `data-magic-*` hooks only, so a notebook in any language gets them by writing the same HTML:
+  a navigation `.magic-tabs[data-magic-nav=<kind>]` > `ul.nav.magic-nav` (pills; links carry
+  `data-magic-key`) with Bootstrap tab panes becomes a dropdown above
+  `data-magic-dropdown-above` entries (default 6), labelled by its `data-magic-nav-label`;
+  `.magic-tabs.magic-subtabs` is a second, segmented navigation for choices inside a pane, nested
+  without interference; all `data-magic-nav="contrast"` navigations of a page show one
+  contrast, which is carried in the links to the report's other pages (`?contrast=<key>`, the
+  pages known from the site map; a page opened with it selects that entry; no browser storage;
+  links to anything else are left alone); widgets in panes or `<details>` that start hidden
+  are resized when shown; plotly figures follow the colour scheme; status marks
+  (`.magic-status-<status>`), the module table (`.magic-modules-table`, `tr.magic-module-row`),
+  DataTables in the dark theme, and static figures in the dark theme in a light, rounded panel.
+
+  Rebuild rule: one script, `rebuild_report.sh` in the theme folder, published as
+  `secondary/notebooks/_magic_theme/rebuild_report.sh`. The module runs it, and a command-line
+  tool runs the same published file to rebuild the report in place. Calling convention (its
+  header comment): from `secondary/notebooks/`, in the assembly image with no network, with
+  `HOME`, `TMPDIR`, `XDG_CACHE_HOME`, `XDG_DATA_HOME` and `XDG_RUNTIME_DIR` set by the caller to
+  existing writable folders outside the project walk, `bash _magic_theme/rebuild_report.sh`.
+  It (1) rewrites, in every `_freeze/<stage>/execute-results/html.json`, the two CDN script tags
+  that Quarto records for an HTML cell output of a Python stage (a DataFrame as a cell's value:
+  `require.min.js` of RequireJS 2.3.6 and `jquery.min.js` of jQuery 3.5.1 from
+  `cdn.jsdelivr.net`) to the vendored copies `_magic_theme/vendor/require.min.js` and
+  `_magic_theme/vendor/jquery.min.js`, without `integrity` and `crossorigin`; only those tag
+  texts change, the `hash` stays, and a second run changes nothing; (2) runs `quarto render`;
+  (3) removes `../report/site_libs` and `../report/search.json`, which Quarto writes even with
+  search off and which no page refers to, marks each page's own site-map entry, copies the
+  landing stage's page to `index.html` when `_quarto.yml` names one (`magic-landing:`), and
+  checks that `../report` holds HTML files only;
+  (4) checks every page for self-containment and fails naming the page and the reference. The
+  rules of (4) are those of the `quarto/report` tests: every `src`/`href` of a resource tag is a
+  `data:` URI or a fragment; CSS in `data:text/css` URIs (decoded) and in `<style>` elements has
+  no `@import` and no `url()` other than `data:`; outside `data:` URIs and outside embedded
+  libraries recognised by their banner (an inline plotly.js of any version, in a `<script>` tag
+  with or without attributes) the page holds none of `file:/`, `url(http`, `fonts.googleapis`,
+  `cdn.`, `site_libs`, `search.json`, `_magic_theme/`; no `<script>` element outside those
+  libraries and no `data:` script (decoded) imports an ES module from a remote host
+  (`import "//…"`, `import("http…")`, `… from "https://…"`), whatever the host. Links between
+  the pages and hyperlinks in the text are allowed. Step (1) also drops the MathJax 3.2.2 tag
+  (cdnjs) that plotly's Python renderer adds to a figure, and its scan of a freeze entry's
+  includes for remote references skips an inline plotly.js. It uses Quarto, `jq`, bash,
+  coreutils and sed only.
+
+  Pandoc embeds a script that a page names by a path relative to the page's own `.qmd` (not to
+  the project); every page sits in `secondary/notebooks/` beside `_magic_theme/`, so the
+  rewritten tags use `_magic_theme/vendor/<file>`. Scripts are embedded inline
+  (`<script>…</script>`), styles, figures, marks and the typeface as `data:` URIs.
+  `_freeze/site_libs/` and `.quarto/` are left in the project folder and are not outputs.
+
+  `index.qmd` has no code: the title (and subtitle), the analysis ID (`meta.id`, which must match
+  `^[A-Za-z0-9_.-]{1,64}$`), one editable introduction and a list of the stage pages by title.
+  HTML hooks for tests: `data-magic-analysis-id="<id>"`, `data-magic-text="introduction"` and
+  one link per stage with `data-magic-stage="<stage>"`. With `--landing` it is written but not
+  rendered.
+
+  Landing stage: with `--landing <stage>`, `index.html` is a byte copy of `<stage>.html`, made
+  by the rebuild script after the render; opened from disk it shows that page at once (no
+  redirect, no network), its own site-map entry marked. `<stage>.html` stays, under its own
+  name.
+
+  Shared files are published in `secondary/notebooks/` (output `shared`), never in
+  `secondary/report/`; a name is refused as by `QUARTO_STAGE`.
+
+  `ext.args`: `--title` (default `MaGIC analysis report`) and `--subtitle` (default empty); each
+  value must match `^[A-Za-z0-9 _.,:()/+-]{0,120}$`; `--landing <stage>` (default none), a stage
+  name (`^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$`) that must be one of the given stages; any other
+  option is an error.
+
+  Never consumes MultiQC output (its versions output feeds the pipeline-wide versions topic that
+  MultiQC waits for).
+keywords:
+  - quarto
+  - report
+  - website
+  - freeze
+  - notebook
+tools:
+  - "quarto":
+      description: "An open-source scientific and technical publishing system built on Pandoc"
+      homepage: "https://quarto.org"
+      documentation: "https://quarto.org/docs/reference/"
+      tool_dev_url: "https://github.com/quarto-dev/quarto-cli"
+      licence: ["MIT"]
+      identifier: ""
+  - "jq":
+      description: "Command-line JSON processor"
+      homepage: "https://jqlang.org"
+      documentation: "https://jqlang.org/manual/"
+      tool_dev_url: "https://github.com/jqlang/jq"
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+    - qmds:
+        type: file
+        description: |
+          The stage notebooks `<stage>.qmd` (the `QUARTO_STAGE` outputs of one analysis, e.g.
+          `QUARTO_STAGE.out.stage.groupTuple()`). Stage names match
+          `^[A-Za-z0-9][A-Za-z0-9_-]{0,59}$` and are not `index`; the page order is the name
+          order.
+        pattern: "*.qmd"
+    - params_files:
+        type: file
+        description: One `<stage>.params.yml` per stage, published beside the notebooks
+        pattern: "*.params.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+    - freezes:
+        type: directory
+        description: |
+          One freeze entry `<stage>/` per stage (`execute-results/html.json`, `figure-html/`). A
+          stage without one, or whose notebook differs from the source it was frozen from, fails
+          the task naming the stage; an entry or params file of no given stage is an error too.
+        pattern: "*"
+  - theme:
+      type: directory
+      description: |
+        The report theme, this module's `assets/theme/` folder; the caller passes it, e.g.
+        `file("${projectDir}/modules/magic/quarto/assemble/assets/theme", checkIfExists: true)`.
+        It is copied to `secondary/notebooks/_magic_theme/` and must hold `rebuild_report.sh`,
+        `vendor/require.min.js`, `vendor/jquery.min.js`, `magic-light.scss`, `magic-dark.scss`
+        (whose image paths name `_magic_theme/`), `fonts.css`, `magic-pages.css`,
+        `magic-pages.html`, `MaGIC_Logo_KO.svg` and `MaGIC_Icon_0f344c.svg`. The default folder also holds the navy wordmark, the navy and
+        knock-out PNG lock-ups, the Yantramanav typeface with its licence (`font/OFL.txt`) and,
+        in `vendor/`, the MIT licences of RequireJS and jQuery and a README with the sources and
+        integrity hashes of the two vendored scripts.
+  - shared:
+      type: file
+      description: |
+        Shared files the stages read from beside their notebooks (the files given to
+        `QUARTO_STAGE` as `shared`), staged under `.magic_inputs/shared/`, copied to
+        `secondary/notebooks/` and emitted as `shared`. May be an empty list. A name must match
+        `^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$` and may not be a page (`.qmd`, `.ipynb`, `.md`,
+        `.html`), end in `.params.yml` or be `jupytext.toml`; a directory is refused.
+output:
+  report:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "secondary/report":
+          type: directory
+          description: |
+            The report: `index.html` and one `<stage>.html` per stage, self-contained HTML pages
+            and nothing else
+          pattern: "secondary/report"
+  project:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "secondary/notebooks/_quarto.yml":
+          type: file
+          description: The website project file
+          pattern: "secondary/notebooks/_quarto.yml"
+          ontologies:
+            - edam: http://edamontology.org/format_3750 # YAML
+      - "secondary/notebooks/index.qmd":
+          type: file
+          description: The overview page (no code)
+          pattern: "secondary/notebooks/index.qmd"
+      - "secondary/notebooks/jupytext.toml":
+          type: file
+          description: |
+            Jupytext configuration beside the notebooks, so that a notebook opened and saved in
+            JupyterLab keeps its front matter (`notebook_metadata_filter =
+            "-all,kernelspec,jupytext.text_representation.extension,jupytext.text_representation.format_name"`)
+          pattern: "secondary/notebooks/jupytext.toml"
+      - "secondary/notebooks/_magic_theme":
+          type: directory
+          description: The theme folder `_quarto.yml` refers to
+          pattern: "secondary/notebooks/_magic_theme"
+  shared:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map with analysis-level information, e.g. `[ id:'PRJ042' ]`
+      - "secondary/notebooks/${shared_files}":
+          type: file
+          description: |
+            The shared files, under `secondary/notebooks/` (the folder of the notebooks that read
+            them); nothing is emitted when none is given
+          pattern: "secondary/notebooks/*"
+  versions:
+    - versions.yml:
+        type: file
+        description: YAML file containing versions of the tools used in the module
+        pattern: "versions.yml"
+        ontologies:
+          - edam: http://edamontology.org/format_3750 # YAML
+topics:
+  versions:
+    - versions.yml:
+        type: string
+        description: The name of the process
+authors:
+  - "@MaGIC-Analytics"
+maintainers:
+  - "@MaGIC-Analytics"

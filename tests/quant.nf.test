@@ -1,4 +1,5 @@
-// Pipeline tests through quantification (tests D1, D2 and D4). Every assertion is on a specific
+// Pipeline tests through quantification (tests D1, D2 and D4). D1 also checks which notebooks and
+// report pages a default differential analysis publishes. Every assertion is on a specific
 // path or value. Nothing here snapshots the output tree, a directory listing or the versions file:
 // the later stages of the pipeline add directories and files to the same output. D1 is the default
 // run of the published-output rules: it asserts the exact top-level set and that
@@ -35,6 +36,11 @@ nextflow_pipeline {
                 def hash = trace.find { row -> row[3] == name }[1]
                 new File(new File(metaDir.toString()).parentFile, "work/${hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(hash.split('/')[1]) }
             }
+            // Differential analysis at its default options: the bundles of DESeq2, DE plots and
+            // pathway enrichment, and exactly the pages that read only those
+            def sec = new File(outdir, 'secondary')
+            def stages = [ '00_summary', '10_exploratory', '20_differential_expression', '30_pathway' ]
+            def nb_files = new File(sec, 'notebooks').list() as List
             def star_cmd = { id ->
                 def lines = new File(task_dir(trace.find { row -> row[3] ==~ /.*:STAR_ALIGN \(${id}\)/ }[3]), "${id}.Log.out").readLines()
                 lines[lines.findIndexOf { line -> line.startsWith('##### Command Line:') } + 1].replaceAll(/\s+/, ' ')
@@ -59,6 +65,16 @@ nextflow_pipeline {
                 { assert rows.drop(1) == ids.drop(1).collect { id -> [ id, 'reverse', 'reverse', 'NA', 'NA', 'declared' ] } },
                 // Nothing dropped
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
+                // secondary/: the default bundles with their manifests, the notebooks and the report
+                { assert sec.list().sort() == [ 'magic_rnaseq.de_plots', 'magic_rnaseq.deseq2', 'magic_rnaseq.pathway', 'notebooks', 'report' ] },
+                { assert [ 'de_plots', 'deseq2', 'pathway' ].every { k -> new File(sec, "magic_rnaseq.${k}/manifest.json").isFile() } },
+                { assert new File(sec, 'report').list().sort() == (stages.collect { s -> "${s}.html".toString() } + [ 'index.html' ]).sort() },
+                { assert nb_files.findAll { n -> n.endsWith('.qmd') }.sort() == (stages.collect { s -> "${s}.qmd".toString() } + [ 'index.qmd' ]).sort() },
+                { assert nb_files.findAll { n -> n.endsWith('.params.yml') }.size() == stages.size() && new File(sec, 'notebooks/_freeze').list().sort() == stages },
+                { assert nb_files.findAll { n -> n.endsWith('.R') || n.endsWith('.yml') && !n.endsWith('.params.yml') && n != '_quarto.yml' }.sort() ==
+                         [ 'magic_conventions.yml', 'magic_de_plots.R', 'magic_notebook.R', 'magic_pathway_plots.R' ] },
+                // The kernels file of the release, unchanged
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').bytes == new File("${baseDir}/assets/magic_kernels.json").bytes },
                 // The Salmon index is always built in the test profile
                 { assert ran('PREPARE_REFERENCE:SALMON_INDEX') },
                 { assert ran('FASTQ_PREPROCESS:CAT_FASTQ') },
@@ -66,8 +82,8 @@ nextflow_pipeline {
                 { assert ids.every { id -> star_cmd(id).contains('--outFilterMultimapNmax 20') && star_cmd(id).contains('--alignSJDBoverhangMin 1') } },
                 // Published tree: no JSON at the top of primary/salmon/
                 { assert !new File(outdir, 'primary/salmon').list().any { n -> n.endsWith('.json') } },
-                // No versions.yml is published by the processes of this stage
-                { assert [ 'primary' ].every { d ->
+                // No versions.yml is published under primary/ or secondary/
+                { assert [ 'primary', 'secondary' ].every { d ->
                     def found = []
                     new File(outdir, d).eachFileRecurse { f -> if (f.name == 'versions.yml') { found << f } }
                     found.isEmpty()

@@ -129,7 +129,7 @@ A sample with no reads left after fastp (stage `trimming`) or after BBSplit / So
 `filtering`) is dropped, listed in `pipeline_info/failed_samples.tsv` and in a "Failed samples"
 section at the top of the MultiQC report, and the run continues. Its metadata row is removed
 from the DESeq2 analysis (warning `samples_missing_from_matrix:<n>`, the table
-`de/tables/<analysis_id>.samples_removed.tsv`, and a report box naming the samples). If a whole
+`<analysis_id>.deseq2/tables/<analysis_id>.samples_removed.tsv`, and a report box naming the samples). If a whole
 group is lost, or the design can no longer be fitted, the contrasts of that design are skipped
 (`contrast_skipped_unfittable_design`) and size factors, normalized counts and the VST are
 computed under `~ 1` (`design_unfittable_after_drop`), so the exploratory figures are still drawn.
@@ -232,9 +232,11 @@ expression) and, when the contaminant screen ran, `krona/` (see [output.md](outp
 `--save_reference`, `--save_bam`, `--save_qc_files` and `--save_bigwig` add the reference files,
 the BAMs and STAR logs, the per-tool QC files (with the Kraken2 and Bracken reports in
 `kraken2/` and `bracken/`), and the bigWig tracks (which are computed only with this switch).
-`pipeline_info/magic_summary.json` is written in every run, also when no sample reached
-quantification. `--publish_manifests false` publishes the bundles under `secondary/` without
-their `manifest.json` (the report and the summary are unchanged).
+`pipeline_info/magic_summary.json` and `pipeline_info/magic_kernels.json` are written in every
+run, also when no sample reached quantification. With differential expression, `secondary/`
+holds every bundle with its `manifest.json`, the stage notebooks (`secondary/notebooks/`) and
+the report (`secondary/report/`); the report is rendered whenever the differential analysis
+runs and has no switch of its own.
 
 ## Running the tests
 
@@ -272,7 +274,7 @@ work                # Directory containing the nextflow working files
 
 > [!NOTE]
 > To switch a flag off on the command line, give it the value `false`, for example
-> `--skip_kraken false` or `--publish_manifests false`; a bare `--skip_kraken` means `true`.
+> `--skip_kraken false` or `--run_gsva false`; a bare `--skip_kraken` means `true`.
 > Boolean, integer and number parameters are converted to their type at start-up (they are
 > declared in the `params` block of `main.nf`), so `--de_top_n 30` is the integer 30. A value that
 > cannot be converted, such as `--skip_kraken maybe` or `--de_alpha abc`, stops the run before

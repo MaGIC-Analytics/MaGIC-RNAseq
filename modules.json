@@ -7,42 +7,47 @@
                 "magic": {
                     "de/plots": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     },
                     "deseq2": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     },
                     "gsva": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     },
                     "pathway": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     },
-                    "quarto/report": {
+                    "quarto/assemble": {
                         "branch": "main",
-                        "git_sha": "11372a185a012f93d3f7479f63e7210ea6fa702b",
-                        "installed_by": ["differential_analysis"]
+                        "git_sha": "48f1da04b38a0b378e1f3b9cb039601d6d8cadc4",
+                        "installed_by": ["modules"]
+                    },
+                    "quarto/stage": {
+                        "branch": "main",
+                        "git_sha": "48f1da04b38a0b378e1f3b9cb039601d6d8cadc4",
+                        "installed_by": ["modules"]
                     },
                     "string/ppi": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     },
                     "tximport": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["modules"]
                     },
                     "wgcna": {
                         "branch": "main",
-                        "git_sha": "cdbbf7fe308acaf4524acba530f29a1f3208d2ab",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["differential_analysis"]
                     }
                 }
@@ -51,7 +56,7 @@
                 "magic": {
                     "differential_analysis": {
                         "branch": "main",
-                        "git_sha": "11372a185a012f93d3f7479f63e7210ea6fa702b",
+                        "git_sha": "e89c9566b8662ef9139b8fbf5ed944b166ce7796",
                         "installed_by": ["subworkflows"]
                     }
                 }

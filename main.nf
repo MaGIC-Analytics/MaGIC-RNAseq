@@ -78,7 +78,6 @@ params {
     save_bam: Boolean
     save_qc_files: Boolean
     save_bigwig: Boolean
-    publish_manifests: Boolean
 
     // Boilerplate options
     monochrome_logs: Boolean

@@ -1,0 +1,236 @@
+---
+title: Run summary
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R differential expression (magic-r-de)
+    language: R
+    name: magic-r-de
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+nb <- magic_open("00_summary.params.yml")
+conv <- nb$conv
+contrasts <- magic_contrasts(nb)
+tested <- contrasts[contrasts$tested, , drop = FALSE]
+order <- unlist(conv$modules$order)
+keys <- c(intersect(order, names(nb$bundles)), sort(setdiff(names(nb$bundles), order), method = "radix"))
+absent <- setdiff(order, keys)
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  intro = c(
+    "RNA sequencing (RNA-seq) quantifies gene expression across the transcriptome by sequencing cellular RNA and counting the reads assigned to each gene, providing a genome-wide snapshot of transcript abundance.{quant_sentence}",
+    "Using DESeq2 to test for expression differences between experimental groups, this report progresses from run diagnostics to biological interpretation: pipeline execution status, sample-level relationships (exploratory analysis), gene-level changes (differential expression and cross-comparison overlap), and higher-order pathway and network analyses. All figures and preview tables are generated directly from the pipeline output directory, with source filenames noted throughout so you can locate the full result tables."
+  ),
+  overview = c(
+    "Summary of the pipeline modules in this run and their completion status: a green check indicates the step completed with results, an amber warning indicates it ran without producing output (see the Note column for why it warrants attention), and a dash indicates it was skipped or not requested. Rows are collapsed by default; click any module to inspect its run parameters and recorded warnings."
+  ),
+  de_summary = c(
+    "Total genes tested per comparison alongside the number significantly upregulated (up) or downregulated (down) in the first group relative to the reference group, defined by an adjusted p-value below {alpha}{lfc_clause}."
+  ),
+  pages = c(
+    "Each analysis module has a page of its own, listed in the last column; the navigation bar at the top leads to every page."
+  ),
+  conventions = c(
+    "Every page of this report reads the conventions file magic_conventions.yml, published beside the notebooks. The values fixed by the run are not stored in it: each page reads them from the manifest field named below. The presentation settings can be edited there; a page shows an edit after it is rendered again."
+  )
+)
+LABEL <- list(
+  analysis = "Analysis: ",
+  result_folders = " (%d result folder(s))",
+  de_summary = "Differential expression summary",
+  de_summary_columns = c("Contrast", "Comparison", "Genes tested", "Up", "Down"),
+  modules = "Analysis modules",
+  modules_columns = c("Module", "Status", "Note", "Page"),
+  other_module = "Other module",
+  not_requested = " (not requested in this run)",
+  n_warnings = " (%d warning(s))",
+  module_status = "Module %s: status %s",
+  result_folder = "Result folder: ",
+  n_files = ", %d file(s) listed in its manifest.",
+  warnings = "Warnings:",
+  no_warnings = " none",
+  deg_rule = "DEG rule: ",
+  deg_up = "; up: ",
+  deg_down = "; down: ",
+  run_values = "Values fixed by this run",
+  run_values_columns = c("Value", "In this run", "Read from"),
+  read_from = " manifest, ",
+  not_recorded = "(not recorded)",
+  n_entries = "%d entries",
+  n_contrasts = "%d contrast(s), %d tested",
+  presentation = "Presentation settings",
+  presentation_rows = c(
+    directions = "Up, down, not significant",
+    groups = "Group colours (colour variables in this order)",
+    max_rows = "Rows embedded per table",
+    enrichment_rows = "Rows embedded per enrichment table",
+    gene_list_items = "Genes shown per gene list",
+    volcano_points = "Other genes drawn in an interactive volcano",
+    curve_sets = "Gene sets per interactive GSEA curve figure",
+    dropdown_above = "Navigation becomes a dropdown above",
+    dpi = "Static figure resolution (dpi)"
+  ),
+  files_intro = "Every file the modules of this run listed in their manifests, with its path inside its result folder ({folder}).",
+  example_axis = "DEGs (down to the left)"
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+magic_text(TEXT, "intro", values)
+```
+
+```{r}
+#| label: warnings
+#| echo: false
+tagList(magic_deseq2_warnings(nb), lapply(setdiff(keys, "deseq2"), function(k) magic_status_note(nb, k)))
+```
+
+## Overview
+
+```{r}
+#| label: de-summary
+#| echo: false
+n <- function(x) format(x, scientific = FALSE, trim = TRUE)
+de_table <- if (nrow(tested)) tags$table(class = "table table-sm magic-de-summary", `data-magic-artifact` = "de_summary",
+  tags$thead(tags$tr(lapply(LABEL$de_summary_columns, tags$th))),
+  tags$tbody(lapply(seq_len(nrow(tested)), function(i) tags$tr(tags$td(tags$code(tested$contrast_id[i])), tags$td(tested$label[i]),
+    tags$td(n(tested$n_tested[i])), tags$td(n(tested$n_up[i])), tags$td(n(tested$n_down[i]))))))
+tagList(tags$p(LABEL$analysis, tags$code(nb$analysis_id), sprintf(LABEL$result_folders, length(nb$bundles)), `data-magic-analysis-id` = nb$analysis_id),
+        if (nrow(tested)) tagList(tags$h3(LABEL$de_summary), magic_text(TEXT, "de_summary", values), de_table) else magic_status_note(nb, "deseq2"))
+```
+
+```{r}
+#| label: modules-text
+#| echo: false
+tagList(tags$h3(LABEL$modules), magic_text(TEXT, "overview", values), magic_text(TEXT, "pages", values))
+```
+
+```{r}
+#| label: modules
+page_links <- function(k) {
+  pg <- Filter(function(p) k %in% unlist(p$modules), conv$pages)
+  tagList(lapply(seq_along(pg), function(i) tagList(if (i > 1) ", ",
+    tags$a(href = paste0(pg[[i]]$stage, ".html"), `data-magic-stage` = pg[[i]]$stage, pg[[i]]$title))))
+}
+label_of <- function(k) if (k %in% names(conv$text$module_label)) conv$text$module_label[[k]] else LABEL$other_module
+row_of <- function(i, k) {
+  if (k %in% absent) return(tags$tr(class = "magic-module-absent", `data-magic-module` = k, tags$td(label_of(k)), tags$td(magic_status_icon("absent", conv)),
+                                    tags$td(conv$text$status_word$absent, LABEL$not_requested), tags$td("")))
+  m <- nb$bundles[[k]]$manifest
+  n_warn <- length(m$warnings)
+  reason <- magic_reason(m, conv)
+  note <- paste0(conv$text$status_word[[m$status]], if (nzchar(reason)) paste0(": ", reason) else "", if (n_warn > 0) sprintf(LABEL$n_warnings, n_warn) else "")
+  tags$tr(class = "magic-module-row", `data-magic-module` = k, `data-magic-status` = m$status,
+    tags$td(tags$button(type = "button", class = "magic-module-toggle", `data-bs-toggle` = "collapse", `data-bs-target` = sprintf("#magic-module-detail-%d", i),
+                        `aria-expanded` = "false", `aria-controls` = sprintf("magic-module-detail-%d", i), label_of(k))),
+    tags$td(magic_status_icon(m$status, conv)), tags$td(class = if (identical(m$status, "empty")) "magic-note-flag", note), tags$td(page_links(k)))
+}
+detail_of <- function(i, k) {
+  b <- nb$bundles[[k]]
+  m <- b$manifest
+  w <- unlist(m$warnings)
+  tags$div(`data-magic-module` = k, `data-magic-status` = m$status, class = "magic-module collapse magic-module-detail", id = sprintf("magic-module-detail-%d", i),
+    tags$p(tags$strong(label_of(k))),
+    tags$p(paste0(sprintf(LABEL$module_status, k, m$status), if (is.character(m$status_reason)) paste0(" (", m$status_reason, ")") else "")),
+    tags$p(LABEL$result_folder, tags$code(b$folder), sprintf(LABEL$n_files, length(b$artifacts))),
+    if (length(m$params)) tags$table(class = "magic-kv", tags$tbody(lapply(names(m$params), function(p)
+      tags$tr(tags$td(p), tags$td(paste(format(unlist(m$params[[p]])), collapse = ", ")))))),
+    tags$p(LABEL$warnings, if (!length(w)) LABEL$no_warnings), if (length(w)) tags$ul(class = "magic-warnings", lapply(w, tags$li)))
+}
+all_keys <- c(keys, absent)
+tagList(tags$table(class = "table table-sm magic-modules-table",
+                   tags$thead(tags$tr(lapply(LABEL$modules_columns, tags$th))),
+                   tags$tbody(lapply(seq_along(all_keys), function(i) row_of(i, all_keys[i])))),
+        tags$div(class = "magic-module-details", lapply(seq_along(keys), function(i) detail_of(i, keys[i]))))
+```
+
+## Conventions
+
+```{r}
+#| label: conventions-text
+#| echo: false
+magic_text(TEXT, "conventions", values)
+```
+
+```{r}
+#| label: conventions
+show <- function(v) if (is.null(v)) LABEL$not_recorded else if (is.list(v)) sprintf(LABEL$n_entries, length(v)) else paste(format(unlist(v)), collapse = ", ")
+run_rows <- lapply(names(conv$run_values), function(n) {
+  src <- conv$run_values[[n]]
+  v <- magic_run_value(nb, n)
+  if (identical(n, "contrast_order") && !is.null(v)) v <- paste(vapply(v, function(x) x$contrast_id, ""), collapse = ", ")
+  if (identical(n, "contrast_definitions")) v <- if (nrow(contrasts)) sprintf(LABEL$n_contrasts, nrow(contrasts), sum(contrasts$tested)) else NULL
+  tags$tr(tags$td(tags$code(n)), tags$td(show(v)), tags$td(src$module, LABEL$read_from, tags$code(src$field)))
+})
+swatch <- function(cols, labels) tagList(lapply(seq_along(cols), function(i) tags$span(class = "magic-swatch", title = labels[i],
+  tags$span(class = "magic-swatch-colour", style = paste0("background:", cols[[i]])), labels[i])))
+palette_swatch <- function(name) tags$span(class = "magic-swatch", name, lapply(RColorBrewer::brewer.pal(8, name), function(col)
+  tags$span(class = "magic-swatch-colour", style = paste0("background:", col))))
+directions <- magic_direction_colours(conv)
+big <- function(x) format(x, big.mark = ",")
+pres <- list(
+  directions = swatch(directions, names(directions)),
+  groups = tagList(lapply(magic_palettes(conv), palette_swatch)),
+  max_rows = big(conv$tables$max_rows),
+  enrichment_rows = big(conv$tables$enrichment_rows),
+  gene_list_items = conv$tables$gene_list_items,
+  volcano_points = big(conv$interactive$volcano_background_points),
+  curve_sets = conv$interactive$gsea_curve_sets,
+  dropdown_above = conv$navigation$dropdown_above,
+  dpi = conv$figures$dpi)
+tagList(tags$p(tags$strong(LABEL$deg_rule), conv$deg_rule$definition, LABEL$deg_up, conv$deg_rule$up, LABEL$deg_down, conv$deg_rule$down, "."),
+        tags$p(tags$strong(LABEL$run_values)),
+        tags$table(class = "table table-sm magic-conventions-run", `data-magic-conventions` = "run",
+                   tags$thead(tags$tr(lapply(LABEL$run_values_columns, tags$th))), tags$tbody(run_rows)),
+        tags$p(tags$strong(LABEL$presentation)),
+        tags$table(class = "table table-sm magic-conventions-presentation", `data-magic-conventions` = "presentation",
+                   tags$tbody(lapply(names(pres), function(n) tags$tr(tags$td(LABEL$presentation_rows[[n]]), tags$td(pres[[n]]))))))
+```
+
+```{r}
+#| label: footer
+#| echo: false
+magic_footer(nb)
+```
+
+## Files of the result folders
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, keys, intro = LABEL$files_intro)
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+library(ggplot2)
+if (!nrow(tested)) cat(conv$text$extend_none, "\n") else {
+  counts <- rbind(data.frame(contrast = tested$contrast_id, direction = "up", n = tested$n_up),
+                  data.frame(contrast = tested$contrast_id, direction = "down", n = -tested$n_down))
+  ggplot(counts, aes(n, contrast, fill = direction)) + geom_col() +
+    scale_fill_manual(values = magic_direction_colours(conv)[c("up", "down")]) +
+    labs(x = LABEL$example_axis, y = NULL) + theme_bw()
+}
+```

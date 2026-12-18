@@ -1,0 +1,196 @@
+---
+title: Exploratory analysis
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R differential expression (magic-r-de)
+    language: R
+    name: magic-r-de
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_de_plots.R")
+nb <- magic_open("10_exploratory.params.yml")
+conv <- nb$conv
+palettes <- magic_palettes(conv)
+de <- magic_bundle(nb, "deseq2", ok_only = TRUE)
+dp <- magic_bundle(nb, "de_plots", ok_only = TRUE)
+metadata <- magic_artifact_data(de, "sample_metadata")
+color_by <- magic_color_by(nb, metadata)
+seed <- magic_seed(conv, magic_run_value(nb, "seed"))
+vst_file <- magic_artifact_file(de, "vst")
+vst <- if (is.null(vst_file)) NULL else magic_read_matrix(vst_file)
+pca_sets <- list()
+for (m in c("pca", "pca_batch_corrected")) {
+  scores <- magic_artifact_data(dp, paste0(m, "_scores"))
+  variance <- magic_artifact_data(dp, paste0(m, "_variance"))
+  if (!is.null(scores) && !is.null(variance) && !is.null(metadata)) pca_sets[[m]] <- list(scores = scores, percent = variance$variance_percent)
+}
+requested <- magic_artifacts(dp, "requested_genes")
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  exploratory = c(
+    "This page shows how the samples relate to one another before any comparison is tested: a principal component analysis, the distances between samples, the expression tables and the requested genes."
+  ),
+  pca = c(
+    "Principal component analysis (PCA) condenses expression across thousands of genes into a few summary axes so that samples with similar global profiles cluster near one another. Each point represents one sample, computed from the {pca_genes} most variable genes in the variance-stabilized data. PC1 captures the largest source of variation across the dataset and PC2 captures the second largest, with axis percentages indicating the share of total variance explained.",
+    "Biological replicates from the same experimental group should cluster tightly. A sample isolated far from its group may represent an outlier, whereas separation driven by a technical variable (such as {batch_name}) points to a batch effect."
+  ),
+  pca_controls = c(
+    "Hover over any point to inspect sample details, or use the toggles to display all sample names, outline experimental groups, or switch to batch-corrected expression values."
+  ),
+  similarity = c(
+    "Pairwise sample similarity across all {n_tested} tested genes, measured via Euclidean distance on variance-stabilized expression values. Darker cells indicate greater similarity (smaller distance), with rows and columns ordered by hierarchical clustering. Well-behaved replicates typically form distinct dark blocks along the diagonal."
+  ),
+  normalisation = c(
+    "Three expression matrices are provided for different downstream tasks. Normalized counts scale raw read counts by a per-sample size factor{norm_clause}, allowing fair comparison across samples sequenced to different depths; use these when comparing individual genes across groups (as in the box plots). Variance-stabilized transformed (VST) values place expression on a log2-like scale that dampens noise at low counts so low- and high-abundance genes contribute comparably; use these for multi-gene visualization and exploratory methods such as PCA, clustering, and heatmaps.",
+    "Batch-corrected VST values further regress out {batch_name} variation (via limma removeBatchEffect) and are intended strictly for exploratory visualization. None of these transformed tables are used for statistical testing: DESeq2 models raw counts directly and accounts for batch covariates within its design formula. Preview tables display the first 1,000 rows; complete matrices are available in the results folder."
+  ),
+  requested = c(
+    "Expression status for specific genes of interest requested in this run. Genes marked expressed passed the pre-testing filter (at least {min_count} counts in at least {min_samples} sample(s)) and were included in differential analysis; low expression indicates the gene exists in the reference annotation but fell below the filter threshold; and not in annotation means no matching gene symbol or ID was found in the reference. max_count reports the highest raw read count observed in any single sample.",
+    "Requested genes that pass the expression filter are highlighted on the volcano plots and plotted individually under Selected genes within each comparison."
+  )
+)
+LABEL <- list(
+  pca_button = c(pca = "VST", pca_batch_corrected = "Batch-corrected VST"),
+  pca_static = "Static PCA figures and coordinate tables (as in the result folder)",
+  expression_tables = c(normalized_counts = "Normalized counts", vst = "VST", vst_batch_corrected = "Batch-corrected VST",
+                        sample_metadata = "Sample metadata", size_factors = "Size factors", samples_removed = "Samples removed")
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "exploratory", values),
+        magic_status_note(nb, "deseq2"), magic_status_note(nb, "de_plots"), magic_module_warnings(nb, "de_plots"),
+        magic_deseq2_warnings(nb, codes = c("samples_missing_from_matrix", "design_unfittable_after_drop", "vst_log2_fallback",
+                                            "size_factors_poscounts_fallback")))
+```
+
+## Principal component analysis
+
+```{r}
+#| label: pca-text
+#| echo: false
+tagList(magic_text(TEXT, "pca", values), if (length(pca_sets)) magic_text(TEXT, "pca_controls", values))
+```
+
+```{r}
+#| label: pca
+if (length(pca_sets)) {
+  widget <- de_pca_plotly(pca_sets, metadata, color_by, labels = LABEL$pca_button[names(pca_sets)], outlines = conv$interactive$pca_outlines,
+                          palettes = palettes, height = conv$figures$pca$interactive_height, font_family = conv$figures$font_family)
+  static <- lapply(names(pca_sets), function(m) {
+    title <- paste0("PCA (", if (identical(m, "pca")) "VST" else "batch-corrected VST", ")")
+    figure <- magic_png(de_draw_pca(pca_sets[[m]]$scores, pca_sets[[m]]$percent, title, metadata, color_by,
+                                    outlines = conv$interactive$pca_outlines, palettes = palettes, seed = seed),
+                        conv$figures$pca$width, conv$figures$pca$height, title, conv)
+    tagList(magic_module_figure(nb, magic_artifacts(dp, m), figure),
+            lapply(c("_scores", "_variance"), function(t) magic_artifact_table(dp, magic_artifacts(dp, paste0(m, t))[[1]], conv)))
+  })
+  first <- magic_artifacts(dp, names(pca_sets)[1], formats = "png")
+  magic_figure(id = "pca", interactive = widget, static = tagList(static), static_label = LABEL$pca_static,
+               caption = if (length(first)) first[[1]]$caption)
+} else {
+  tagList(magic_status_note(nb, "de_plots"), magic_status_note(nb, "deseq2"), magic_module_warnings(nb, "de_plots"))
+}
+```
+
+## Sample similarity
+
+```{r}
+#| label: similarity-text
+#| echo: false
+magic_text(TEXT, "similarity", values)
+```
+
+```{r}
+#| label: similarity
+if (!is.null(vst) && ncol(vst$values) >= 3) {
+  side <- max(6, 2.5 + 0.3 * ncol(vst$values))
+  annotation <- de_column_annotation(metadata, colnames(vst$values), color_by, palettes)
+  magic_module_figure(nb, magic_artifacts(dp, "sample_distance"), magic_png(function() de_draw_distance(vst$values, annotation), side + 1, side, "Sample distances", conv))
+} else {
+  tagList(magic_status_note(nb, "deseq2"), magic_module_warnings(nb, "de_plots"))
+}
+```
+
+## Expression tables
+
+```{r}
+#| label: expression-tables-text
+#| echo: false
+magic_text(TEXT, "normalisation", values)
+```
+
+```{r}
+#| label: expression-tables
+kinds <- names(LABEL$expression_tables)
+kinds <- kinds[vapply(kinds, function(k) length(magic_artifacts(de, k)) > 0, TRUE)]
+if (length(kinds)) {
+  panes <- lapply(kinds, function(k) magic_artifact_table(de, magic_artifacts(de, k)[[1]], conv))
+  names(panes) <- kinds
+  magic_tabs(panes, labels = unname(LABEL$expression_tables[kinds]), nav = "tables", conv = conv)
+} else magic_status_note(nb, "deseq2")
+```
+
+## Requested genes
+
+```{r}
+#| label: requested-text
+#| echo: false
+magic_text(TEXT, "requested", values)
+```
+
+```{r}
+#| label: requested
+if (length(requested)) {
+  labels <- unlist(conv$text$expression_status)
+  status_colours <- unlist(conv$colours$status)[c("ok", "empty", "not_in_annotation", "skipped")]
+  relabel <- function(df) {
+    if ("expression_status" %in% names(df)) df$expression_status <- ifelse(df$expression_status %in% names(labels), labels[df$expression_status], df$expression_status)
+    df
+  }
+  decorate <- function(dt, df) if (!("expression_status" %in% names(df))) dt else
+    DT::formatStyle(dt, "expression_status", fontWeight = "600", color = DT::styleEqual(unname(labels), unname(status_colours)))
+  magic_artifact_table(dp, requested[[1]], conv, transform = relabel, decorate = decorate)
+} else {
+  tagList(magic_status_note(nb, "de_plots"), magic_module_warnings(nb, "de_plots"))
+}
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, c("deseq2", "de_plots"), sections = "eda")
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+if (is.null(vst) || ncol(vst$values) < 3) cat(conv$text$extend_none, "\n") else {
+  pc <- de_compute_pca(vst$values, n_top = 1000)
+  de_draw_pca(de_pca_scores_table(pc), pc$percent, "PCA (VST, 1000 most variable genes)", metadata, color_by, palettes = palettes, seed = seed)
+}
+```

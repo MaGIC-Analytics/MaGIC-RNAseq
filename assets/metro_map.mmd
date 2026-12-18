@@ -12,7 +12,7 @@
 %%metro file: krona_out | HTML | Krona plots
 %%metro file: mqc_out | HTML | MultiQC report
 %%metro file: summary_out | JSON | magic_summary.json
-%%metro file: report_out | HTML | Analysis report
+%%metro file: report_out | HTML | Report pages
 %%metro line: core | Every run: QC, alignment, quantification, reporting
 %%metro line: kraken_unmapped | Contaminant screen of the unaligned reads (default)
 %%metro line: kraken_trimmed | Contaminant screen of trimmed reads (--kraken_input trimmed) | | dashed
@@ -106,7 +106,8 @@ graph LR
         gsva[GSVA]
         wgcna[WGCNA]
         string_ppi[STRING]
-        quarto[Quarto report]
+        quarto[Stage notebooks]
+        assemble[Report]
         report_out[ ]
         design_in -->|de| deseq2
         deseq2 -->|de| de_plots
@@ -115,7 +116,8 @@ graph LR
         gsva -->|de| wgcna
         wgcna -->|de| string_ppi
         string_ppi -->|de| quarto
-        quarto -->|de| report_out
+        quarto -->|de| assemble
+        assemble -->|de| report_out
     end
 
     subgraph reporting [Reporting]

@@ -44,9 +44,11 @@ nextflow_pipeline {
                 .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
             assert workflow.success
             assertAll(
-                { assert !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') && !ran('DIFFERENTIAL_ANALYSIS:QUARTO_REPORT') },
+                { assert !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') && !ran('STAGE_DE') && !ran('STAGE_ENRICH') && !ran('QUARTO_ASSEMBLE') },
                 { assert ran('CUSTOM_TX2GENE') && ran('TXIMPORT') && ran('SUMMARY_JSON') },
                 { assert !new File(outdir, 'secondary').exists() },
+                // The kernels file is written in every run
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').bytes == new File("${baseDir}/assets/magic_kernels.json").bytes },
                 { assert !new File("${metaDir}/nextflow.log").text.contains('DE warning:') },
                 // primary/ complete, as in T1
                 { assert new File(outdir, 'primary').list().sort() == (merged + [ 'salmon', 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).sort() },

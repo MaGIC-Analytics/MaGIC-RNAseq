@@ -1,0 +1,218 @@
+---
+title: Differential expression
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R differential expression (magic-r-de)
+    language: R
+    name: magic-r-de
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_de_plots.R")
+nb <- magic_open("20_differential_expression.params.yml")
+conv <- nb$conv
+palettes <- magic_palettes(conv)
+directions <- magic_direction_colours(conv)
+de <- magic_bundle(nb, "deseq2", ok_only = TRUE)
+dp <- magic_bundle(nb, "de_plots", ok_only = TRUE)
+metadata <- magic_artifact_data(de, "sample_metadata")
+color_by <- magic_color_by(nb, metadata)
+alpha <- magic_run_value(nb, "alpha")
+lfc_threshold <- magic_run_value(nb, "lfc_threshold")
+top_n <- magic_run_value(nb, "top_n")
+if (is.null(top_n)) top_n <- 20L
+seed <- magic_seed(conv, magic_run_value(nb, "seed"))
+contrasts <- magic_contrasts(nb)
+contrasts_table <- magic_artifact_data(de, "contrasts_resolved")
+results <- list()
+for (cid in contrasts$contrast_id[contrasts$tested]) {
+  f <- magic_artifact_file(de, "de_table", contrast = cid)
+  if (!is.null(f)) results[[cid]] <- de_prepare_results(magic_read_tsv(f), alpha, lfc_threshold)
+}
+norm_file <- magic_artifact_file(de, "normalized_counts")
+norm <- if (is.null(norm_file)) NULL else magic_read_matrix(norm_file)
+vst_bc_file <- magic_artifact_file(de, "vst_batch_corrected")
+heat_file <- if (is.null(vst_bc_file)) magic_artifact_file(de, "vst") else vst_bc_file
+heat <- if (is.null(heat_file)) NULL else magic_read_matrix(heat_file)
+heat_label <- if (is.null(vst_bc_file)) "VST" else "batch-corrected VST"
+requested <- magic_artifact_data(dp, "requested_genes")
+requested_found <- if (is.null(requested)) character(0) else unique(stats::na.omit(requested$gene_id[requested$status == "found"]))
+# The top DEGs of a contrast as DE_PLOTS chooses them: by padj, then larger fold change, then gene ID
+top_degs <- function(res) {
+  d <- res[res$is_deg, , drop = FALSE]
+  utils::head(d$gene_id[order(d$padj_num, -abs(d$lfc), d$gene_id, method = "radix")], top_n)
+}
+# The samples of a contrast and their groups, reference level first, as DE_PLOTS draws them
+contrast_samples <- function(cid) {
+  row <- contrasts_table[contrasts_table$contrast_id == cid, , drop = FALSE]
+  values <- metadata[[row$variable]]
+  by_coefficients <- !is.na(row$comparison) && !(row$comparison %in% c("", "NA"))
+  keep <- if (by_coefficients) rep(TRUE, length(values)) else values %in% c(row$reference, row$target)
+  levels <- c(row$reference, row$target)
+  levels <- c(levels[levels %in% values[keep]], setdiff(sort(unique(values[keep]), method = "radix"), levels))
+  list(samples = metadata$sample[keep], group = factor(values[keep], levels = levels), variable = row$variable)
+}
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  de = c(
+    "Differential expression analysis tests, gene by gene, whether differences between two groups exceed the variability expected across biological replicates. DESeq2 models raw counts using the design formula shown for each comparison{batch_clause} and evaluates significance with a Wald test. To control false discoveries across thousands of simultaneous tests, p-values are adjusted using the Benjamini-Hochberg method; a gene is classified as differentially expressed (a DEG) when its adjusted p-value (padj) falls below {alpha}{lfc_clause}.",
+    "Effect sizes are reported as log2 fold changes: +1 corresponds to twice the expression in the first group relative to the reference group, and -1 corresponds to half the expression. Use the buttons below to select an active comparison; your selection also updates the pathway and protein-network sections."
+  ),
+  de_table = c(
+    "The volcano plot maps effect size (x-axis) against statistical significance (y-axis) for every tested gene, placing genes with large and statistically robust changes toward the upper-left and upper-right corners. In the accompanying table, baseMean is the mean normalized count across all samples, log2FoldChange and lfcSE report the estimated log2 change and its standard error, stat is the Wald test statistic, and pvalue and padj give the raw and adjusted p-values. log2FoldChange_shrunk provides moderated estimates shrunk toward zero ({shrink}), reducing noise from low-count genes for more reliable gene ranking. The table is sorted by padj and previews the top 1,000 rows."
+  ),
+  top_degs = c(
+    "Expression patterns for the {top_n} DEGs with the lowest adjusted p-values. The heatmap plots {heat_values} values row-scaled per gene (red above and blue below that gene's average across samples), making relative patterns across groups clear regardless of baseline expression level. Box plots display per-group normalized counts on a log scale with individual samples overlaid. The Selected genes tab renders your requested genes of interest in the same format."
+  ),
+  across = c(
+    "Cross-comparison overlap of DEGs (up- and downregulated combined, matched by gene ID) to separate shared transcriptional responses from comparison-specific changes; comparisons yielding zero DEGs are omitted. Runs with up to four comparisons are shown as a Venn diagram, whereas five or more are shown as an UpSet plot in which each vertical bar counts the genes unique to the combination of comparisons marked by connected dots below.",
+    "The accompanying tables record how each comparison was resolved (including any skipped comparisons and the reason) alongside total DEG counts."
+  )
+)
+LABEL <- list(
+  volcano_static = "Static volcano (every gene)",
+  volcano_caption = "The interactive volcano draws every DEG and {drawn} of the other {others} genes with an adjusted p-value (a fixed sample); point at a gene to see its name and values. The static figure draws every gene with an adjusted p-value.",
+  top_degs = "Top differentially expressed genes",
+  top_tabs = c(heatmap = "Top-DEG heatmap", box = "Box plots", requested = "Selected genes"),
+  box_what = c(top = "the top DEGs", requested = "the requested genes"),
+  upset_details = "The same overlaps as an UpSet plot",
+  across_tables = c(de_summary = "DE summary", contrasts_resolved = "Resolved contrasts")
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "de", values),
+        magic_status_note(nb, "deseq2"), magic_status_note(nb, "de_plots"),
+        magic_deseq2_warnings(nb, codes = c("contrast_skipped_low_replicates", "contrast_skipped_unfittable_design", "low_replication",
+                                            "size_factors_poscounts_fallback", "dispersion_fit_fallback")))
+```
+
+## Comparisons
+
+```{r}
+#| label: comparisons-text
+#| echo: false
+tagList(magic_text(TEXT, "de_table", values), magic_text(TEXT, "top_degs", values))
+```
+
+```{r}
+#| label: contrasts
+volcano <- function(cid, res, ids) {
+  widget <- de_volcano_plotly(res, cid, alpha, lfc_threshold, conv$interactive$volcano_background_points, seed,
+                              directions, conv$figures$volcano$interactive_height, conv$figures$font_family)
+  static <- magic_png(de_draw_volcano(res, cid, union(ids, requested_found), alpha, lfc_threshold, directions, seed = seed),
+                      conv$figures$volcano$width, conv$figures$volcano$height, paste("Volcano", cid), conv)
+  others <- sum(!de_volcano_frame(res)$is_deg)
+  magic_figure(id = paste0("volcano.", cid), interactive = widget, static_label = LABEL$volcano_static,
+               static = magic_module_figure(nb, magic_artifacts(dp, "volcano", contrast = cid), static),
+               caption = magic_fill(LABEL$volcano_caption, list(drawn = format(min(others, conv$interactive$volcano_background_points), big.mark = ","),
+                                                                others = format(others, big.mark = ","))))
+}
+expression_pages <- function(cid, genes, info, which) {
+  genes <- genes[genes %in% rownames(norm$values)]
+  if (!length(genes) || is.null(norm)) return(NULL)
+  colours <- de_level_colours(metadata[[info$variable]], match(info$variable, color_by), palettes)[levels(info$group)]
+  pages <- split(genes, ceiling(seq_along(genes) / conv$module_constants$expression_genes_per_page))
+  tagList(lapply(seq_along(pages), function(k) {
+    page <- pages[[k]]
+    title <- paste0(cid, ": ", LABEL$box_what[[which]], " (page ", k, "/", length(pages), ")")
+    figure <- magic_png(de_draw_expression(norm$values[page, info$samples, drop = FALSE], unname(norm$gene_name[page]), info$group, info$variable,
+                                           colours, title, conv$module_constants$expression_pseudocount, seed = seed),
+                        11, 1.2 + 2.3 * ceiling(length(page) / 5), title, conv)
+    arts <- Filter(function(a) grepl(paste0("[.]", which, "_p", k, "[.](png|pdf)$"), a$id), magic_artifacts(dp, "gene_expression", contrast = cid))
+    magic_module_figure(nb, arts, figure)
+  }))
+}
+top_genes <- function(cid, res, ids) {
+  info <- contrast_samples(cid)
+  panes <- list()
+  heat_ids <- ids[ids %in% rownames(heat$values)]
+  if (length(heat_ids)) {
+    title <- paste0("Top DEGs: ", cid, " (", heat_label, ")")
+    annotation <- de_column_annotation(metadata, info$samples, color_by, palettes)
+    panes$heatmap <- magic_module_figure(nb, magic_artifacts(dp, "top_deg_heatmap", contrast = cid),
+      magic_png(function() de_draw_heatmap(heat$values, heat_ids, info$samples, unname(heat$gene_name[heat_ids]), title, annotation),
+                max(7, 3.5 + 0.3 * length(info$samples)), max(3.5, 2.2 + 0.2 * length(heat_ids)), title, conv))
+    panes$box <- expression_pages(cid, ids, info, "top")
+  }
+  panes$requested <- expression_pages(cid, requested_found, info, "requested")
+  panes <- Filter(Negate(is.null), panes)
+  if (length(panes)) tags$div(class = "magic-artifact", tags$p(tags$strong(LABEL$top_degs)),
+                              magic_tabs(panes, labels = unname(LABEL$top_tabs[names(panes)]), nav = "top", conv = conv, sub = TRUE))
+}
+pane <- function(cid) {
+  res <- results[[cid]]
+  if (is.null(res)) return(tagList(magic_contrast_line(contrasts, cid), magic_status_note(nb, "deseq2")))
+  ids <- top_degs(res)
+  tagList(magic_contrast_line(contrasts, cid), volcano(cid, res, ids),
+          magic_artifact_table(de, magic_artifacts(de, "de_table", contrast = cid)[[1]], conv), top_genes(cid, res, ids))
+}
+if (nrow(contrasts)) magic_contrast_tabs(nb, contrasts, pane) else magic_status_note(nb, "deseq2")
+```
+
+## Across contrasts
+
+```{r}
+#| label: across-text
+#| echo: false
+magic_text(TEXT, "across", values)
+```
+
+```{r}
+#| label: across
+sets <- lapply(results, function(r) sort(r$gene_id[r$is_deg], method = "radix"))
+sets <- sets[vapply(sets, length, 0L) > 0]
+figures <- NULL
+if (length(sets) >= 2) {
+  upset <- magic_module_figure(nb, magic_artifacts(dp, "upset"),
+                               magic_png(function() print(de_draw_upset(sets)), max(8, 5 + 0.4 * length(sets)), 5.5, "DEG overlap (UpSet)", conv))
+  figures <- if (length(sets) <= conv$module_constants$venn_max_sets) tagList(
+    magic_module_figure(nb, magic_artifacts(dp, "venn"), magic_png(de_draw_venn(sets), 8, 7, "DEG overlap (Venn)", conv)),
+    tags$details(class = "magic-details", tags$summary(LABEL$upset_details), upset)) else upset
+}
+kinds <- names(LABEL$across_tables)
+kinds <- kinds[vapply(kinds, function(k) length(magic_artifacts(de, k)) > 0, TRUE)]
+tables <- lapply(kinds, function(k) magic_artifact_table(de, magic_artifacts(de, k)[[1]], conv))
+names(tables) <- kinds
+tagList(figures, if (length(tables)) magic_tabs(tables, labels = unname(LABEL$across_tables[kinds]), nav = "tables", conv = conv),
+        if (is.null(figures) && !length(tables)) magic_status_note(nb, "deseq2"))
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, c("deseq2", "de_plots"), sections = c("contrast", "multi_contrast"))
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+if (!length(results)) cat(conv$text$extend_none, "\n") else {
+  cid <- names(results)[1]
+  strict <- de_prepare_results(results[[cid]], alpha = 0.01, lfc_threshold = 1)
+  de_draw_volcano(strict, cid, label_ids = utils::head(top_degs(strict), 10), alpha = 0.01, lfc_threshold = 1, colours = directions, seed = seed)
+}
+```

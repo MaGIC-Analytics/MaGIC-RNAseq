@@ -11,7 +11,7 @@ relative to it. `<analysis_id>` is the value of `--analysis_id` (default `magic_
 <outdir>/
   multiqc/                         MultiQC report and data
   pipeline_info/                   execution reports, versions, strandedness_summary.tsv,
-                                   failed_samples.tsv, magic_summary.json
+                                   failed_samples.tsv, magic_summary.json, magic_kernels.json
   krona/                           contaminant screen as Krona plots, whenever the screen ran
   primary/
     salmon/<sample>/               Salmon quantification directory of each sample
@@ -25,11 +25,14 @@ relative to it. `<analysis_id>` is the value of `--analysis_id` (default `magic_
     salmon.merged.txi.rds
     tx2gene.tsv
   secondary/                       only when differential expression ran
-    magic_rnaseq_report.html       the Quarto report
-    de/                            DESeq2 bundle
-    plots/                         DE plots bundle
-    pathway/                       pathway enrichment bundle
-    gsva/  wgcna/  string_ppi/     only when enabled
+    <analysis_id>.deseq2/          DESeq2 bundle
+    <analysis_id>.de_plots/        DE plots bundle
+    <analysis_id>.pathway/         pathway enrichment bundle
+    <analysis_id>.gsva/            optional bundles, only when enabled
+    <analysis_id>.wgcna/
+    <analysis_id>.string_ppi/
+    notebooks/                     the stage notebooks, their parameters and frozen results
+    report/                        the report: index.html and one page per notebook
 ```
 
 Everything else stays in the work directory; the statistics of every QC tool still reach the
@@ -192,64 +195,84 @@ Present only when differential expression ran (`--metadata` and `--contrasts`).
 
 ### Bundles
 
-Every downstream module writes one bundle directory, published under its publish name:
+Every downstream module writes one bundle directory, `<analysis_id>.<module>`, published under
+that name with its `manifest.json`:
 
 | Directory | Module | Content |
 |---|---|---|
-| `de/` | DESeq2 | `manifest.json`, `tables/` (per-contrast results `<analysis_id>.<contrast>.deseq2.results.tsv`, normalized counts, VST, batch-corrected VST with `--batch_col`, size factors, sample metadata, resolved contrasts, DE summary, and `<analysis_id>.samples_removed.tsv` only when samples were removed), `<analysis_id>.dds.rds` |
-| `plots/` | DE plots | `manifest.json`; at the top the whole-analysis figures (PCA, PCA of the batch-corrected VST with `--batch_col`, sample distances, Venn and UpSet across contrasts), the PCA coordinate tables `<analysis_id>.pca.scores.tsv` (sample coordinates on the first 10 components) and `<analysis_id>.pca.variance.tsv` (variance explained per component), with `--batch_col` also `<analysis_id>.pca_batch_corrected.scores.tsv` and `.variance.tsv` (the same computation as the PCA figures; the report draws its interactive PCA from them), and `<analysis_id>.requested_genes.tsv` when genes were requested; one folder `<contrast_id>/` per tested contrast with its volcano plot, top-DEG heatmap and gene-expression pages (box-and-whisker plots per group with every sample as a point) of the top and the requested genes. Every figure as PNG and PDF |
-| `pathway/` | pathway enrichment | `manifest.json`; one folder per gene-set database, `<db>/tables/` (GSEA and ORA table per contrast, `<analysis_id>.<contrast_id>.<db>.{gsea,ora}.tsv`) and `<db>/plots/` (dot plots and GSEA curves, only when a contrast has an enriched set); a database without any GSEA or ORA row has no folder |
-| `gsva/`, `wgcna/`, `string_ppi/` | optional modules | `manifest.json` and their tables and plots |
+| `<analysis_id>.deseq2/` | DESeq2 | `manifest.json`, `tables/` (per-contrast results `<analysis_id>.<contrast>.deseq2.results.tsv`, normalized counts, VST, batch-corrected VST with `--batch_col`, size factors, sample metadata, resolved contrasts, DE summary, and `<analysis_id>.samples_removed.tsv` only when samples were removed), `<analysis_id>.dds.rds` |
+| `<analysis_id>.de_plots/` | DE plots | `manifest.json`; at the top the whole-analysis figures (PCA, PCA of the batch-corrected VST with `--batch_col`, sample distances, Venn and UpSet across contrasts), the PCA coordinate tables `<analysis_id>.pca.scores.tsv` (sample coordinates on the first 10 components) and `<analysis_id>.pca.variance.tsv` (variance explained per component), with `--batch_col` also `<analysis_id>.pca_batch_corrected.scores.tsv` and `.variance.tsv` (the same computation as the PCA figures; the report draws its interactive PCA from them), and `<analysis_id>.requested_genes.tsv` when genes were requested; one folder `<contrast_id>/` per tested contrast with its volcano plot, top-DEG heatmap and gene-expression pages (box-and-whisker plots per group with every sample as a point) of the top and the requested genes. Every figure as PNG and PDF; the PCA figures outline each group of samples |
+| `<analysis_id>.pathway/` | pathway enrichment | `manifest.json`; one folder per gene-set database, `<db>/tables/` (GSEA and ORA table per contrast, `<analysis_id>.<contrast_id>.<db>.{gsea,ora}.tsv`; the ranking GSEA was given, `<analysis_id>.<contrast_id>.<db>.gsea_ranking.tsv`, and, when the contrast has a significant GSEA set in the database, the genes of each set of the GSEA dot plot, `<analysis_id>.<contrast_id>.<db>.gsea_members.tsv`) and `<db>/plots/` (dot plots and GSEA curves, only when a contrast has an enriched set); a database without any GSEA or ORA row has no folder |
+| `<analysis_id>.gsva/`, `<analysis_id>.wgcna/`, `<analysis_id>.string_ppi/` | optional modules | `manifest.json` and their tables and plots |
 
 A real tree, from a test run with two tested contrasts and the GMT database `custom` (no
-enriched set, so no `pathway/custom/plots/`; `<analysis_id>` is `magic_rnaseq`):
+enriched set, so no `custom/plots/` and no members table; `<analysis_id>` is `magic_rnaseq`;
+the frozen results and the theme folder are shortened):
 
 ```text
-secondary/de/magic_rnaseq.dds.rds
-secondary/de/manifest.json
-secondary/de/tables/magic_rnaseq.contrasts.resolved.tsv
-secondary/de/tables/magic_rnaseq.de_summary.tsv
-secondary/de/tables/magic_rnaseq.normalized_counts.tsv
-secondary/de/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.deseq2.results.tsv
-secondary/de/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.deseq2.results.tsv
-secondary/de/tables/magic_rnaseq.sample_metadata.tsv
-secondary/de/tables/magic_rnaseq.size_factors.tsv
-secondary/de/tables/magic_rnaseq.vst.tsv
-secondary/magic_rnaseq_report.html
-secondary/pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.gsea.tsv
-secondary/pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.ora.tsv
-secondary/pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.gsea.tsv
-secondary/pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.ora.tsv
-secondary/pathway/manifest.json
-secondary/plots/magic_rnaseq.pca.pdf
-secondary/plots/magic_rnaseq.pca.png
-secondary/plots/magic_rnaseq.pca.scores.tsv
-secondary/plots/magic_rnaseq.pca.variance.tsv
-secondary/plots/magic_rnaseq.sample_distance.pdf
-secondary/plots/magic_rnaseq.sample_distance.png
-secondary/plots/magic_rnaseq.upset.pdf
-secondary/plots/magic_rnaseq.upset.png
-secondary/plots/magic_rnaseq.venn.pdf
-secondary/plots/magic_rnaseq.venn.png
-secondary/plots/manifest.json
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.pdf
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.png
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.pdf
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.png
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.pdf
-secondary/plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.png
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.pdf
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.png
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.pdf
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.png
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.pdf
-secondary/plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.png
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.pdf
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.gene_expression.top.p1.png
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.pdf
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.top_deg_heatmap.png
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.pdf
+secondary/magic_rnaseq.de_plots/RAP1_IAA_30M_vs_WT/magic_rnaseq.RAP1_IAA_30M_vs_WT.volcano.png
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.pdf
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.gene_expression.top.p1.png
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.pdf
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.top_deg_heatmap.png
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.pdf
+secondary/magic_rnaseq.de_plots/RAP1_UNINDUCED_vs_WT/magic_rnaseq.RAP1_UNINDUCED_vs_WT.volcano.png
+secondary/magic_rnaseq.de_plots/magic_rnaseq.pca.pdf
+secondary/magic_rnaseq.de_plots/magic_rnaseq.pca.png
+secondary/magic_rnaseq.de_plots/magic_rnaseq.pca.scores.tsv
+secondary/magic_rnaseq.de_plots/magic_rnaseq.pca.variance.tsv
+secondary/magic_rnaseq.de_plots/magic_rnaseq.sample_distance.pdf
+secondary/magic_rnaseq.de_plots/magic_rnaseq.sample_distance.png
+secondary/magic_rnaseq.de_plots/magic_rnaseq.upset.pdf
+secondary/magic_rnaseq.de_plots/magic_rnaseq.upset.png
+secondary/magic_rnaseq.de_plots/magic_rnaseq.venn.pdf
+secondary/magic_rnaseq.de_plots/magic_rnaseq.venn.png
+secondary/magic_rnaseq.de_plots/manifest.json
+secondary/magic_rnaseq.deseq2/magic_rnaseq.dds.rds
+secondary/magic_rnaseq.deseq2/manifest.json
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.deseq2.results.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.deseq2.results.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.contrasts.resolved.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.de_summary.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.normalized_counts.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.sample_metadata.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.size_factors.tsv
+secondary/magic_rnaseq.deseq2/tables/magic_rnaseq.vst.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.gsea.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.gsea_ranking.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_IAA_30M_vs_WT.custom.ora.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.gsea.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.gsea_ranking.tsv
+secondary/magic_rnaseq.pathway/custom/tables/magic_rnaseq.RAP1_UNINDUCED_vs_WT.custom.ora.tsv
+secondary/magic_rnaseq.pathway/manifest.json
+secondary/notebooks/00_summary.params.yml
+secondary/notebooks/00_summary.qmd
+secondary/notebooks/10_exploratory.params.yml
+secondary/notebooks/10_exploratory.qmd
+secondary/notebooks/20_differential_expression.params.yml
+secondary/notebooks/20_differential_expression.qmd
+secondary/notebooks/30_pathway.params.yml
+secondary/notebooks/30_pathway.qmd
+secondary/notebooks/_quarto.yml
+secondary/notebooks/index.qmd
+secondary/notebooks/jupytext.toml
+secondary/notebooks/magic_conventions.yml
+secondary/notebooks/magic_de_plots.R
+secondary/notebooks/magic_notebook.R
+secondary/notebooks/magic_pathway_plots.R
+secondary/report/00_summary.html
+secondary/report/10_exploratory.html
+secondary/report/20_differential_expression.html
+secondary/report/30_pathway.html
+secondary/report/index.html
+secondary/notebooks/_freeze/<stage>/...        (one folder per rendered stage)
+secondary/notebooks/_magic_theme/...
 ```
-
-With `--publish_manifests false` the same tree is published without the bundles'
-`manifest.json` files (the copies are made by the local module `bundle_without_manifest`,
-because a published directory cannot leave out a file inside it); the report and
-`magic_summary.json` are built from the bundles in the work directory and are unchanged.
 
 A DEG is a gene with `padj < --de_alpha` (default 0.05) and a non-zero (unshrunk) log2 fold
 change, up or down by its sign; `--de_lfc` (default 0, no cut-off) adds `|log2FC| >= --de_lfc`.
@@ -259,16 +282,17 @@ and the ORA lists all use this rule.
 File names inside a bundle keep the `<analysis_id>.` prefix. `manifest.json` (schema version
 `1.0`) records the module, its `status` (`ok`; `empty`: ran, nothing to report; `skipped`: a
 guard was not met, such as WGCNA with fewer than `--wgcna_min_samples` samples), a
-`status_reason`, the parameters used, every artifact (`id`, `type`, `format`, `path` relative to
-the bundle, `section`, `kind`, `contrast_id`, `title`, `caption`), metrics (for DESeq2 the
-tested, up and down counts per contrast and the replicate correlation per group) and the
-warnings, as `code` or `code:<id>` strings.
+`status_reason`, the parameters used (among them the module's random seed, `seed`, 42), every
+artifact (`id`, `type`, `format`, `path` relative to the bundle, `section`, `kind`,
+`contrast_id`, `title`, `caption`), metrics (for DESeq2 the tested, up and down counts per
+contrast and the replicate correlation per group) and the warnings, as `code` or `code:<id>`
+strings.
 
-`de/tables/<analysis_id>.samples_removed.tsv` (one column, `sample`) lists the metadata samples
-that had no expression data because they were dropped earlier in the run.
+`<analysis_id>.deseq2/tables/<analysis_id>.samples_removed.tsv` (one column, `sample`) lists the
+metadata samples that had no expression data because they were dropped earlier in the run.
 
-`plots/<analysis_id>.requested_genes.tsv` (with `--genes_of_interest`) has the columns
-`requested`, `gene_id`, `gene_name`, `status` (`found` / `not_found` in the VST matrix),
+`<analysis_id>.de_plots/<analysis_id>.requested_genes.tsv` (with `--genes_of_interest`) has the
+columns `requested`, `gene_id`, `gene_name`, `status` (`found` / `not_found` in the VST matrix),
 `expression_status` and `max_count` (the largest rounded count of the gene over the samples).
 `expression_status` is `expressed` (the gene was tested: it passed the DESeq2 expression
 filter), `low_expression` (in the annotation and the count matrix, but below the filter) or
@@ -276,52 +300,36 @@ filter), `low_expression` (in the annotation and the count matrix, but below the
 
 ### Report
 
-`magic_rnaseq_report.html`, the "MaGIC RNA-seq differential expression report", is one
-self-contained HTML file (every image, table, script and font embedded; it opens without a
-network connection) built from the bundles by the `magic` module `quarto/report`. It carries the
-MaGIC logo and typeface and has a light and a dark theme: it follows the reader's system setting
-at first and has a toggle at the top right. Plots are interactive or PNG images on a white card;
-tables are interactive (sorting, search; at most the first 1000 rows, the full tables are in the
-bundles). From top to bottom:
+`report/` is the report of the run: open `index.html`. Every page is one self-contained HTML file
+(every image, table, script and font embedded; it opens without a network connection, also when
+copied on its own), with the MaGIC logo and typeface, a light and a dark theme (it follows the
+reader's system setting at first and has a toggle), a navigation bar to the other pages and a
+site map in the footer. Figures are interactive (plotly) with the static figure folded under
+them, or static images on a light card; tables are interactive (sorting, search), at most the
+first 1000 rows (200 for enrichment tables); the full tables are in the bundles. Each page draws
+its figures from the bundles' files, and the code of every output is folded above it.
 
-1. **Warnings** (see below), only when there is one.
-2. **Introduction**: what RNA-seq and this report are.
-3. **Overview**: the differential expression summary (genes tested, up and down per contrast),
-   then the analysis modules, one row each with a green check (completed with results), an
-   amber sign (ran without a result, with the reason) or a dash (skipped or not requested);
-   clicking a row opens that module's details (parameters, status, warnings), all closed at
-   first.
-4. **Exploratory analysis**: an interactive PCA (plotly) drawn from the PCA coordinate tables of
-   `plots/` (it is not recomputed): hover for a sample's details, a switch to show every label,
-   a switch to outline each group, and, with `--batch_col`, a choice between the VST and the
-   batch-corrected VST. The static PCA figures and the coordinate tables follow, folded. Then
-   the sample-distance heatmap, and the expression tables (normalized counts, VST,
-   batch-corrected VST, sample metadata, size factors) one at a time under pill navigation.
-5. **Requested genes** (with `--genes_of_interest`): each gene with its expression status
-   (expressed, low expression or not in the annotation, see the requested-genes table above).
-6. **Differential expression**: one pill per contrast (a drop-down list above six contrasts);
-   per contrast the volcano plot, the results table and, under further pills, the top-DEG
-   heatmap, the box plots of the top genes and the box plots of the requested genes ("Selected
-   genes").
-7. **Across contrasts**: the Venn diagram of the DEG sets for up to four contrasts (with the same
-   overlaps as an UpSet plot, folded), only an UpSet plot for more; then the DE summary and
-   resolved-contrasts tables under pills.
-8. **Pathway enrichment**: the same contrast pills (choosing a contrast in one section chooses it
-   in the others), and per contrast one pill per gene-set database with the GSEA dot plot, table
-   and curves, then the ORA dot plot and table.
-9. **GSVA** (one pill per database: heatmap, then table), **WGCNA** (the module-trait heatmap
-   first, the tables folded) and **STRING** (contrast pills; network plot, then tables), when
-   they ran.
-10. **Further results**: any artifact no section above shows, so nothing is dropped.
+| Page | File | Shows | Rendered when |
+|---|---|---|---|
+| Run summary | `index.html`, `00_summary.html` | the warnings (below), an introduction, the DE summary per contrast, the analysis modules with their status (a row opens the module's parameters and warnings), the values fixed by the run (among them the seed), the presentation settings, and every file of the bundles | any bundle exists |
+| Exploratory analysis | `10_exploratory.html` | an interactive PCA (group outlines, sample labels, with `--batch_col` the VST or the batch-corrected VST), the sample-distance heatmap, the expression tables and the requested genes with their expression status | DESeq2 and DE plots bundles exist |
+| Differential expression | `20_differential_expression.html` | per contrast (pills, a drop-down list above six) the volcano plot, the results table, the top-DEG heatmap and the box plots of the top and the requested genes; across contrasts the Venn or UpSet plot and the summary tables. A contrast that was not tested keeps its entry, with the reason | DESeq2 and DE plots bundles exist |
+| Pathway enrichment | `30_pathway.html` | per contrast and gene-set database ("Pathways database") GSEA and ORA, each with its dot plot and table, and the GSEA running-enrichment curves of the most significant sets | DESeq2 and pathway bundles exist |
+| GSVA | `40_gsva.html` | per database the heatmap and the table of the gene-set scores | DESeq2 and GSVA bundles exist (`--run_gsva`) |
+| WGCNA | `50_wgcna.html` | the module-trait heatmap and the module tables | DESeq2 and WGCNA bundles exist (`--run_wgcna`) |
+| STRING | `60_string_ppi.html` | per contrast the protein interaction network of the top DEGs and its tables | DESeq2 and STRING bundles exist (`--run_string_ppi`) |
 
-Every section opens with a short plain-language text on what it shows and how to read it,
-filled with the run's own values (alpha, fold-change threshold, shrinkage, databases, gene
-counts). These texts are fixed text of the template, kept together in its `TEXT BLOCKS` part
-(`modules/magic/quarto/report/assets/magic_de_report.qmd`); nothing is generated at run time. A
-team or project can give its own template with `--report_template`; it is rendered from the
-same bundles.
+A bundle whose module ended `empty` or `skipped` still gives its page, with a note giving the
+status and its reason. The contrast chosen on one page is carried to the others through the
+links between them.
 
-The warning boxes come first, one per condition, in this order:
+Every page reads the conventions file `notebooks/magic_conventions.yml`: the DEG rule, the
+colours, the limits of tables and figures (rows per table, background genes of the interactive
+volcano, gene sets per GSEA curve figure, resolution) and the shared wording. The values fixed by
+the run (alpha, fold-change threshold, shrinkage, seed and others) are not in it: each page reads
+them from the bundles' manifests. The run summary lists both.
+
+The warning boxes of the run summary come first, one per condition, in this order:
 
 - **Samples removed** (`samples_missing_from_matrix`): names the dropped samples.
 - **Design could not be fitted** (`design_unfittable_after_drop`): the size factors and VST
@@ -343,6 +351,27 @@ The warning boxes come first, one per condition, in this order:
 
 The two small-matrix fallbacks should not occur on a real transcriptome. The same eight
 conditions are printed to the console as `DE warning: <warning>` lines.
+
+### Notebooks
+
+`notebooks/` holds what the report was rendered from, in the layout it was rendered in, so the
+paths in it are valid in the published tree:
+
+- `<stage>.qmd`: the notebook of each page (`00_summary`, `10_exploratory`, ...), as shipped in
+  `assets/notebooks/`;
+- `<stage>.params.yml`: its parameters, among them the relative paths of the bundles it reads
+  (`../<analysis_id>.deseq2`, ...);
+- `_freeze/<stage>/`: its frozen results, from which the report was assembled;
+- `magic_conventions.yml`, `magic_notebook.R` and the figure code of the modules that ran
+  (`magic_de_plots.R`, `magic_pathway_plots.R`, ...), which the notebooks read;
+- `_quarto.yml`, `index.qmd`, `jupytext.toml` and `_magic_theme/` (the report theme and the
+  script that rebuilds the report).
+
+The notebooks can be opened after the run in JupyterLab on a kernel of the image they were
+rendered in (`pipeline_info/magic_kernels.json` names the images of the release and the
+notebook of each), run, extended in their last section, rendered again and the report rebuilt.
+How to do this on a cluster is described in
+[MaGIC-Workbench](https://github.com/MaGIC-Analytics/MaGIC-Workbench).
 
 ## Contaminant screen
 

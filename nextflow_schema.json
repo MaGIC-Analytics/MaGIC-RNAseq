@@ -72,13 +72,6 @@
                     "help_text": "Without this option the tracks are not computed at all.",
                     "fa_icon": "fas fa-save"
                 },
-                "publish_manifests": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Publish the manifest.json of every bundle under secondary/.",
-                    "help_text": "With false, the bundles under secondary/ are published without their manifest.json; everything else is unchanged. The Quarto report and magic_summary.json are built from the bundles in the work directory either way.",
-                    "fa_icon": "fas fa-save"
-                },
                 "analysis_id": {
                     "type": "string",
                     "default": "magic_rnaseq",
@@ -502,15 +495,8 @@
             "title": "Reporting",
             "type": "object",
             "fa_icon": "fas fa-file-alt",
-            "description": "Report template and MultiQC options.",
+            "description": "MultiQC options.",
             "properties": {
-                "report_template": {
-                    "type": "string",
-                    "format": "file-path",
-                    "exists": true,
-                    "description": "Quarto template for the differential expression report. When not given, the subworkflow's default template is used.",
-                    "fa_icon": "fas fa-file-code"
-                },
                 "multiqc_title": {
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header.",

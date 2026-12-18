@@ -1,7 +1,9 @@
-# magic-rnaseq CI: nf-core pipeline lint, Nextflow lint, nf-test in shards. It replaces the
-# nf-core template's eight workflows. It needs:
-#   - the ghcr.io/magic-analytics/magic-r-* images that the magic modules name public on GHCR
-#     (the pipeline tests pull them);
+# magic-rnaseq CI: nf-core pipeline lint, Nextflow lint, the kernels file and container parity,
+# nf-test in shards. It replaces the nf-core template's eight workflows. It needs:
+#   - the ghcr.io/magic-analytics images that the magic modules and assets/magic_kernels.json
+#     name, public on GHCR (the pipeline tests pull them);
+#   - MaGIC-Analytics/MaGIC-Workbench, public, at the commit named by MAGIC_WORKBENCH_SHA below:
+#     its schemas/ folder holds the validator of assets/magic_kernels.json and the parity checker;
 #   - MaGIC-Analytics/MaGIC-TestData readable by this workflow. If it is not public, define the
 #     repository secret MAGIC_CI_READ_TOKEN (a read-only token) and the checkout below uses it
 #     instead of github.token. MaGIC-RNAseq itself is public, so checking it out needs no token.
@@ -38,6 +40,9 @@ concurrency:
 
 env:
   MAGIC_TESTDATA_BASE: ${{ github.workspace }}/magic-testdata
+  # Commit of MaGIC-Workbench whose kernels-file validator and parity checker this pipeline is
+  # checked with. The parity job refuses to run while this is not a full 40-character commit SHA.
+  MAGIC_WORKBENCH_SHA: 9e5a28fd0d8854704deb4d7c26f5d778f4003b5f
   NXF_ANSI_LOG: false
 
 jobs:
@@ -70,6 +75,78 @@ jobs:
             -e USER="$(id -un)" \
             -e HOME=/tmp/h -e NXF_HOME=/tmp/h/.nextflow -e NXF_VER=26.10.5 \
             -v "$PWD:$PWD" -w "$PWD" --entrypoint nextflow nfcore/tools:4.2.2 lint .
+
+  # The images of the stage notebooks and of every analysis step agree with
+  # assets/magic_kernels.json: the image versions in the modules' container directives, the
+  # container line of each stage alias (conf/modules.config) and the kernels file, with one
+  # --stage-process entry per notebook. Pulls no image and runs no task; `nextflow inspect`
+  # evaluates the pipeline with the test profile, which reads its inputs from MaGIC-TestData.
+  parity:
+    name: kernels file and container parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: MaGIC-Workbench is pinned to a commit
+        run: |
+          if ! printf '%s' "$MAGIC_WORKBENCH_SHA" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "MAGIC_WORKBENCH_SHA is '$MAGIC_WORKBENCH_SHA': set it to the full commit SHA of MaGIC-Workbench" \
+                 "whose schemas/validate_kernels.py and schemas/check_parity.py the pipeline is checked with."
+            exit 1
+          fi
+
+      - name: Check out MaGIC-RNAseq
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: magic-rnaseq
+          persist-credentials: false
+
+      - name: Check out MaGIC-TestData
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: MaGIC-Analytics/MaGIC-TestData
+          ref: main
+          path: magic-testdata
+          token: ${{ secrets.MAGIC_CI_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Check out MaGIC-Workbench beside it
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: MaGIC-Analytics/MaGIC-Workbench
+          ref: ${{ env.MAGIC_WORKBENCH_SHA }}
+          path: magic-workbench
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Nextflow 26.10.5
+        uses: nf-core/setup-nextflow@c66f1bfa2dc817ae23f4b34eaa26fa5f1453ca71 # v3
+        with:
+          version: "26.10.5"
+
+      - name: Kernels file (schema and cross-field rules)
+        working-directory: magic-rnaseq
+        run: python3 ../magic-workbench/schemas/validate_kernels.py assets/magic_kernels.json
+
+      - name: Container parity
+        working-directory: magic-rnaseq
+        run: |
+          nextflow config -flat -profile docker,test . > "$RUNNER_TEMP/config_flat.txt"
+          nextflow inspect -format json -profile docker,test . --outdir "$RUNNER_TEMP/inspect_outdir" > "$RUNNER_TEMP/inspect.json"
+          python3 ../magic-workbench/schemas/check_parity.py assets/magic_kernels.json \
+              --modules-dir . \
+              --config-flat "$RUNNER_TEMP/config_flat.txt" \
+              --inspect "$RUNNER_TEMP/inspect.json" \
+              --stage-process 00_summary.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_DE \
+              --stage-process 10_exploratory.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_DE \
+              --stage-process 20_differential_expression.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_DE \
+              --stage-process 30_pathway.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_ENRICH \
+              --stage-process 40_gsva.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_ENRICH \
+              --stage-process 50_wgcna.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_ENRICH \
+              --stage-process 60_string_ppi.qmd=MAGIC_RNASEQ:RNASEQ:STAGE_ENRICH
 
   nf-test:
     name: nf-test ${{ matrix.shard }}/${{ strategy.job-total }}

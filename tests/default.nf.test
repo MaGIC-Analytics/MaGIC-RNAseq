@@ -75,11 +75,13 @@ nextflow_pipeline {
         }
     }
 
-    // Tests T1 and T2 in one real run (T2 checks T1's output): the full pipeline
-    // with differential analysis, batch_col and genes_of_interest set, checked through the bundles,
-    // the report hooks, the console warnings and magic_summary.json. No snapshot;
-    // unstable files are never checksummed.
-    test("T1 and T2 - full run with differential analysis, report hooks and summary from real data") {
+    // Tests T1 and T2 in one real run (T2 checks T1's output): the full pipeline with
+    // differential analysis, every optional module (STRING with a database of synthetic genes, so
+    // its bundle is empty), batch_col and genes_of_interest set, checked through the bundles, the
+    // stage notebooks and the report, the console warnings and magic_summary.json. No snapshot;
+    // unstable files are never checksummed, and no page text is compared (only data-magic-* hooks,
+    // IDs and values).
+    test("T1 and T2 - full run with differential analysis, notebooks, report and summary from real data") {
 
         when {
             params {
@@ -87,6 +89,7 @@ nextflow_pipeline {
                 run_gsva          = true
                 run_wgcna         = true
                 run_string_ppi    = true
+                string_db_dir     = "${baseDir}/modules/magic/string/ppi/tests/fixtures/string_db_custom"
                 batch_col         = 'batch'
                 genes_of_interest = 'YAL038W,YAL005C,NOT_A_GENE'
             }
@@ -106,16 +109,19 @@ nextflow_pipeline {
             def merged    = [ 'gene_counts', 'gene_tpm', 'gene_lengths', 'gene_counts_scaled', 'gene_counts_length_scaled',
                               'transcript_counts', 'transcript_tpm' ].collect { t -> "salmon.merged.${t}.tsv".toString() }
             def sec       = new File(outdir, 'secondary')
-            def bundles   = [ 'de', 'gsva', 'pathway', 'plots', 'wgcna' ]
-            def manifest  = bundles.collectEntries { b -> [ (b): slurp(new File(sec, "${b}/manifest.json")) ] }
-            def module_of = [ de: 'deseq2', plots: 'de_plots', pathway: 'pathway', gsva: 'gsva', wgcna: 'wgcna' ]
-            def de        = manifest.de
-            def resolved  = tsv(new File(sec, "de/tables/${aid}.contrasts.resolved.tsv"))
+            def all_files = []
+            outdir.eachFileRecurse { f -> all_files << f }
+            // Bundles under the folder names they are emitted with, <analysis_id>.<module_key>
+            def keys      = [ 'de_plots', 'deseq2', 'gsva', 'pathway', 'string_ppi', 'wgcna' ]
+            def bdir      = { k -> new File(sec, "${aid}.${k}") }
+            def manifest  = keys.collectEntries { k -> [ (k): slurp(new File(bdir(k), 'manifest.json')) ] }
+            def de        = manifest.deseq2
+            def resolved  = tsv(new File(bdir('deseq2'), "tables/${aid}.contrasts.resolved.tsv"))
             def res_col   = { row, col -> row[resolved[0].indexOf(col)] }
             def res_row   = { cid -> resolved.drop(1).find { row -> row[0] == cid } }
-            // de_plots layout: whole-analysis files at the top of plots/
-            def requested = tsv(new File(sec, "plots/${aid}.requested_genes.tsv"))
-            def gsva_rows = new File(sec, "gsva/tables/${aid}.custom.gsva_scores.tsv").readLines().drop(1).findAll { line -> line.trim() }
+            // de_plots layout: whole-analysis files at the top of the bundle
+            def requested = tsv(new File(bdir('de_plots'), "${aid}.requested_genes.tsv"))
+            def gsva_rows = new File(bdir('gsva'), "tables/${aid}.custom.gsva_scores.tsv").readLines().drop(1).findAll { line -> line.trim() }
             def versions  = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
                 .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
             def mqc_html  = new File(outdir, 'multiqc/multiqc_report.html').text
@@ -129,13 +135,13 @@ nextflow_pipeline {
             // ORA tables of the pathway bundle: <db>/tables/*.ora.tsv
             def ora_files = { File dir -> (dir.listFiles() ?: []).findAll { d -> d.isDirectory() }.collectMany { d -> (new File(d, 'tables').listFiles() ?: []).findAll { f -> f.name.endsWith('.ora.tsv') } } }
             def ora_rows  = []
-            ora_files(new File(sec, 'pathway')).each { f ->
+            ora_files(bdir('pathway')).each { f ->
                 def t = tsv(f)
                 t.drop(1).findAll { row -> row.size() > 1 }.each { row -> ora_rows << [ cid: row[t[0].indexOf('contrast_id')], db: row[t[0].indexOf('db')], dir: row[t[0].indexOf('direction')], n_query: row[t[0].indexOf('n_query')] as int ] }
             }
             def skips     = pw.warnings.findAll { w -> w.startsWith('ora_skipped_few_degs:') }.collect { w -> def p = w.split(':'); [ cid: p[1], db: p[2], dir: p[3] ] }
             def deg_count = { cid, dir ->
-                def t = tsv(new File(sec, "de/tables/${aid}.${cid}.deseq2.results.tsv"))
+                def t = tsv(new File(bdir('deseq2'), "tables/${aid}.${cid}.deseq2.results.tsv"))
                 def i_padj = t[0].indexOf('padj')
                 def i_lfc  = t[0].indexOf('log2FoldChange')
                 t.drop(1).count { row ->
@@ -145,22 +151,56 @@ nextflow_pipeline {
                     padj != null && lfc != null && padj < 0.05 && lfc != 0 && (dir == 'all' || (dir == 'up' ? lfc > 0 : lfc < 0))
                 }
             }
-            // Report hooks
-            def report    = new File(sec, 'magic_rnaseq_report.html')
-            def html      = report.text
-            def modules   = (html =~ /data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
-            def art_ids   = (html =~ /data-magic-artifact="([^"]+)"/).collect { m -> m[1] }
+            // Notebooks and report: every module ran, so every page of the pipeline is rendered
+            def stages    = [ '00_summary', '10_exploratory', '20_differential_expression', '30_pathway', '40_gsva', '50_wgcna', '60_string_ppi' ]
+            def reads     = [ '10_exploratory': [ 'de_plots', 'deseq2' ], '20_differential_expression': [ 'de_plots', 'deseq2' ], '30_pathway': [ 'deseq2', 'pathway' ],
+                              '40_gsva': [ 'deseq2', 'gsva' ], '50_wgcna': [ 'deseq2', 'wgcna' ], '60_string_ppi': [ 'deseq2', 'string_ppi' ], '00_summary': keys ]
+            def nbdir     = new File(sec, 'notebooks')
+            def asset     = { n -> new File("${baseDir}/assets/notebooks/${n}") }
+            def figure_code = [ 'magic_de_plots.R', 'magic_gsva_plots.R', 'magic_pathway_plots.R', 'magic_string_ppi_plots.R', 'magic_wgcna_plots.R' ]
+            // A params file: "key": "value" lines; the bundles mapping holds module key -> relative path
+            def params_of = { stage ->
+                def m = [:]
+                def section = null
+                new File(nbdir, "${stage}.params.yml").readLines().each { line ->
+                    def kv = (line =~ /^(\s*)"([^"]+)":\s*(?:"([^"]*)")?\s*$/)
+                    if (kv.matches()) {
+                        if (!kv.group(1)) { section = kv.group(2); if (kv.group(3) != null) { m[section] = kv.group(3) } }
+                        else { m[section] = (m[section] ?: [:]) + [ (kv.group(2)): kv.group(3) ] }
+                    }
+                }
+                m
+            }
+            def report    = new File(sec, 'report')
+            def page      = { stage -> new File(report, "${stage}.html").text }
+            def html      = page('00_summary')
+            def rows      = (html =~ /<tr class="magic-module-row[^"]*" data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
+            def first_row = html.indexOf('class="magic-module-row')
             def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
-            def first_mod = html.indexOf('data-magic-module=')
             def box_text  = { code ->
                 def start = html.indexOf("data-magic-warning=\"${code}\"")
-                def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_mod ].findAll { p -> p > start }
+                def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_row ].findAll { p -> p > start }
                 html.substring(start, ends.min()).replaceAll(/<[^>]+>/, ' ')
             }
-            def all_artifacts = manifest.values().collectMany { m -> m.artifacts }
-            def embedded  = all_artifacts.findAll { a -> (a.type == 'plot' && a.format == 'png') || a.type == 'table' }.collect { a -> a.id }
             def boxed     = [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_low_replicates',
                               'contrast_skipped_unfittable_design', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            // Artifact hooks of the stage pages: tables by manifest artifact ID; static figures by the ID of
+            // the module's PNG artifact (interactive figures have IDs of their own, without a module prefix)
+            def artifact_of = manifest.collectEntries { k, m -> m.artifacts.collectEntries { a -> [ (a.id): a + [ module: k ] ] } }
+            def stage_html  = stages.drop(1).collect { s -> page(s) }
+            def table_ids   = stage_html.collectMany { h -> (h =~ /data-magic-artifact="([^"]+)"/).collect { m -> m[1] } }.unique()
+            def figure_ids  = stage_html.collectMany { h -> (h =~ /data-magic-figure="([^"]+)"/).collect { m -> m[1] } }.unique()
+            def module_figs = figure_ids.findAll { id -> keys.any { k -> id.startsWith("${k}.") } }
+            // The assembly's own self-containment guard, from the task's standard output
+            def trace     = new File("${metaDir}/trace.csv").readLines().collect { line -> line.split('\t', -1) as List }
+            def task_dir  = { pattern ->
+                def hash = trace.find { row -> row[3] ==~ pattern }[1]
+                new File(new File(metaDir.toString()).parentFile, "work/${hash.split('/')[0]}".toString()).listFiles().find { d -> d.name.startsWith(hash.split('/')[1]) }
+            }
+            def guard     = new File(task_dir(/.*:QUARTO_ASSEMBLE \(.*\)/), '.command.out').readLines().findAll { line -> line.startsWith('rebuild_report: ') }
+            def remote    = { String h -> [ /<script\b[^>]*\bsrc\s*=\s*["']?(?!data:)[^"'\s>]+/, /<link\b[^>]*\bhref\s*=\s*["']?(https?:)?\/\//,
+                                            /<img\b[^>]*\bsrc\s*=\s*["']?(https?:)?\/\//, /url\(\s*["']?(https?:)?\/\// ].sum { p -> (h =~ p).size() } }
+            def seed_row  = (html =~ /<td><code>seed<\/code><\/td>\s*<td>([^<]*)<\/td>/).collect { m -> m[1] }
             // T2: the summary against the schema, the real MultiQC data and the real manifests
             def summary_file = new File(outdir, 'pipeline_info/magic_summary.json')
             def summary   = slurp(summary_file)
@@ -185,7 +225,7 @@ nextflow_pipeline {
             assert workflow.success
             assertAll(
                 // ---------------------------------------------------------------- T1: run and layout
-                { assert log_text.contains('STRING_PPI will not run') },
+                { assert !log_text.contains('STRING_PPI will not run') },
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
                 { assert !mqc_html.contains('id="mqc-module-section-failed_samples"') && !mqc_html.contains('id="failed_samples_table"') },
@@ -194,31 +234,36 @@ nextflow_pipeline {
                 { assert !new File(outdir, 'primary').list().any { n -> n.startsWith("${aid}.") } },
                 { assert new File(outdir, 'primary/salmon.merged.gene_counts.tsv').readLines()[0].split('\t') as List == [ 'gene_id', 'gene_name' ] + ids },
                 { assert new File(outdir, 'primary/tx2gene.tsv').readLines()[0].split('\t') as List == [ 'transcript_id', 'gene_id', 'gene_name' ] },
-                { assert sec.list().sort() == [ 'de', 'gsva', 'magic_rnaseq_report.html', 'pathway', 'plots', 'wgcna' ] },
-                // Every bundle: schema_version, status vocabulary, every artifact path exists in the bundle
-                { assert bundles.every { b -> manifest[b].schema_version == '1.0' && manifest[b].status in [ 'ok', 'empty', 'skipped' ] } },
-                { assert bundles.every { b -> manifest[b].artifacts.every { a -> new File(sec, "${b}/${a.path}").exists() } } },
+                // secondary/: the six bundles under their emitted names, the notebooks and the report, nothing else
+                { assert sec.list().sort() == keys.collect { k -> "${aid}.${k}".toString() } + [ 'notebooks', 'report' ] },
+                { assert !all_files.any { f -> f.name == 'versions.yml' } },
+                // Every bundle: its manifest, the module key, schema_version, status vocabulary, every artifact path exists in the bundle
+                { assert keys.every { k -> manifest[k].module == k && manifest[k].analysis_id == aid } },
+                { assert keys.every { k -> manifest[k].schema_version == '1.0' && manifest[k].status in [ 'ok', 'empty', 'skipped' ] } },
+                { assert keys.every { k -> manifest[k].artifacts.every { a -> new File(bdir(k), a.path).exists() } } },
+                // Every manifest records the seed its module ran with: the modules' default, the pipeline sets none
+                { assert keys.every { k -> manifest[k].params.seed == 42 } },
                 // de
                 { assert de.params.batch_col == 'batch' && de.params.min_replicates == 2 && de.params.allow_missing_samples == true },
                 { assert res_col(res_row('RAP1_UNINDUCED_vs_WT'), 'resolved_formula') == '~batch + condition' },
                 { assert res_col(res_row('RAP1_IAA_30M_vs_WT'), 'resolved_as') == 'skipped' },
                 { assert tested == [ 'RAP1_UNINDUCED_vs_WT' ] },
-                { assert tsv(new File(sec, "de/tables/${aid}.de_summary.tsv")).drop(1).collect { row -> row[0] } == [ 'RAP1_UNINDUCED_vs_WT' ] },
-                { assert !new File(sec, "de/tables/${aid}.RAP1_IAA_30M_vs_WT.deseq2.results.tsv").exists() },
+                { assert tsv(new File(bdir('deseq2'), "tables/${aid}.de_summary.tsv")).drop(1).collect { row -> row[0] } == [ 'RAP1_UNINDUCED_vs_WT' ] },
+                { assert !new File(bdir('deseq2'), "tables/${aid}.RAP1_IAA_30M_vs_WT.deseq2.results.tsv").exists() },
                 { assert de.warnings.take(2) == [ 'low_replication:RAP1_UNINDUCED_vs_WT', 'contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
                 { assert !de.warnings.any { w -> code_of(w) in [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_unfittable_design' ] } },
-                { assert !de.artifacts.any { a -> a.id == 'deseq2.samples_removed' } && !new File(sec, "de/tables/${aid}.samples_removed.tsv").exists() },
-                { assert new File(sec, "de/tables/${aid}.vst_batch_corrected.tsv").isFile() },
+                { assert !de.artifacts.any { a -> a.id == 'deseq2.samples_removed' } && !new File(bdir('deseq2'), "tables/${aid}.samples_removed.tsv").exists() },
+                { assert new File(bdir('deseq2'), "tables/${aid}.vst_batch_corrected.tsv").isFile() },
                 { assert groups.collect { g -> [ g.group, g.n ] } == [ [ 'RAP1_IAA_30M', 1 ], [ 'RAP1_UNINDUCED', 2 ], [ 'WT', 2 ] ] },
                 { assert groups[0].min_spearman == null },
                 // Console: one line per selected de warning, in manifest order, and no other
                 { assert console == de.warnings.findAll { w -> code_of(w) in seven }.collect { w -> "DE warning: ${w}".toString() } },
                 { assert console.take(2) == [ 'DE warning: low_replication:RAP1_UNINDUCED_vs_WT', 'DE warning: contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
-                // plots
-                { assert manifest.plots.artifacts.any { a -> a.kind == 'pca_batch_corrected' } },
-                { assert manifest.plots.params.n_requested_genes == 3 && manifest.plots.warnings.contains('requested_genes_not_found:1') },
+                // de_plots
+                { assert manifest.de_plots.artifacts.any { a -> a.kind == 'pca_batch_corrected' } },
+                { assert manifest.de_plots.params.n_requested_genes == 3 && manifest.de_plots.warnings.contains('requested_genes_not_found:1') },
                 { assert requested.size() == 4 && requested.drop(1).count { row -> row[requested[0].indexOf('status')] == 'not_found' } == 1 },
-                { assert manifest.plots.artifacts.any { a -> a.id == 'de_plots.gene_expression.RAP1_UNINDUCED_vs_WT.requested_p1.png' } },
+                { assert manifest.de_plots.artifacts.any { a -> a.id == 'de_plots.gene_expression.RAP1_UNINDUCED_vs_WT.requested_p1.png' } },
                 // pathway: the ORA minimum at its default and the ORA expectations
                 { assert ora_min == 25 },
                 { assert ora_rows.every { r -> r.n_query >= ora_min } },
@@ -231,20 +276,47 @@ nextflow_pipeline {
                 { assert gsva_rows.size() == 4 },
                 // wgcna
                 { assert manifest.wgcna.status == 'skipped' && manifest.wgcna.status_reason == 'too_few_samples' },
-                // report hooks
-                { assert report.length() > 10000 },
-                { assert modules.collect { m -> m[0] }.sort() == [ 'de_plots', 'deseq2', 'gsva', 'pathway', 'wgcna' ] },
-                { assert modules.every { m -> m[1] == manifest[module_of.find { k, v -> v == m[0] }.key].status } },
-                { assert bundles.findAll { b -> manifest[b].status == 'ok' }.every { b -> art_ids.any { id -> manifest[b].artifacts.any { a -> a.id == id } } } },
-                { assert art_ids.every { id -> id in embedded && !id.endsWith('.pdf') } },
-                { assert warn_pos.every { w -> w[1] < first_mod } },
+                // string_ppi: ran on a database of synthetic genes, so it found no result
+                { assert manifest.string_ppi.status in [ 'empty', 'skipped' ] },
+                // ---------------------------------------------------------------- T1: notebooks and report
+                // Notebooks: each rendered stage's notebook (as shipped), params file and freeze folder,
+                // the project files and the shared files (the two notebook files and the figure code of
+                // every module that ran)
+                { assert stages.every { s -> new File(nbdir, "${s}.qmd").text == asset("${s}.qmd").text } },
+                { assert stages.every { s -> new File(nbdir, "${s}.params.yml").isFile() && new File(nbdir, "_freeze/${s}/execute-results/html.json").isFile() } },
+                { assert new File(nbdir, '_freeze').list().sort() == stages },
+                { assert [ 'magic_conventions.yml', 'magic_notebook.R' ].every { n -> new File(nbdir, n).text == asset(n).text } },
+                { assert figure_code.every { n -> new File(nbdir, n).isFile() } },
+                { assert [ '_quarto.yml', 'index.qmd', 'jupytext.toml', '_magic_theme/rebuild_report.sh' ].every { n -> new File(nbdir, n).isFile() } },
+                { assert nbdir.list().findAll { n -> n.endsWith('.qmd') }.sort() == (stages.collect { s -> "${s}.qmd".toString() } + [ 'index.qmd' ]).sort() },
+                // Every params file points at bundle folders that exist in the published tree at those relative paths
+                { assert stages.every { s -> def p = params_of(s); p.stage == s && p.analysis_id == aid && p.bundles.keySet().sort() == reads[s].sort() } },
+                { assert stages.every { s -> params_of(s).bundles.every { k, rel -> rel == "../${aid}.${k}".toString() && new File(nbdir, "${rel}/manifest.json").isFile() } } },
+                // Report: index.html and one page per rendered stage, HTML pages only; index.html is the run summary
+                { assert report.list().sort() == (stages.collect { s -> "${s}.html".toString() } + [ 'index.html' ]).sort() },
+                { assert new File(report, 'index.html').text.contains('data-magic-conventions="run"') && new File(report, 'index.html').text.contains("data-magic-analysis-id=\"${aid}\"") },
+                // Every page is self-contained: the assembly's guard ran over all eight, and one page names no remote script, style or image
+                { assert guard.any { line -> line ==~ /rebuild_report: 8 page\(s\) written to \.\.\/report, each self-contained/ } },
+                { assert remote(page('30_pathway')) == 0 && remote(html) == 0 },
+                // The run summary: one module row per bundle with the bundle's status
+                { assert rows.collect { r -> r[0] }.sort() == keys },
+                { assert rows.every { r -> r[1] == manifest[r[0]].status } },
+                // Warning boxes before the module table, one per boxed code of the de warnings, naming their contrasts
+                { assert warn_pos.every { w -> w[1] < first_row } },
                 { assert warn_pos.collect { w -> w[0] }.unique(false).size() == warn_pos.size() },
                 { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
                 { assert warn_pos.collect { w -> w[0] }.containsAll([ 'contrast_skipped_low_replicates', 'low_replication' ]) },
                 { assert box_text('contrast_skipped_low_replicates').contains('RAP1_IAA_30M_vs_WT') },
                 { assert box_text('low_replication').contains('RAP1_UNINDUCED_vs_WT') },
+                // The seed the figures were drawn with: recorded in the de_plots manifest, shown in the run values
+                { assert seed_row == [ manifest.de_plots.params.seed.toString() ] },
+                // Stage pages: every table hook is a table artifact and every static figure hook a PNG
+                // artifact of the bundles; every bundle with status ok has something on a page
+                { assert table_ids.every { id -> artifact_of[id]?.type == 'table' } },
+                { assert module_figs.every { id -> artifact_of[id]?.type == 'plot' && artifact_of[id]?.format == 'png' } },
+                { assert keys.findAll { k -> manifest[k].status == 'ok' }.every { k -> (table_ids + module_figs).any { id -> artifact_of[id]?.module == k } } },
                 // versions.yml of every process on the topic is collated; SUMMARY_JSON (after MultiQC) is not
-                { assert [ 'TXIMPORT', 'CUSTOM_TX2GENE', 'DESEQ2', 'QUARTO_REPORT' ].every { p -> versions.contains(p) } },
+                { assert [ 'TXIMPORT', 'CUSTOM_TX2GENE', 'DESEQ2', 'STAGE_DE', 'STAGE_ENRICH', 'QUARTO_ASSEMBLE' ].every { p -> versions.contains(p) } },
                 { assert !versions.contains('SUMMARY_JSON') },
                 // ---------------------------------------------------------------- T2: magic_summary.json
                 { assert summary.keySet() as List == req(schema) },
@@ -286,7 +358,7 @@ nextflow_pipeline {
                 { assert summary.de.replicate_correlation.groups == groups },
                 { assert summary.de.replicate_correlation.min_spearman == non_null.min() },
                 { assert summary.de.replicate_correlation.flag == flag_for(non_null.min(), th.pass_replicate_spearman, th.warn_replicate_spearman) },
-                { assert summary.optional_modules == [ gsva: 'ok', wgcna: 'skipped', string_ppi: 'not_run' ] },
+                { assert summary.optional_modules == [ gsva: 'ok', wgcna: 'skipped', string_ppi: manifest.string_ppi.status ] },
                 { assert summary.omitted == [ sample_ids: 0, contrast_ids: 0, names_replaced: 0 ] },
                 { assert !stext.contains(ws) }
             )

@@ -1,0 +1,87 @@
+// The stage notebooks, the kernels file and the conventions file agree with each other and with
+// the wiring, in one stub run with differential analysis at its default options:
+// - pipeline_info/magic_kernels.json is assets/magic_kernels.json byte for byte, for this
+//   pipeline and this version;
+// - every notebook of assets/notebooks/ is in the kernels file, and its front matter names the
+//   kernel and display name of its tier there;
+// - each stage task ran in the alias of its notebook's tier (STAGE_DE: magic-r-de,
+//   STAGE_ENRICH: magic-r-enrich);
+// - the page titles of the conventions file (pages map) are the title lines of the notebooks.
+// Structure only: no page text is compared.
+nextflow_pipeline {
+
+    name "Test pipeline stage notebooks, kernels file and conventions"
+    script "../main.nf"
+    tag "pipeline"
+    tag "notebooks"
+
+    test("notebooks, kernels file and conventions agree - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def outdir      = new File(params.outdir)
+            def asset       = new File("${baseDir}/assets/magic_kernels.json")
+            def kernels     = new groovy.json.JsonSlurper().parse(asset)
+            def tier_of     = kernels.tiers.collectEntries { t -> [ (t.kernel_name): t ] }
+            def manifest_version = (new File("${baseDir}/nextflow.config").text =~ /(?m)^\s*version\s*=\s*'([^']+)'/)[0][1]
+            def nb_dir      = new File("${baseDir}/assets/notebooks")
+            def notebooks   = nb_dir.list().findAll { n -> n.endsWith('.qmd') }.sort()
+            // The front matter of a notebook: title, kernelspec name and display_name
+            def front       = { name ->
+                def lines = new File(nb_dir, name).readLines()
+                def end   = lines.drop(1).findIndexOf { line -> line == '---' } + 1
+                def head  = lines.subList(1, end)
+                [ title  : head.find { line -> line.startsWith('title: ') }?.substring(7),
+                  kernel : head.find { line -> line ==~ /^    name: .+/ }?.trim()?.substring(6),
+                  display: head.find { line -> line ==~ /^    display_name: .+/ }?.trim()?.substring(14) ]
+            }
+            // The pages map of the conventions file: "- stage:" lines, each followed by its "title:" line
+            def conv_lines  = new File(nb_dir, 'magic_conventions.yml').readLines()
+            def pages_at    = conv_lines.findIndexOf { line -> line == 'pages:' }
+            def pages       = [:]
+            conv_lines.drop(pages_at + 1).takeWhile { line -> line.startsWith(' ') }.each { line ->
+                def st = (line =~ /^  - stage: "([^"]+)"$/)
+                if (st.matches()) { pages[st.group(1)] = null }
+                def ti = (line =~ /^    title: "([^"]+)"$/)
+                if (ti.matches() && pages) { pages[pages.keySet().last()] = ti.group(1) }
+            }
+            def stage_tasks = workflow.trace.tasks().findAll { t -> t.name ==~ /.*:STAGE_(DE|ENRICH) \(.*\)/ }
+            def alias_tier  = [ STAGE_DE: 'magic-r-de', STAGE_ENRICH: 'magic-r-enrich' ]
+            def published   = []
+            new File(outdir, 'secondary').eachFileRecurse { f -> published << f.name }
+            assert workflow.success
+            assertAll(
+                // The kernels file of the release, copied unchanged
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').bytes == asset.bytes },
+                { assert kernels.pipeline == 'magic-rnaseq' && kernels.pipeline_version == manifest_version },
+                { assert kernels.tiers.collect { t -> [ t.image, t.kernel_name ] }.every { image, kernel -> image == kernel } },
+                // Every notebook is listed with a tier, and nothing else is
+                { assert kernels.notebooks.keySet().sort() == notebooks },
+                { assert notebooks.every { n -> tier_of.containsKey(kernels.notebooks[n]) } },
+                // The kernel and display name in each notebook are its tier's
+                { assert notebooks.every { n -> front(n).kernel == kernels.notebooks[n] } },
+                { assert notebooks.every { n -> front(n).display == tier_of[kernels.notebooks[n]].display_name } },
+                // Each stage ran in the alias of its notebook's tier
+                { assert stage_tasks.size() == 4 },
+                { assert stage_tasks.every { t ->
+                    def alias = (t.name =~ /:(STAGE_[A-Z]+) \(/)[0][1]
+                    def stage = (t.name =~ /:([^:()]+)\)$/)[0][1]
+                    kernels.notebooks["${stage}.qmd".toString()] == alias_tier[alias]
+                } },
+                // No stage or assembly task publishes its versions.yml; the versions are collated
+                { assert !published.contains('versions.yml') },
+                { assert [ 'STAGE_DE:', 'STAGE_ENRICH:', 'QUARTO_ASSEMBLE:' ].every { p -> new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains(p) } },
+                // The page titles of the conventions file are the notebooks' titles
+                { assert pages.keySet().collect { s -> "${s}.qmd".toString() }.sort() == notebooks },
+                { assert pages.every { stage, title -> title == front("${stage}.qmd").title } }
+            )
+        }
+    }
+}

@@ -1,0 +1,105 @@
+---
+title: WGCNA
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_wgcna_plots.R")
+nb <- magic_open("50_wgcna.params.yml")
+conv <- nb$conv
+wg <- magic_bundle(nb, "wgcna")
+wp <- if (is.null(wg)) list() else wg$manifest$params
+summary_table <- magic_artifact_data(wg, "wgcna_summary_table")
+soft <- magic_artifact_data(wg, "soft_threshold_table")
+trait <- magic_artifact_data(wg, "module_trait_table")
+eigengenes <- magic_artifact_data(wg, "module_eigengene_table")
+metadata <- magic_artifact_data(magic_bundle(nb, "deseq2"), "sample_metadata")
+summary_value <- function(metric) if (is.null(summary_table)) NA else summary_table$value[summary_table$metric == metric]
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  wgcna = c(
+    "Rather than relying on predefined databases, Weighted Gene Co-expression Network Analysis (WGCNA) discovers modules of genes whose expression rises and falls together across samples, labeling each module by color (with grey reserved for unassigned genes). Each module is summarized by its eigengene—its primary expression profile across samples. The heatmap correlates module eigengenes against sample metadata traits (encoded as binary yes/no indicators), with red denoting positive correlation, blue negative correlation, and p-values shown in each cell to highlight co-regulated gene programs linked to specific groups.",
+    "The network is built from the {wgcna_genes} most variable genes and requires at least {wgcna_min_samples} samples. Expand the section below the heatmap for network construction parameters and diagnostics."
+  )
+)
+LABEL <- list(
+  construction = "How the network was built: soft threshold, summary and tables"
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "wgcna", values), magic_module_warnings(nb, "wgcna"))
+```
+
+## Modules and traits
+
+```{r}
+#| label: wgcna
+section <- list(magic_status_note(nb, "wgcna"))
+if (!is.null(trait) && nrow(trait)) {
+  width <- 3.5 + 1.1 * length(unique(trait$trait))
+  height <- 2.5 + 0.45 * length(unique(trait$module))
+  section <- c(section, list(magic_module_figure(nb, magic_artifacts(wg, "module_trait_heatmap"),
+    magic_png(function() wgcna_draw_module_trait(trait), width, height, "Module-trait heatmap", conv))))
+}
+rest <- list()
+if (!is.null(summary_table)) rest <- c(rest, list(magic_artifact_table(wg, magic_artifacts(wg, "wgcna_summary_table")[[1]], conv)))
+if (!is.null(soft)) {
+  power <- as.numeric(summary_value("power"))
+  rsquared_cut <- if (is.numeric(wp$rsquared_cut)) wp$rsquared_cut else WGCNA_RSQUARED_CUT
+  rest <- c(rest, list(magic_module_figure(nb, magic_artifacts(wg, "soft_threshold"),
+    magic_png(function() wgcna_draw_soft_threshold(soft, power, summary_value("power_source"), rsquared_cut), 10, 4.8, "Soft threshold", conv)),
+    magic_artifact_table(wg, magic_artifacts(wg, "soft_threshold_table")[[1]], conv)))
+}
+for (k in c("module_trait_table", "module_eigengene_table", "module_membership_table"))
+  if (length(magic_artifacts(wg, k))) rest <- c(rest, list(magic_artifact_table(wg, magic_artifacts(wg, k)[[1]], conv)))
+if (length(rest)) section <- c(section, list(tags$details(class = "magic-details", tags$summary(LABEL$construction), rest)))
+tagList(section)
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, "wgcna")
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+if (is.null(eigengenes) || ncol(eigengenes) < 2 || is.null(metadata)) cat(conv$text$extend_none, "\n") else {
+  library(ggplot2)
+  module <- setdiff(names(eigengenes), "sample")[1]
+  group <- setdiff(names(metadata), "sample")[1]
+  df <- data.frame(sample = eigengenes$sample, eigengene = eigengenes[[module]])
+  df$group <- metadata[[group]][match(df$sample, metadata$sample)]
+  ggplot(df, aes(sample, eigengene, fill = group)) + geom_col() + labs(title = module, fill = group) + theme_bw() +
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+}
+```

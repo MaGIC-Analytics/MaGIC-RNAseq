@@ -20,7 +20,9 @@ include { CUSTOM_TX2GENE         } from '../modules/nf-core/custom/tx2gene/main'
 include { TXIMPORT               } from '../modules/magic/tximport/main'
 include { DIFFERENTIAL_ANALYSIS  } from '../subworkflows/magic/differential_analysis/main'
 include { SUMMARY_JSON           } from '../modules/local/summary_json/main'
-include { BUNDLE_WITHOUT_MANIFEST } from '../modules/local/bundle_without_manifest/main'
+include { QUARTO_STAGE as STAGE_DE     } from '../modules/magic/quarto/stage/main'
+include { QUARTO_STAGE as STAGE_ENRICH } from '../modules/magic/quarto/stage/main'
+include { QUARTO_ASSEMBLE        } from '../modules/magic/quarto/assemble/main'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -57,6 +59,12 @@ workflow RNASEQ {
     def module_flags   = optionalModuleFlags(species, params.run_gsva, params.run_string_ppi, params.pathway_gmt, params.pathway_geneset_db, params.string_db_dir)
     def run_gsva       = module_flags.run_gsva
     def run_string_ppi = module_flags.run_string_ppi
+
+    //
+    // The kernels file of this release (the images the stage notebooks are rendered in and
+    // reopened on), copied unchanged to pipeline_info/ in every run
+    //
+    file("${projectDir}/assets/magic_kernels.json", checkIfExists: true).copyTo("${outdir}/pipeline_info/magic_kernels.json")
 
     //
     // SUBWORKFLOW: Prepare reference files and indices
@@ -217,9 +225,9 @@ workflow RNASEQ {
     )
 
     //
-    // SUBWORKFLOW: differential expression, plots, pathways, optional modules and the Quarto
-    // report, only when both --metadata and --contrasts are given. Nothing from it reaches
-    // MultiQC.
+    // SUBWORKFLOW: differential expression, plots, pathways and optional modules, then the stage
+    // notebooks and the report, only when both --metadata and --contrasts are given. Nothing from
+    // it reaches MultiQC, and nothing in it reads a MultiQC output.
     //
     def ch_de_bundles = channel.of([ ameta, [] ])   // SUMMARY_JSON's bundles in a QC-only run
     if (run_de) {
@@ -235,7 +243,6 @@ workflow RNASEQ {
         def gmt_paths     = params.pathway_gmt ? params.pathway_gmt.toString().tokenize(',').collect { p -> p.trim() }.findAll { p -> p } : []
         def ch_extra_gmt  = channel.value(gmt_paths.collect { p -> file(p, checkIfExists: true) })
         def ch_string_db  = channel.value(params.string_db_dir ? file(params.string_db_dir, checkIfExists: true) : [])
-        def ch_report_qmd = channel.value(params.report_template ? file(params.report_template, checkIfExists: true) : [])
         // --genes_of_interest: an existing file is passed as it is; otherwise the value is a comma
         // list, written one gene per line in the given order
         def ch_genes_of_interest = channel.value([])
@@ -259,29 +266,71 @@ workflow RNASEQ {
             ch_extra_gmt,
             ch_string_db,
             ch_genes_of_interest,
-            ch_report_qmd,
             run_gsva,
             params.run_wgcna,
-            run_string_ppi,
-            true
+            run_string_ppi
         )
         // No bundle when no sample reached quantification: SUMMARY_JSON still runs, with no
         // bundle, and reports de.status empty / no_samples_quantified (ext.args --de_requested)
         ch_de_bundles = DIFFERENTIAL_ANALYSIS.out.bundles.ifEmpty([ ameta, [] ])
 
         //
-        // MODULE: with --publish_manifests false, each bundle is published as a copy without its
-        // manifest.json (publishDir cannot leave out a file inside a directory output; the bundles'
-        // own publishDir is off then). The report and the summary use the work copies, manifests
-        // included.
+        // MODULES: the stage notebooks of assets/notebooks/. Each page is rendered in the image of
+        // the tier its notebook names (STAGE_DE: magic-r-de, STAGE_ENRICH: magic-r-enrich; see
+        // assets/magic_kernels.json), from the bundles it reads, with the conventions file, the
+        // notebook helpers and the figure code it sources beside it. A page is rendered when every
+        // bundle it reads exists, the run summary when any bundle does; a bundle with status empty
+        // or skipped exists. No bundle (no sample quantified): no page and no report.
         //
-        if (!params.publish_manifests) {
-            BUNDLE_WITHOUT_MANIFEST(
-                DIFFERENTIAL_ANALYSIS.out.bundles.flatMap { _meta, bundle_dirs ->
-                    bundle_dirs.collect { bundle_dir -> [ [ id: bundlePublishName(bundle_dir.name) ], bundle_dir ] }.findAll { item -> item[0].id }
-                }
-            )
-        }
+        def notebooks_dir = "${projectDir}/assets/notebooks"
+        def stages        = notebookStages()
+        def notebooks     = stages.collectEntries { s -> [ (s.stage): file("${notebooks_dir}/${s.stage}.qmd", checkIfExists: true) ] }
+        def shared_files  = [ 'magic_conventions.yml', 'magic_notebook.R' ].collect { n -> file("${notebooks_dir}/${n}", checkIfExists: true) }
+        def ch_stage_inputs = DIFFERENTIAL_ANALYSIS.out.bundles
+            .combine(DIFFERENTIAL_ANALYSIS.out.figure_code.map { code_files -> [ code_files ] })
+            .flatMap { meta, bundle_dirs, code_files ->
+                def by_key = bundle_dirs.collectEntries { d -> [ (d.name.tokenize('.').last()): d ] }
+                stages
+                    .findAll { s -> s.reads == null ? !by_key.isEmpty() : s.reads.every { k -> by_key.containsKey(k) } }
+                    .collect { s ->
+                        [ s.tier, meta, notebooks[s.stage], s.reads == null ? bundle_dirs : s.reads.collect { k -> by_key[k] },
+                          shared_files + code_files.findAll { f -> f.name in s.code } ]
+                    }
+            }
+            .branch { item ->
+                de: item[0] == 'de'
+                enrich: item[0] == 'enrich'
+            }
+        def ch_stage_de = ch_stage_inputs.de
+            .multiMap { _tier, meta, qmd, bundle_dirs, shared ->
+                notebook: [ meta, qmd ]
+                bundles: bundle_dirs
+                shared: shared
+            }
+        def ch_stage_enrich = ch_stage_inputs.enrich
+            .multiMap { _tier, meta, qmd, bundle_dirs, shared ->
+                notebook: [ meta, qmd ]
+                bundles: bundle_dirs
+                shared: shared
+            }
+        STAGE_DE (ch_stage_de.notebook, ch_stage_de.bundles, [], ch_stage_de.shared)
+        STAGE_ENRICH (ch_stage_enrich.notebook, ch_stage_enrich.bundles, [], ch_stage_enrich.shared)
+
+        //
+        // MODULE: the report, secondary/report/, from the frozen results of every stage of the
+        // analysis: index.html shows the run summary. The stage tuples are grouped by meta and
+        // each list is sorted by file name, so the task's inputs do not depend on which stage
+        // finished first. The shared files are the two notebook files and the figure code of
+        // every module that ran; the assembly publishes them once, in secondary/notebooks/.
+        //
+        def ch_stages = STAGE_DE.out.stage
+            .mix(STAGE_ENRICH.out.stage)
+            .groupTuple(sort: { a, b -> a.name <=> b.name })
+        QUARTO_ASSEMBLE (
+            ch_stages,
+            file("${projectDir}/modules/magic/quarto/assemble/assets/theme", checkIfExists: true),
+            DIFFERENTIAL_ANALYSIS.out.figure_code.map { code_files -> shared_files + code_files }
+        )
 
         //
         // Console warnings from the deseq2 manifest, one log.warn line per selected warning in
@@ -400,13 +449,20 @@ workflow RNASEQ {
 */
 
 //
-// The publish name in secondary/ of a bundle directory <prefix>.<module_key> (the names the
-// bundles' publishDir rules use); null for any other directory
+// The stage notebooks of assets/notebooks/: the tier whose image renders each one (de:
+// magic-r-de, enrich: magic-r-enrich), the module keys of the bundles it reads (null: every
+// bundle of the analysis) and the figure-code files it sources besides the two shared files
 //
-def bundlePublishName(dir_name) {
-    def names = [ deseq2: 'de', de_plots: 'plots', pathway: 'pathway', gsva: 'gsva', wgcna: 'wgcna', string_ppi: 'string_ppi' ]
-    def key = dir_name.toString().tokenize('.').last()
-    return dir_name.toString().contains('.') ? names[key] : null
+def notebookStages() {
+    return [
+        [ stage: '00_summary',                 tier: 'de',     reads: null,                       code: [] ],
+        [ stage: '10_exploratory',             tier: 'de',     reads: [ 'deseq2', 'de_plots' ],   code: [ 'magic_de_plots.R' ] ],
+        [ stage: '20_differential_expression', tier: 'de',     reads: [ 'deseq2', 'de_plots' ],   code: [ 'magic_de_plots.R' ] ],
+        [ stage: '30_pathway',                 tier: 'enrich', reads: [ 'deseq2', 'pathway' ],    code: [ 'magic_pathway_plots.R' ] ],
+        [ stage: '40_gsva',                    tier: 'enrich', reads: [ 'deseq2', 'gsva' ],       code: [ 'magic_gsva_plots.R' ] ],
+        [ stage: '50_wgcna',                   tier: 'enrich', reads: [ 'deseq2', 'wgcna' ],      code: [ 'magic_wgcna_plots.R' ] ],
+        [ stage: '60_string_ppi',              tier: 'enrich', reads: [ 'deseq2', 'string_ppi' ], code: [ 'magic_string_ppi_plots.R' ] ]
+    ]
 }
 
 //

@@ -14,11 +14,8 @@ nextflow_pipeline {
 
     test("text false switches flags off; an integer and numbers arrive typed - stub") {
 
-        // Each 'false' was truthy before: Kraken skipped, GSVA, WGCNA and bigWig run, and with
-        // --publish_manifests false no bundle was published at all. The correct behaviour with
-        // --publish_manifests false: BUNDLE_WITHOUT_MANIFEST publishes every bundle to
-        // secondary/ without its manifest.json (the bundles' own publishDir is off).
-        options "-stub --skip_kraken false --run_gsva false --run_wgcna false --publish_manifests false --save_bigwig false --bracken_read_length 100 --de_alpha 0.001 --qc_pass_replicate_spearman 0.975"
+        // Each 'false' was truthy before: Kraken skipped, GSVA, WGCNA and bigWig run.
+        options "-stub --skip_kraken false --run_gsva false --run_wgcna false --save_bigwig false --bracken_read_length 100 --de_alpha 0.001 --qc_pass_replicate_spearman 0.975"
 
         when {
             params {
@@ -30,8 +27,6 @@ nextflow_pipeline {
             def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
             def outdir = new File(params.outdir)
             def secondary = new File(outdir, 'secondary')
-            def published = []
-            secondary.eachFileRecurse { f -> published << f.path }
             def params_files = new File(outdir, 'pipeline_info').listFiles().findAll { f -> f.name ==~ /params_.*\.json/ }
             def recorded = new groovy.json.JsonSlurper().parse(params_files[0])
             assert workflow.success
@@ -44,15 +39,14 @@ nextflow_pipeline {
                 { assert !ran('DIFFERENTIAL_ANALYSIS:GSVA') && !ran('DIFFERENTIAL_ANALYSIS:WGCNA') },
                 // --save_bigwig false: no bigWig task and no bigwig/
                 { assert !ran('UCSC_BEDGRAPHTOBIGWIG') && !new File(outdir, 'bigwig').exists() },
-                // --publish_manifests false: the bundles are published, without manifest.json
-                { assert ran('BUNDLE_WITHOUT_MANIFEST') },
-                { assert secondary.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
-                { assert !published.any { p -> p.endsWith('manifest.json') } },
-                // Collated versions: the screen and the manifest-free copy reported their tools
-                { assert [ 'KRAKEN2_KRAKEN2:', 'BUNDLE_WITHOUT_MANIFEST:' ].every { p -> new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains(p) } },
+                // Neither optional bundle is published, so no GSVA or WGCNA page either
+                { assert secondary.list().sort() == [ 'magic_rnaseq.de_plots', 'magic_rnaseq.deseq2', 'magic_rnaseq.pathway', 'notebooks', 'report' ] },
+                { assert ![ '40_gsva.qmd', '50_wgcna.qmd' ].any { n -> new File(secondary, "notebooks/${n}").exists() } },
+                // Collated versions: the screen reported its tools
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('KRAKEN2_KRAKEN2:') },
                 // The params record holds typed values, not text
                 { assert params_files.size() == 1 },
-                { assert [ 'skip_kraken', 'run_gsva', 'run_wgcna', 'publish_manifests', 'save_bigwig' ].every { k -> recorded[k] == false } },
+                { assert [ 'skip_kraken', 'run_gsva', 'run_wgcna', 'save_bigwig' ].every { k -> recorded[k] == false } },
                 { assert recorded.bracken_read_length instanceof Integer && recorded.bracken_read_length == 100 },
                 { assert recorded.de_alpha instanceof Number && recorded.de_alpha == 0.001 },
                 { assert recorded.qc_pass_replicate_spearman instanceof Number && recorded.qc_pass_replicate_spearman == 0.975 }
@@ -121,6 +115,27 @@ nextflow_pipeline {
             assert workflow.failed
             assert workflow.trace.tasks().size() == 0
             assert (workflow.stdout + workflow.stderr).join('\n').contains('Parameter `de_alpha` with type Float cannot be assigned to abc [String]')
+        }
+    }
+
+    // --publish_manifests and --report_template were removed in 1.1.0: a run that still passes
+    // one stops at start-up, as for any parameter the pipeline does not declare
+    test("a removed parameter stops the run at start-up") {
+
+        options "--publish_manifests false --report_template report.qmd"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def text = (workflow.stdout + workflow.stderr).join('\n')
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert text.contains('Parameter `publish_manifests`') || text.contains('Parameter `report_template`')
+            assert text.contains('is not declared in the script or config')
         }
     }
 }

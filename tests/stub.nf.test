@@ -1,6 +1,7 @@
 // Stub runs of the complete pipeline (tests T4, T5, T6 and T13). T4 is the deadlock guard: a
-// process downstream of MultiQC that emitted on the versions topic would make it hang, so run it
-// under a wall-clock timeout to see that as a failure.
+// process downstream of MultiQC that emitted on the versions topic would make it hang (the stage
+// and assembly tasks of the report emit on it too), so it runs under a wall-clock limit: a run
+// still going after the limit is stopped and the test fails.
 // Every assertion is on a specific path or value; nothing here snapshots the output tree. Stub
 // manifests and the stub summary are empty, so no JSON content is asserted. log.warn lines are
 // read from "${metaDir}/nextflow.log" (nf-test does not capture them in workflow.stdout).
@@ -16,6 +17,20 @@ nextflow_pipeline {
         options "-stub"
 
         when {
+            // The limit: a stub run of the whole pipeline takes about a minute. After it, the
+            // Nextflow process of this test (its command line names the test's own folder) is
+            // stopped and a marker file left in that folder.
+            def limit_seconds = 900
+            def test_dir      = new File(outputDir.toString()).parentFile.path
+            Thread.startDaemon {
+                sleep(limit_seconds * 1000L)
+                ProcessHandle.allProcesses()
+                    .filter { proc -> proc.info().commandLine().orElse('').contains("${test_dir}/meta/") }
+                    .forEach { proc ->
+                        new File(test_dir, 'time_limit_reached').text = "${limit_seconds}\n"
+                        proc.destroy()
+                    }
+            }
             params {
                 outdir         = "$outputDir"
                 species        = 'mouse'
@@ -29,22 +44,33 @@ nextflow_pipeline {
             def ran = { proc -> workflow.trace.tasks().any { t -> t.name ==~ /.*:${proc}( .*)?/ } }
             def outdir = new File(params.outdir)
             def log_text = new File("${metaDir}/nextflow.log").text
+            def keys = [ 'de_plots', 'deseq2', 'gsva', 'pathway', 'string_ppi', 'wgcna' ]
+            def stages = [ '00_summary', '10_exploratory', '20_differential_expression', '30_pathway', '40_gsva', '50_wgcna', '60_string_ppi' ]
+            def stage_tasks = workflow.trace.tasks().findAll { t -> t.name ==~ /.*:STAGE_(DE|ENRICH) \(.*\)/ }
             def merged = [ 'gene_counts', 'gene_tpm', 'gene_lengths', 'gene_counts_scaled', 'gene_counts_length_scaled',
                            'transcript_counts', 'transcript_tpm' ].collect { t -> "salmon.merged.${t}.tsv".toString() }
             def versions = new File(outdir, 'pipeline_info/software_versions.yml').readLines()
                 .findAll { line -> line ==~ /^[^\s].*:\s*$/ }.collect { line -> line.replaceAll(/:\s*$/, '') }
+            assert !new File(new File(params.outdir).parentFile, 'time_limit_reached').exists()
             assert workflow.success
             assertAll(
                 { assert [ 'CUSTOM_TX2GENE', 'TXIMPORT', 'MULTIQC', 'SUMMARY_JSON' ].every { p -> ran(p) } },
-                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY', 'GSVA', 'WGCNA', 'STRING_PPI', 'QUARTO_REPORT' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY', 'GSVA', 'WGCNA', 'STRING_PPI' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                // Every module ran, so every page is rendered (three in the magic-r-de tier, four in magic-r-enrich) and the report assembled
+                { assert stage_tasks.size() == 7 && stages.every { s -> stage_tasks.any { t -> t.name.endsWith(":${s})") } } },
+                { assert stage_tasks.count { t -> t.name.contains(':STAGE_DE ') } == 3 && stage_tasks.count { t -> t.name.contains(':STAGE_ENRICH ') } == 4 },
+                { assert ran('QUARTO_ASSEMBLE') },
                 // Published by default with differential analysis: exactly these top-level directories
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary', 'secondary' ] },
                 // primary/: the merged tables under their own names, tx2gene.tsv (not null.tx2gene.tsv)
                 { assert (merged + [ 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).every { n -> new File(outdir, "primary/${n}").isFile() } },
                 { assert new File(outdir, 'primary').list().sort() == (merged + [ 'salmon', 'salmon.merged.txi.rds', 'tx2gene.tsv' ]).sort() },
-                // secondary/: the six bundle publish names and the report
-                { assert new File(outdir, 'secondary').list().sort() == [ 'de', 'gsva', 'magic_rnaseq_report.html', 'pathway', 'plots', 'string_ppi', 'wgcna' ] },
-                { assert [ 'de', 'gsva', 'pathway', 'plots', 'string_ppi', 'wgcna' ].every { b -> new File(outdir, "secondary/${b}/manifest.json").isFile() } },
+                // secondary/: the six bundles under their emitted names, the notebooks and the report
+                { assert new File(outdir, 'secondary').list().sort() == keys.collect { k -> "magic_rnaseq.${k}".toString() } + [ 'notebooks', 'report' ] },
+                { assert keys.every { k -> new File(outdir, "secondary/magic_rnaseq.${k}/manifest.json").isFile() } },
+                { assert stages.every { s -> new File(outdir, "secondary/notebooks/${s}.qmd").isFile() && new File(outdir, "secondary/notebooks/${s}.params.yml").isFile() } },
+                { assert new File(outdir, 'secondary/report/index.html').isFile() },
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').bytes == new File("${baseDir}/assets/magic_kernels.json").bytes },
                 { assert new File(outdir, 'pipeline_info/magic_summary.json').isFile() },
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').text == "sample\tstage\treason\n" },
                 { assert new File(outdir, 'multiqc/multiqc_plots').isDirectory() },
@@ -52,7 +78,7 @@ nextflow_pipeline {
                 { assert !log_text.contains('DE warning:') },
                 // Collated versions (versions.yml of every process on the topic): the downstream processes
                 // are there, SUMMARY_JSON (after MultiQC, no topic) is not
-                { assert [ 'CUSTOM_TX2GENE', 'TXIMPORT', 'DESEQ2', 'QUARTO_REPORT' ].every { p -> versions.contains(p) } },
+                { assert [ 'CUSTOM_TX2GENE', 'TXIMPORT', 'DESEQ2', 'STAGE_DE', 'STAGE_ENRICH', 'QUARTO_ASSEMBLE' ].every { p -> versions.contains(p) } },
                 { assert !versions.contains('SUMMARY_JSON') }
             )
         }
@@ -78,7 +104,10 @@ nextflow_pipeline {
                 { assert ran('TXIMPORT') && ran('SUMMARY_JSON') },
                 { assert !new File(outdir, 'secondary').exists() },
                 { assert outdir.list().sort() == [ 'krona', 'multiqc', 'pipeline_info', 'primary' ] },
-                { assert new File(outdir, 'pipeline_info/software_versions.yml').isFile() }
+                { assert new File(outdir, 'pipeline_info/software_versions.yml').isFile() },
+                // No stage, no report; the kernels file is written in every run
+                { assert !ran('STAGE_DE') && !ran('STAGE_ENRICH') && !ran('QUARTO_ASSEMBLE') },
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').bytes == new File("${baseDir}/assets/magic_kernels.json").bytes }
             )
         }
     }
@@ -120,9 +149,13 @@ nextflow_pipeline {
             def outdir = new File(params.outdir)
             assert workflow.success
             assertAll(
-                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY', 'QUARTO_REPORT' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
+                { assert [ 'DESEQ2', 'DE_PLOTS', 'PATHWAY' ].every { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
                 { assert ![ 'GSVA', 'WGCNA', 'STRING_PPI' ].any { p -> ran("DIFFERENTIAL_ANALYSIS:${p}") } },
-                { assert new File(outdir, 'secondary').list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                { assert new File(outdir, 'secondary').list().sort() == [ 'magic_rnaseq.de_plots', 'magic_rnaseq.deseq2', 'magic_rnaseq.pathway', 'notebooks', 'report' ] },
+                // The four pages whose bundles exist: three in the magic-r-de tier, the pathway page in magic-r-enrich
+                { assert new File(outdir, 'secondary/notebooks').list().findAll { n -> n.endsWith('.params.yml') }.sort() ==
+                         [ '00_summary.params.yml', '10_exploratory.params.yml', '20_differential_expression.params.yml', '30_pathway.params.yml' ] },
+                { assert ran('STAGE_DE') && ran('STAGE_ENRICH') && ran('QUARTO_ASSEMBLE') },
                 { assert new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('DESEQ2:') }
             )
         }

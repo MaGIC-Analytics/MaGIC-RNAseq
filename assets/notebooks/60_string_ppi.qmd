@@ -1,0 +1,115 @@
+---
+title: STRING
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_string_ppi_plots.R")
+nb <- magic_open("60_string_ppi.params.yml")
+conv <- nb$conv
+st <- magic_bundle(nb, "string_ppi", ok_only = TRUE)
+sp <- if (is.null(nb$bundles$string_ppi)) list() else nb$bundles$string_ppi$manifest$params
+seed <- magic_seed(conv, sp$seed)
+contrasts <- magic_contrasts(nb)
+table_of <- function(kind, cid) {
+  a <- magic_artifacts(st, kind, contrast = cid, formats = "tsv")
+  if (length(a)) list(artifact = a[[1]], data = magic_read_tsv(magic_file(st, a[[1]]))) else NULL
+}
+# The network of a contrast as ppi_draw_network takes it: the genes with at least one edge and
+# their edges, from the node and edge tables. The layout depends on the order of both, so they are
+# put in the order of the module's own graph (genes by Ensembl ID, edges as igraph orders them in
+# that graph), and the page draws the network the module drew.
+network_of <- function(nodes, edges) {
+  connected <- nodes[nodes$degree > 0, , drop = FALSE]
+  connected <- connected[order(connected$ensembl_gene, method = "radix"), , drop = FALSE]
+  graph <- igraph::graph_from_data_frame(data.frame(from = edges$gene_id_a, to = edges$gene_id_b, weight = edges$combined_score),
+                                         directed = FALSE, vertices = data.frame(name = connected$gene_id))
+  list(nodes = data.frame(name = connected$gene_id, label = ifelse(is.na(connected$gene_name), connected$gene_id, connected$gene_name),
+                          direction = connected$direction),
+       edges = igraph::as_data_frame(igraph::simplify(graph), what = "edges"))
+}
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  string = c(
+    "Protein-protein interaction network showing known and predicted associations among the top DEGs of the selected comparison (up to {string_top_n} DEGs by adjusted p-value), queried from STRING version {string_version} at a minimum combined confidence score of {string_score}/1000. Nodes represent genes colored by fold-change direction, with unconnected genes omitted; densely connected clusters point to protein complexes or functional modules changing together. The node table reports each gene's interaction count (degree), and the edge table lists individual pairwise interactions."
+  )
+)
+LABEL <- list(
+  no_edges = "No interaction between the selected genes passed the score cut-off.",
+  no_result = "The STRING module wrote no result for this contrast."
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "string", values), magic_module_warnings(nb, "string_ppi"))
+```
+
+## Networks by contrast
+
+```{r}
+#| label: string
+pane <- function(cid) {
+  n <- table_of("ppi_node_table", cid)
+  e <- table_of("ppi_edge_table", cid)
+  if (is.null(n)) return(tagList(magic_contrast_line(contrasts, cid), tags$p(class = "magic-caption", LABEL$no_result)))
+  network <- if (!is.null(e) && nrow(e$data)) {
+    g <- network_of(n$data, e$data)
+    side <- min(12, max(6, 4 + sqrt(nrow(g$nodes))))
+    magic_module_figure(nb, magic_artifacts(st, "ppi_network", contrast = cid),
+                        magic_png(ppi_draw_network(g$nodes, g$edges, cid, sp$score, seed = seed), side + 1, side, paste("STRING", cid), conv))
+  } else tags$p(class = "magic-caption", LABEL$no_edges)
+  tagList(magic_contrast_line(contrasts, cid), network, magic_artifact_table(st, n$artifact, conv),
+          if (!is.null(e)) magic_artifact_table(st, e$artifact, conv))
+}
+section <- list(magic_status_note(nb, "string_ppi"))
+if (!is.null(st) && nrow(contrasts)) section <- c(section, list(magic_contrast_tabs(nb, contrasts, pane)))
+summary_art <- magic_artifacts(magic_bundle(nb, "string_ppi"), "ppi_summary_table")
+if (length(summary_art)) section <- c(section, list(magic_artifact_table(nb$bundles$string_ppi, summary_art[[1]], conv)))
+tagList(section)
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, "string_ppi")
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+cid <- Filter(function(x) !is.null(table_of("ppi_node_table", x)), contrasts$contrast_id[contrasts$tested])[1]
+nodes <- if (is.null(cid) || is.na(cid)) NULL else table_of("ppi_node_table", cid)$data
+if (is.null(nodes) || !any(nodes$degree > 0)) cat(conv$text$extend_none, "\n") else {
+  library(ggplot2)
+  hubs <- utils::head(nodes[order(-nodes$degree, method = "radix"), c("gene_name", "degree", "log2FoldChange")], 10)
+  ggplot(hubs, aes(degree, reorder(gene_name, degree), fill = log2FoldChange > 0)) + geom_col() +
+    labs(x = "STRING partners among the top DEGs", y = NULL, title = paste("Hub genes:", cid)) + theme_bw()
+}
+```

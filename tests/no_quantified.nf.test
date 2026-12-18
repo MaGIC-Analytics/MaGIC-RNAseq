@@ -2,8 +2,8 @@
 // samplesheet is the FASTQ_PREPROCESS fixture that fastp empties. The tests write their
 // own samplesheet with the five sample IDs of the test metadata, so that the differential
 // analysis is requested with a design that matches the samplesheet. The run ends without an
-// error, TXIMPORT and the differential analysis do not run, and magic_summary.json states that
-// no sample was quantified.
+// error, TXIMPORT, the differential analysis and the report do not run, and magic_summary.json
+// states that no sample was quantified.
 nextflow_pipeline {
 
     name "Test pipeline with no sample quantified"
@@ -36,6 +36,9 @@ nextflow_pipeline {
                 { assert new File(outdir, 'pipeline_info/failed_samples.tsv').readLines() == [ 'sample\tstage\treason' ] + ids.collect { id -> "${id}\ttrimming\tno_reads".toString() } },
                 // Nothing reached quantification or the differential analysis
                 { assert !ran('TXIMPORT') && !ran('CUSTOM_TX2GENE') && !ran('DIFFERENTIAL_ANALYSIS:DESEQ2') },
+                // No bundle: no stage notebook and no report, and the run still ends cleanly
+                { assert !ran('STAGE_DE') && !ran('STAGE_ENRICH') && !ran('QUARTO_ASSEMBLE') },
+                { assert new File(outdir, 'pipeline_info/magic_kernels.json').isFile() },
                 { assert ran('MULTIQC') && ran('SUMMARY_JSON') },
                 { assert !new File(outdir, 'pipeline_info/software_versions.yml').readLines().contains('TXIMPORT:') },
                 { assert !new File(outdir, 'secondary').exists() },

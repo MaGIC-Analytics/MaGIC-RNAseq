@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "pipeline": "magic-rnaseq",
+  "pipeline_version": "1.1.0dev",
+  "model_cache_version": null,
+  "tiers": [
+    { "image": "magic-r-de", "version": "1.0.2", "language": "R", "gpu": false,
+      "kernel_name": "magic-r-de", "display_name": "MaGIC R differential expression (magic-r-de)" },
+    { "image": "magic-r-enrich", "version": "1.0.2", "language": "R", "gpu": false,
+      "kernel_name": "magic-r-enrich", "display_name": "MaGIC R enrichment (magic-r-enrich)" }
+  ],
+  "assembly": { "image": "magic-quarto-assemble", "version": "1.0.0" },
+  "notebooks": {
+    "00_summary.qmd": "magic-r-de",
+    "10_exploratory.qmd": "magic-r-de",
+    "20_differential_expression.qmd": "magic-r-de",
+    "30_pathway.qmd": "magic-r-enrich",
+    "40_gsva.qmd": "magic-r-enrich",
+    "50_wgcna.qmd": "magic-r-enrich",
+    "60_string_ppi.qmd": "magic-r-enrich"
+  }
+}

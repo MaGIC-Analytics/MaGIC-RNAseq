@@ -1,7 +1,9 @@
 // No contrast can be tested (test T15):
 // de_min_replicates = 3 skips both contrasts (WT and RAP1_UNINDUCED have two samples,
 // RAP1_IAA_30M one). DESEQ2 ends empty / no_contrasts_testable, DE_PLOTS still draws the
-// exploratory figures, PATHWAY is skipped, and the report and the summary say so.
+// exploratory figures, PATHWAY is skipped, and the report and the summary say so: every page
+// whose bundles exist is rendered, with the modules' status on the run summary. No page text is
+// compared, only data-magic-* hooks and IDs.
 nextflow_pipeline {
 
     name "Test pipeline differential analysis with no testable contrast"
@@ -9,7 +11,7 @@ nextflow_pipeline {
     tag "pipeline"
     tag "de_empty"
 
-    test("T15 - no contrast testable, through the report and the summary") {
+    test("T15 - no contrast testable, through the notebooks, the report and the summary") {
 
         when {
             params {
@@ -28,32 +30,36 @@ nextflow_pipeline {
             def seven     = [ 'samples_missing_from_matrix', 'contrast_skipped_low_replicates', 'contrast_skipped_unfittable_design',
                               'design_unfittable_after_drop', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
             def console   = new File("${metaDir}/nextflow.log").readLines().findAll { line -> line.contains('DE warning: ') }.collect { line -> line.substring(line.indexOf('DE warning: ')) }
-            def manifest  = [ de: 'de', plots: 'plots', pathway: 'pathway' ].collectEntries { k, b -> [ (k): slurp(new File(sec, "${b}/manifest.json")) ] }
+            def manifest  = [ de: 'deseq2', plots: 'de_plots', pathway: 'pathway' ].collectEntries { k, m -> [ (k): slurp(new File(sec, "${aid}.${m}/manifest.json")) ] }
             def module_of = [ de: 'deseq2', plots: 'de_plots', pathway: 'pathway' ]
             def de        = manifest.de
-            def resolved  = tsv(new File(sec, "de/tables/${aid}.contrasts.resolved.tsv"))
-            def tables    = new File(sec, 'de/tables').list() as List
-            // Report hooks
-            def html      = new File(sec, 'magic_rnaseq_report.html').text
-            def modules   = (html =~ /data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
-            def art_ids   = (html =~ /data-magic-artifact="([^"]+)"/).collect { m -> m[1] }
-            def first_mod = html.indexOf('data-magic-module=')
+            def resolved  = tsv(new File(sec, "${aid}.deseq2/tables/${aid}.contrasts.resolved.tsv"))
+            def tables    = new File(sec, "${aid}.deseq2/tables").list() as List
+            // Report: the run summary's hooks
+            def stages    = [ '00_summary', '10_exploratory', '20_differential_expression', '30_pathway' ]
+            def html      = new File(sec, 'report/00_summary.html').text
+            def modules   = (html =~ /<tr class="magic-module-row[^"]*" data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] }
+            def first_mod = html.indexOf('class="magic-module-row')
             def warn_pos  = (html =~ /data-magic-warning="([^"]+)"/).with { m -> def l = []; while (m.find()) { l << [ m.group(1), m.start() ] }; l }
             def box_text  = { code ->
                 def start = html.indexOf("data-magic-warning=\"${code}\"")
                 def ends  = [ html.indexOf('data-magic-warning=', start + 1), first_mod ].findAll { p -> p > start }
                 html.substring(start, ends.min()).replaceAll(/<[^>]+>/, ' ')
             }
-            def embedded  = manifest.values().collectMany { m -> m.artifacts }.findAll { a -> (a.type == 'plot' && a.format == 'png') || a.type == 'table' }.collect { a -> a.id }
             def boxed     = [ 'samples_missing_from_matrix', 'design_unfittable_after_drop', 'contrast_skipped_low_replicates',
                               'contrast_skipped_unfittable_design', 'low_replication', 'dispersion_fit_fallback', 'vst_log2_fallback' ]
+            // The status note of the pages whose module ended without a result
+            def notes     = { stage -> (new File(sec, "report/${stage}.html").text =~ /class="magic-section-note" data-magic-module="([^"]+)" data-magic-status="([^"]+)"/).collect { m -> [ m[1], m[2] ] } }
+            // The pane of every contrast keeps its entry in the contrast navigation, also when not tested
+            def de_html   = new File(sec, 'report/20_differential_expression.html').text
+            def nav_keys  = (de_html =~ /data-magic-key="([^"]+)"/).collect { m -> m[1] }
             // Summary
             def summary   = slurp(new File(outdir, 'pipeline_info/magic_summary.json'))
             def groups    = de.metrics.replicate_correlation
             def non_null  = groups.findAll { g -> g.min_spearman != null }.collect { g -> g.min_spearman as double }
             assert workflow.success
             assertAll(
-                { assert sec.list().sort() == [ 'de', 'magic_rnaseq_report.html', 'pathway', 'plots' ] },
+                { assert sec.list().sort() == [ "${aid}.de_plots", "${aid}.deseq2", "${aid}.pathway", 'notebooks', 'report' ].collect { n -> n.toString() } },
                 // de: empty, both contrasts skipped, the conditions still recorded
                 { assert de.status == 'empty' && de.status_reason == 'no_contrasts_testable' && de.params.min_replicates == 3 },
                 { assert de.warnings.take(2) == [ 'contrast_skipped_low_replicates:RAP1_UNINDUCED_vs_WT', 'contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
@@ -65,18 +71,22 @@ nextflow_pipeline {
                 // Console
                 { assert console == de.warnings.findAll { w -> code_of(w) in seven }.collect { w -> "DE warning: ${w}".toString() } },
                 { assert console.take(2) == [ 'DE warning: contrast_skipped_low_replicates:RAP1_UNINDUCED_vs_WT', 'DE warning: contrast_skipped_low_replicates:RAP1_IAA_30M_vs_WT' ] },
-                // Report: the hook check of T1 with three modules
+                // Report: an empty or skipped bundle still gives its pages
+                { assert new File(sec, 'report').list().sort() == (stages.collect { s -> "${s}.html".toString() } + [ 'index.html' ]).sort() },
+                { assert new File(sec, 'notebooks/_freeze').list().sort() == stages },
+                // The run summary: one module row per bundle with its status
                 { assert modules.collect { m -> m[0] }.sort() == [ 'de_plots', 'deseq2', 'pathway' ] },
                 { assert modules.every { m -> m[1] == manifest[module_of.find { k, v -> v == m[0] }.key].status } },
                 { assert modules.find { m -> m[0] == 'deseq2' }[1] == 'empty' },
-                { assert manifest.keySet().findAll { k -> manifest[k].status == 'ok' }.every { k -> art_ids.any { id -> manifest[k].artifacts.any { a -> a.id == id } } } },
-                { assert art_ids.every { id -> id in embedded && !id.endsWith('.pdf') } },
+                // The pathway page states the module's status; the DE page keeps both untested contrasts in its navigation
+                { assert notes('30_pathway').contains([ 'pathway', 'skipped' ]) },
+                { assert [ 'RAP1_UNINDUCED_vs_WT', 'RAP1_IAA_30M_vs_WT' ].every { c -> c in nav_keys } },
+                // Warning boxes before the module table, one per boxed code, naming both contrasts
                 { assert warn_pos.every { w -> w[1] < first_mod } },
                 { assert warn_pos.collect { w -> w[0] }.unique(false).size() == warn_pos.size() },
                 { assert warn_pos.collect { w -> w[0] } as Set == de.warnings.collect { w -> code_of(w) }.findAll { c -> c in boxed } as Set },
                 { assert warn_pos.count { w -> w[0] == 'contrast_skipped_low_replicates' } == 1 },
                 { assert box_text('contrast_skipped_low_replicates').contains('RAP1_UNINDUCED_vs_WT') && box_text('contrast_skipped_low_replicates').contains('RAP1_IAA_30M_vs_WT') },
-                { assert box_text('contrast_skipped_low_replicates').contains('No contrast could be tested.') },
                 // Summary, against the real manifests
                 { assert summary.de.status == 'empty' && summary.de.status_reason == 'no_contrasts_testable' },
                 { assert summary.de.contrasts == [] },

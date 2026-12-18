@@ -3,6 +3,71 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.1.0dev - [unreleased]
+
+The single-page report is replaced by stage notebooks: one notebook per analysis step,
+rendered in the image of that step and assembled into a report of self-contained pages, which
+can be reopened as notebooks after the run. Everything upstream of the differential analysis
+and `pipeline_info/magic_summary.json` are unchanged.
+
+**What breaks when moving from 1.0.0:**
+
+- The bundles under `secondary/` have the folder names they are written with,
+  `<analysis_id>.<module>` (`magic_rnaseq.deseq2`, `magic_rnaseq.de_plots`,
+  `magic_rnaseq.pathway`, `magic_rnaseq.gsva`, `magic_rnaseq.wgcna`, `magic_rnaseq.string_ppi`
+  with the default `--analysis_id`), instead of `de/`, `plots/`, `pathway/`, `gsva/`, `wgcna/`
+  and `string_ppi/`. The files inside them keep their names.
+- `secondary/magic_rnaseq_report.html` is gone; the report is `secondary/report/` (open
+  `index.html`).
+- `--report_template` and `--publish_manifests` are removed. A run that still passes either
+  stops at start-up with Nextflow's message for an undeclared parameter. Every bundle is
+  published with its `manifest.json`.
+- The PCA figures of the DE plots bundle outline each group of samples, so these PNG and PDF
+  files differ from 1.0.0.
+- The pathway bundle holds two more files per contrast and database in `<db>/tables/`:
+  `<analysis_id>.<contrast_id>.<db>.gsea_ranking.tsv` (the ranking given to GSEA) and, when the
+  contrast has a significant GSEA set there, `<analysis_id>.<contrast_id>.<db>.gsea_members.tsv`
+  (the genes of each set of the GSEA dot plot). Every other table keeps its name and columns.
+- Every random step has a defined seed of 42: the two read subsamples (strandedness check and
+  contaminant screen on trimmed reads) used seed 1 and now use 42, so the strandedness fractions
+  and the screen of a subsample differ from 1.0.0. The analysis modules record their seed (42)
+  in their manifests; GSEA p-values, and the label placement and jitter of the figures, differ
+  from 1.0.0. STAR keeps `--runRNGseed 0`.
+
+### `Added`
+
+- Seven stage notebooks in `assets/notebooks/` (run summary, exploratory analysis,
+  differential expression, pathway enrichment, GSVA, WGCNA, STRING), with the conventions file
+  `magic_conventions.yml` and the helpers `magic_notebook.R` they share. Each is rendered by the
+  `magic` module `quarto/stage` in the image of the step it follows (`magic-r-de` for the first
+  three, `magic-r-enrich` for the others); a page is rendered when every bundle it reads exists,
+  and a bundle whose module ended `empty` or `skipped` gives a page with a status note.
+- `secondary/report/`, assembled by the `magic` module `quarto/assemble`: `index.html` (the run
+  summary) and one page per rendered notebook, each self-contained (it opens without a network
+  connection), with interactive figures and tables beside the static figures, light and dark
+  themes, and a site map in the footer.
+- `secondary/notebooks/`: the notebooks with their parameter files and frozen results, the
+  shared files and the figure code of the analysis modules, so the notebooks can be reopened,
+  run and re-rendered in JupyterLab on kernels of the same images (see MaGIC-Workbench).
+- `assets/magic_kernels.json`, the images of this release for notebooks (tiers `magic-r-de` and
+  `magic-r-enrich` 1.0.2, assembly image `magic-quarto-assemble` 1.0.0) and the tier of every
+  notebook, copied unchanged to `pipeline_info/magic_kernels.json` in every run. CI validates it
+  and checks that the images the pipeline runs agree with it.
+
+### `Changed`
+
+- Differential-expression steps in the images `magic-r-de` and `magic-r-enrich` 1.0.2 (a
+  Jupyter kernel, Quarto and the interactive-widget packages added; every R, Bioconductor and
+  numerical package as in 1.0.1). `magic` modules `tximport`, `deseq2`, `de/plots`, `pathway`,
+  `gsva`, `wgcna`, `string/ppi` and the subworkflow `differential_analysis` updated; the figures
+  of each module are drawn by a figure-code file that the stage notebooks source too; figure
+  labels are placed without a time limit, so a figure is the same from run to run.
+
+### `Removed`
+
+- `--report_template`, `--publish_manifests`, the `magic` module `quarto/report` and the local
+  module `bundle_without_manifest`.
+
 ## v1.0.0 - [2026-12-15]
 
 Initial release of magic/rnaseq, created with the [nf-core](https://nf-co.re/) template.

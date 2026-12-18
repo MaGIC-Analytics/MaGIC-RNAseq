@@ -8,8 +8,9 @@ declared or inferred strandedness), quality-checks and trims the reads, aligns t
 quantifies them with Salmon in alignment mode, merges the per-sample results into gene and
 transcript tables, and gathers the QC of every step into one MultiQC report. Given a sample
 metadata table **and** an explicit contrasts table, it also runs DESeq2 differential expression,
-plots, pathway enrichment, optional GSVA, WGCNA and STRING network modules, and renders an HTML
-report. Every run ends with a sanitized machine-readable summary, `magic_summary.json`.
+plots, pathway enrichment, optional GSVA, WGCNA and STRING network modules, and renders a report
+of stage notebooks that can be reopened in JupyterLab after the run. Every run ends with a
+sanitized machine-readable summary, `magic_summary.json`.
 
 ![MaGIC-RNAseq metro map: read pre-processing, reference preparation, alignment, quantification, BAM QC, contaminant screen, differential analysis and reporting](docs/images/metro_map.svg)
 
@@ -54,10 +55,14 @@ default theme. Optional steps are drawn as open squares.
    samples" section when a sample was dropped, the screening table and, with BBSplit, what
    BBSplit kept (every figure from STAR onward is then counted after BBSplit).
 9. **Differential expression** (only with `--metadata` and `--contrasts`): DESeq2, DE plots,
-   pathway enrichment (GSEA and ORA), the optional GSVA, WGCNA and STRING modules, and the
-   Quarto report. Data-quality warnings of DESeq2 are also printed to the console as
-   `DE warning: <code>` lines.
-10. **Summary**: `pipeline_info/magic_summary.json`, written after MultiQC from the MultiQC data,
+   pathway enrichment (GSEA and ORA) and the optional GSVA, WGCNA and STRING modules.
+   Data-quality warnings of DESeq2 are also printed to the console as `DE warning: <code>`
+   lines.
+10. **Stage notebooks and report** (with differential expression): one notebook per report page,
+    rendered in the image of the step it follows, then assembled into `secondary/report/`:
+    the run summary, exploratory analysis, differential expression, pathway enrichment, and
+    the GSVA, WGCNA and STRING pages when those modules ran.
+11. **Summary**: `pipeline_info/magic_summary.json`, written after MultiQC from the MultiQC data,
     the analysis bundles and the dropped-sample table.
 
 ## Quick start
@@ -168,19 +173,44 @@ with a start-up warning and reported as `not_run`. ORA is run only for DEG lists
   pipeline_info/    execution reports, software versions, strandedness and failed-sample tables, magic_summary.json
   krona/            contaminant screen as Krona plots (one per screened sample and one combined)
   primary/          Salmon directories per sample, salmon.merged.* tables, salmon.merged.txi.rds, tx2gene.tsv
-  secondary/        only with differential expression: magic_rnaseq_report.html, de/, plots/, pathway/,
-                    and gsva/, wgcna/, string_ppi/ when enabled
+  secondary/        only with differential expression: the bundles <analysis_id>.deseq2/, .de_plots/,
+                    .pathway/ (and .gsva/, .wgcna/, .string_ppi/ when enabled), notebooks/ and report/
 ```
 
 Everything else stays in the work directory unless asked for with `--save_reference`,
-`--save_bam`, `--save_qc_files` or `--save_bigwig`. In `secondary/`, `plots/` has one folder per
-contrast and `pathway/` one folder per gene-set database; every bundle carries a `manifest.json`
-unless `--publish_manifests false`. See [docs/output.md](docs/output.md).
+`--save_bam`, `--save_qc_files` or `--save_bigwig`. In `secondary/`, the DE plots bundle has one
+folder per contrast and the pathway bundle one folder per gene-set database; every bundle
+carries a `manifest.json`. `pipeline_info/magic_kernels.json` names the images of this release.
+See [docs/output.md](docs/output.md).
+
+## Report and notebooks
+
+With differential expression the report is `secondary/report/`: open `index.html`, the run
+summary, and reach the other pages from the navigation bar. Each page is one self-contained HTML
+file that opens without a network connection. The pages are:
+
+| Page | What it shows |
+|---|---|
+| Run summary | warnings, an introduction, the DE summary, the analysis modules with their status, the conventions of the report |
+| Exploratory analysis | PCA, sample similarity, the expression tables and the requested genes |
+| Differential expression | per contrast the volcano plot, the results table and the top genes; the overlap across contrasts |
+| Pathway enrichment | GSEA and ORA per contrast and gene-set database, with running-enrichment curves |
+| GSVA | gene-set scores per sample (with `--run_gsva`) |
+| WGCNA | co-expression modules and their relation to the sample traits (with `--run_wgcna`) |
+| STRING | the protein interaction network of the top DEGs (with `--run_string_ppi`) |
+
+A page is written when the bundles it reads exist; a module that ran without a result gets its
+page with a note. `secondary/notebooks/` holds the notebook of every page with its parameters
+and frozen results, so after the run each notebook can be opened in JupyterLab on a kernel of
+the image it was rendered in, extended, rendered again and the report rebuilt. How to start
+such a session on a cluster is described in
+[MaGIC-Workbench](https://github.com/MaGIC-Analytics/MaGIC-Workbench); it reads
+`pipeline_info/magic_kernels.json` of the run.
 
 ## Documentation
 
 - [docs/usage.md](docs/usage.md): inputs, parameters in detail, QC thresholds, running.
-- [docs/output.md](docs/output.md): every output directory and file, the report and the summary.
+- [docs/output.md](docs/output.md): every output directory and file, the report, the notebooks and the summary.
 - [docs/parameters.md](docs/parameters.md): all parameters, generated from `nextflow_schema.json`.
 
 ## Tests

@@ -1,0 +1,147 @@
+---
+title: Pathway enrichment
+engine: knitr
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+  kernelspec:
+    display_name: MaGIC R enrichment (magic-r-enrich)
+    language: R
+    name: magic-r-enrich
+---
+
+
+```{r}
+#| label: setup
+#| include: false
+source("magic_notebook.R")
+source("magic_pathway_plots.R")
+nb <- magic_open("30_pathway.params.yml")
+conv <- nb$conv
+pw <- magic_bundle(nb, "pathway", ok_only = TRUE)
+pp <- if (is.null(nb$bundles$pathway)) list() else nb$bundles$pathway$manifest$params
+alpha <- pp$alpha
+top_n <- pp$top_n
+contrasts <- magic_contrasts(nb)
+dbs_listed <- if (is.character(pp$dbs)) strsplit(pp$dbs, ",", fixed = TRUE)[[1]] else character(0)
+# The database of a pathway artifact: the part of its ID after pathway.<kind>.<contrast>.
+db_of <- function(a) {
+  prefix <- paste0("pathway.", a$kind, ".", a$contrast_id, ".")
+  if (startsWith(a$id, prefix)) sub("[.](png|pdf)$", "", substring(a$id, nchar(prefix) + 1L)) else NA_character_
+}
+arts_of <- function(cid, db, kinds) Filter(function(a) identical(db_of(a), db), magic_artifacts(pw, kinds, contrast = cid))
+table_of <- function(cid, db, kind) {
+  a <- Filter(function(x) identical(x$format, "tsv"), arts_of(cid, db, kind))
+  if (length(a)) list(artifact = a[[1]], data = magic_read_tsv(magic_file(pw, a[[1]]))) else NULL
+}
+# The databases of a contrast: those of the run's list first, in its order
+dbs_of <- function(cid) {
+  present <- unique(vapply(magic_artifacts(pw, c("gsea_table", "ora_table"), contrast = cid), db_of, ""))
+  c(intersect(dbs_listed, present), sort(setdiff(present, dbs_listed), method = "radix"))
+}
+nb
+```
+
+```{r}
+#| label: text-blocks
+#| include: false
+TEXT <- list(
+  pathway = c(
+    "Pathway enrichment evaluates whether expression changes concentrate within curated biological gene sets (such as signaling pathways or cellular compartments) using two complementary strategies. Over-representation analysis (ORA) takes discrete DEG lists (up, down, and combined) and tests whether a gene set contains more DEGs than expected by chance relative to all tested genes; it is intuitive and highlights strong hits, though results depend on the significance cut-off{ora_clause}. Gene set enrichment analysis (GSEA) instead ranks all tested genes by their Wald statistic and asks whether pathway members accumulate near the top (upregulated) or bottom (downregulated) of the continuum; because it requires no cut-off, GSEA can detect coordinated, modest shifts across an entire pathway.",
+    "For GSEA, the normalized enrichment score (NES) reflects both enrichment strength and direction. Adjusted p-values are computed separately within each comparison and database. Queried collections: {dbs} (MSigDB {msigdb_release}), filtered to sets of {min_size} to {max_size} genes. Each database tab shows a dot plot of top enriched pathways, the results table, and (for GSEA) running enrichment score curves for top hits."
+  )
+)
+LABEL <- list(
+  methods = c(gsea = "GSEA", ora = "ORA"),
+  no_sets = "No {method} set with padj < {alpha}.",
+  no_result = "The pathway module wrote no result for this contrast.",
+  curves_title = "Enrichment curves ({db})",
+  curves_caption = "Running enrichment score of the {n} most significant GSEA sets of {contrast} in {db}; choose a set in the menu. The marks at the bottom are the ranks of the set's genes."
+)
+values <- magic_text_values(nb)
+magic_check_text(TEXT, values)
+```
+
+```{r}
+#| label: introduction
+#| echo: false
+tagList(magic_text(TEXT, "pathway", values), magic_module_warnings(nb, "pathway"))
+```
+
+## Results by contrast and database
+
+```{r}
+#| label: pathway
+enrichment_table <- function(t) magic_artifact_table(pw, t$artifact, conv, max_rows = conv$tables$enrichment_rows,
+                                                     transform = function(df) magic_short_gene_lists(df, conv))
+gsea_pane <- function(cid, db) {
+  g <- table_of(cid, db, "gsea_table")
+  if (is.null(g)) return(NULL)
+  sig <- g$data[!is.na(g$data$padj) & g$data$padj < alpha, , drop = FALSE]
+  dots <- if (nrow(sig)) magic_module_figure(nb, arts_of(cid, db, "gsea_dotplot"),
+    magic_png(pw_gsea_dotplot(sig, cid, db, alpha, top_n), 9, pw_dot_height(min(nrow(sig), top_n)), paste("GSEA", cid, db), conv))
+    else tags$p(class = "magic-caption", magic_fill(LABEL$no_sets, list(method = LABEL$methods[["gsea"]], alpha = alpha)))
+  ranking <- table_of(cid, db, "gsea_ranking")
+  members <- table_of(cid, db, "gsea_members")
+  curves <- NULL
+  if (!is.null(ranking) && !is.null(members) && nrow(members$data)) {
+    shown <- utils::head(members$data, conv$interactive$gsea_curve_sets)
+    widget <- pw_gsea_curves_plotly(ranking$data, shown, g$data, conv$figures$gsea_curves$interactive_height, conv$figures$font_family)
+    pdf <- Filter(function(a) identical(a$format, "pdf"), arts_of(cid, db, "gsea_curve"))
+    curves <- magic_figure(id = paste0("gsea_curves.", cid, ".", db), interactive = widget, title = magic_fill(LABEL$curves_title, list(db = db)),
+                           caption = paste(magic_fill(LABEL$curves_caption, list(n = nrow(shown), contrast = cid, db = db)),
+                                           if (length(pdf)) magic_fill(conv$text$pdf_version, list(file = pdf[[1]]$path)) else ""))
+  }
+  tagList(dots, curves, enrichment_table(g))
+}
+ora_pane <- function(cid, db) {
+  o <- table_of(cid, db, "ora_table")
+  if (is.null(o)) return(NULL)
+  sig <- o$data[!is.na(o$data$padj) & o$data$padj < alpha, , drop = FALSE]
+  panels <- length(unique(utils::head(sig$direction[order(sig$padj, method = "radix")], top_n)))
+  dots <- if (nrow(sig)) magic_module_figure(nb, arts_of(cid, db, "ora_dotplot"),
+    magic_png(pw_ora_dotplot(sig, cid, db, alpha, top_n), 9, pw_dot_height(min(nrow(sig), top_n), panels), paste("ORA", cid, db), conv))
+    else tags$p(class = "magic-caption", magic_fill(LABEL$no_sets, list(method = LABEL$methods[["ora"]], alpha = alpha)))
+  tagList(dots, enrichment_table(o))
+}
+database_pane <- function(cid, db) {
+  methods <- Filter(Negate(is.null), list(gsea = gsea_pane(cid, db), ora = ora_pane(cid, db)))
+  magic_tabs(methods, labels = unname(LABEL$methods[names(methods)]), nav = "method", conv = conv, sub = TRUE)
+}
+contrast_pane <- function(cid) {
+  dbs <- dbs_of(cid)
+  if (!length(dbs)) return(tagList(magic_contrast_line(contrasts, cid), tags$p(class = "magic-caption", LABEL$no_result)))
+  panes <- lapply(dbs, function(db) database_pane(cid, db))
+  names(panes) <- dbs
+  tagList(magic_contrast_line(contrasts, cid),
+          magic_tabs(panes, nav = "database", conv = conv, label = conv$text$navigation_label$database))
+}
+tagList(magic_status_note(nb, "pathway"), if (!is.null(pw) && nrow(contrasts)) magic_contrast_tabs(nb, contrasts, contrast_pane))
+```
+
+## Files of the result folder
+
+```{r}
+#| label: files
+#| echo: false
+magic_files(nb, "pathway")
+```
+
+## Extend this analysis
+
+The cell below is a starting point: edit it or add cells after it. Every object loaded above is available.
+
+```{r}
+#| label: extend-example
+cid <- contrasts$contrast_id[contrasts$tested][1]
+db <- if (is.na(cid)) NA_character_ else dbs_of(cid)[1]
+g <- if (is.na(db)) NULL else table_of(cid, db, "gsea_table")$data
+if (is.null(g) || !nrow(g)) cat(conv$text$extend_none, "\n") else {
+  library(ggplot2)
+  g <- utils::head(g[order(g$padj, method = "radix"), ], 15)
+  ggplot(g, aes(nes, reorder(pw_short_label(gs_name), nes), fill = padj < alpha)) + geom_col() +
+    labs(x = "NES", y = NULL, title = paste0("GSEA: ", cid, " (", db, ")")) + theme_bw()
+}
+```

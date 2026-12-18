@@ -1,0 +1,241 @@
+schema_version: "1.0"
+pipeline: "magic-rnaseq"
+run_values:
+  alpha:
+    module: "deseq2"
+    field: "params.alpha"
+  lfc_threshold:
+    module: "deseq2"
+    field: "params.lfc_threshold"
+  shrink:
+    module: "deseq2"
+    field: "params.shrink"
+  batch_col:
+    module: "deseq2"
+    field: "params.batch_col"
+  input_type:
+    module: "deseq2"
+    field: "params.input_type"
+  min_count:
+    module: "deseq2"
+    field: "params.min_count"
+  min_samples:
+    module: "deseq2"
+    field: "params.min_samples"
+  contrast_order:
+    module: "deseq2"
+    field: "metrics.contrasts"
+  contrast_definitions:
+    module: "deseq2"
+    field: "artifact contrasts_resolved"
+  color_by:
+    module: "de_plots"
+    field: "params.color_by"
+  top_n:
+    module: "de_plots"
+    field: "params.top_n"
+  seed:
+    module: "de_plots"
+    field: "params.seed"
+deg_rule:
+  definition: "padj < alpha, log2FoldChange not NA and not 0, and abs(log2FoldChange) >= lfc_threshold"
+  up: "DEG with log2FoldChange > 0"
+  down: "DEG with log2FoldChange < 0"
+  padj_column: "padj"
+  lfc_column: "log2FoldChange"
+module_constants:
+  pca_top_genes: 500
+  pca_max_components: 10
+  pca_centre: true
+  pca_scale: false
+  distance_method: "euclidean"
+  heatmap_scale: "row"
+  expression_pseudocount: 0.5
+  expression_genes_per_page: 20
+  venn_max_sets: 4
+  gsva_heatmap_sets: 50
+  seed: 42
+modules:
+  order:
+    - "deseq2"
+    - "de_plots"
+    - "pathway"
+    - "gsva"
+    - "wgcna"
+    - "string_ppi"
+colours:
+  direction:
+    up: "#B2182B"
+    down: "#2166AC"
+    not_significant: "#B3B3B3"
+  group_palettes:
+    - "Dark2"
+    - "Set2"
+    - "Paired"
+    - "Set1"
+    - "Accent"
+    - "Set3"
+  status:
+    ok: "#198754"
+    empty: "#b7791f"
+    skipped: "#6c757d"
+    not_in_annotation: "#dc3545"
+figures:
+  dpi: 110
+  font_family: "Yantramanav, system-ui, sans-serif"
+  pca:
+    width: 7
+    height: 6
+    interactive_height: 560
+  volcano:
+    width: 7
+    height: 6
+    interactive_height: 520
+  gsea_curves:
+    interactive_height: 480
+tables:
+  max_rows: 1000
+  max_cols: 30
+  page_length: 10
+  signif_digits: 4
+  enrichment_rows: 200
+  gene_list_items: 10
+interactive:
+  volcano_background_points: 2000
+  pca_outlines: true
+  gsea_curve_sets: 10
+navigation:
+  dropdown_above: 6
+pages:
+  - stage: "00_summary"
+    title: "Run summary"
+    modules: []
+  - stage: "10_exploratory"
+    title: "Exploratory analysis"
+    modules:
+      - "deseq2"
+      - "de_plots"
+  - stage: "20_differential_expression"
+    title: "Differential expression"
+    modules:
+      - "deseq2"
+      - "de_plots"
+  - stage: "30_pathway"
+    title: "Pathway enrichment"
+    modules:
+      - "pathway"
+  - stage: "40_gsva"
+    title: "GSVA"
+    modules:
+      - "gsva"
+  - stage: "50_wgcna"
+    title: "WGCNA"
+    modules:
+      - "wgcna"
+  - stage: "60_string_ppi"
+    title: "STRING"
+    modules:
+      - "string_ppi"
+text:
+  module_label:
+    deseq2: "DESeq2"
+    de_plots: "DE plots"
+    pathway: "Pathway enrichment"
+    gsva: "GSVA"
+    wgcna: "WGCNA"
+    string_ppi: "STRING protein interactions"
+  status_word:
+    ok: "Completed"
+    empty: "Ran, no result"
+    skipped: "Skipped"
+    absent: "Not run"
+    failed: "Failed"
+  status_reason:
+    no_reference_data: "no reference data (gene sets or interaction table) for this species"
+    no_contrasts: "there was no comparison to analyse"
+    no_contrasts_testable: "no comparison could be tested"
+    too_few_samples: "too few samples for this method"
+    too_few_genes: "too few genes passed the filters"
+    no_genes_pass_filter: "no gene passed the expression filter"
+    no_mapped_genes: "no gene matched the reference data"
+    no_sets_tested: "no gene set had enough genes to be tested"
+    no_enriched_sets: "no gene set was significantly enriched"
+    no_degs: "no comparison had differentially expressed genes"
+    no_edges: "no interaction between the selected genes passed the score cut-off"
+    no_modules: "no co-expression module was found"
+    no_plots: "no figure could be drawn"
+    stub: "test run (stub)"
+  expression_status:
+    expressed: "expressed"
+    low_expression: "low expression"
+    not_in_annotation: "not in annotation"
+    not_assessed: "not assessed (no count matrix)"
+  deseq2_warnings:
+    samples_missing_from_matrix:
+      title: "Samples removed from the differential expression analysis"
+      paragraphs:
+        - "{n} sample(s) listed in the metadata had no expression data and were removed from the differential expression analysis:{ids}"
+        - "The pipeline drops a sample that has no reads left after trimming or filtering; such samples are listed in pipeline_info/failed_samples.tsv."
+    design_unfittable_after_drop:
+      title: "Design could not be fitted"
+      paragraphs:
+        - "After samples were removed, the experimental design could no longer be fitted."
+        - "Size factors, normalized counts and the variance-stabilised data were computed without the design (~ 1), so the exploratory figures do not account for it."
+    contrast_skipped_low_replicates:
+      title: "Contrasts not tested: too few replicates"
+      paragraphs:
+        - "These contrasts were not tested because a group had too few replicates:{ids}"
+    contrast_skipped_unfittable_design:
+      title: "Contrasts not tested: design could not be fitted"
+      paragraphs:
+        - "These contrasts were not tested because their design could not be fitted after samples were removed:{ids}"
+    low_replication:
+      title: "Low replication"
+      paragraphs:
+        - "These contrasts were tested with fewer than 3 samples in a group; fold changes and p-values are imprecise:{ids}"
+    size_factors_poscounts_fallback:
+      title: "Size factors computed with the poscounts method"
+      paragraphs:
+        - "Every gene had a zero count in at least one sample, so the DESeq2 median-of-ratios size factors could not be computed; the poscounts method (geometric means over the positive counts of each gene) was used instead."
+        - "This is expected for sparse counts such as pseudobulk from single-cell or spatial data."
+        - "On bulk RNA-seq it usually means that a sample has very few reads; check the read counts of the samples."
+    dispersion_fit_fallback:
+      title: "Dispersion trend could not be fitted"
+      paragraphs:
+        - "The dispersion trend could not be fitted, so DESeq2 used gene-wise dispersion estimates without trend shrinkage."
+        - "P-values are unreliable, typically anti-conservative (too many genes look significant)."
+        - "This should not occur on a real transcriptome."
+    vst_log2_fallback:
+      title: "Expression values are not variance-stabilised"
+      paragraphs:
+        - "No variance-stabilising transformation could be computed, so log2(normalized count + 1) was used."
+        - "This matrix is not variance-stabilised, so PCA and heatmaps over-weight low-count genes."
+        - "This should not occur on a real transcriptome."
+  clause:
+    lfc: " and an absolute log2 fold change of at least {lfc}"
+    quant_txi: " Here the reads were assigned to transcripts and summed per gene (tximport), which also corrects for differences in transcript length between samples."
+    norm_txi: " (the DESeq2 size factor, combined here with the transcript-length correction of tximport)"
+    norm_counts: " (the DESeq2 size factor)"
+    batch_named: "the batch variable {batch_col}"
+    batch_unnamed: "a batch variable"
+    batch_design: " (where the formula includes {batch_col}, differences between batches are accounted for)"
+    ora_min: ", and is run only when at least {ora_min_degs} DEGs fall in the database's gene sets"
+  no_contrast_tested: "No contrast could be tested."
+  section_status: "{module}: {status}{reason}."
+  footer: "Generated by the RNA-seq analysis pipeline of the Molecular and Genomics Informatics Core (MaGIC) from the output of analysis {analysis_id}."
+  navigation_label:
+    contrast: "Contrast"
+    database: "Pathways database"
+  contrast_not_tested_label: "{contrast} (not tested)"
+  contrast_not_tested: "Not tested: {note}"
+  module_warnings: "Warnings recorded by this module"
+  table_rows: "{n} rows."
+  table_rows_file: "{n} rows; file {file} in the bundle."
+  table_rows_shown: "Showing the first {shown} of {n} rows; the full table is {file} in the bundle."
+  gene_list_cut: "{genes}, ... ({n} genes)"
+  pdf_version: "PDF version: {file} in the bundle."
+  files_not_embedded: "Files not embedded"
+  files_intro: "Every file this module listed in its manifest, with its path inside the result folder {folder}. Figures on this page are drawn from these files; the PNG and PDF figures of the folder are the module's own renderings of the same data."
+  files_intro_several: "Every file these modules listed in their manifests, with its path inside its result folder ({folder}). Figures on this page are drawn from these files; the PNG and PDF figures of the folders are the modules' own renderings of the same data."
+  files_none: "The manifest of {folder} lists no file."
+  extend_none: "This module gave no result on this run, so the example has nothing to draw."

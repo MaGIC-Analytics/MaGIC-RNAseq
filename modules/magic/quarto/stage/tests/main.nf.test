@@ -1,0 +1,491 @@
+nextflow_process {
+
+    name "Test Process QUARTO_STAGE"
+    script "../main.nf"
+    process "QUARTO_STAGE"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_magic"
+    tag "quarto"
+    tag "quarto/stage"
+
+    // ---------------------------------------------------------------------------------------
+    // Inputs. The bundles are the synthetic skeleton bundles of magic-testdata
+    // (scrna/skeleton/bundles/); notebooks, a primary file, shared files and broken bundles are
+    // module-local (tests/fixtures/, README.md there). Every input is built as Nextflow code text.
+    // ---------------------------------------------------------------------------------------
+    def shared = { String name -> "file(params.magic_testdata_base + '/scrna/skeleton/bundles/${name}', checkIfExists: true)".toString() }
+    def local = { Object dir, String rel -> "file('${dir}/fixtures/${rel}', checkIfExists: true)".toString() }
+    def inputs = { String id, String qmd, List bundles, List primary, List sharedFiles = [] ->
+        ("input[0] = [ [ id:'${id}' ], ${qmd} ]\ninput[1] = [ ${bundles.join(', ')} ]\ninput[2] = [ ${primary.join(', ')} ]\n" +
+         "input[3] = [ ${sharedFiles.join(', ')} ]").toString()
+    }
+    def SHARED = { Object dir -> ['Zeta_notes.txt', 'magic_test_settings.yml'].collect { n -> "file('${dir}/fixtures/shared/${n}', checkIfExists: true)".toString() } }
+    def SETTINGS = { Object dir -> ["file('${dir}/fixtures/shared/magic_test_settings.yml', checkIfExists: true)".toString()] }
+    def SKELETON = System.getenv('MAGIC_TESTDATA_BASE') + '/scrna/skeleton/bundles'
+    def ARGS = '--n 50 --no no --ratio 0.25 --flag true --label "PRJ042 toy run" --neg -3 --tag 007'
+    // The params file the module writes for ARGS, after the reserved keys
+    def ARG_LINES = '"n": 50\n"no": "no"\n"ratio": 0.25\n"flag": true\n"label": "PRJ042 toy run"\n"neg": -3\n"tag": "007"\n'
+
+    // The script tags Quarto 1.11.9 records for an HTML cell output, as written
+    def CDN_REQUIRE = '<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>'
+    def CDN_JQUERY = '<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous" data-relocate-top="true"></script>'
+
+    def md5 = { File f -> java.security.MessageDigest.getInstance('MD5').digest(f.bytes).encodeHex().toString() }
+    def json = { File f -> new groovy.json.JsonSlurper().parse(f, 'UTF-8') }
+    def failureText = { proc -> (proc.stdout + proc.stderr + [proc.errorReport ?: '']).join('\n') }
+    // [qmd, params, freeze] of the first emitted stage, as files
+    def stageFiles = { proc -> proc.out.stage[0][1..3].collect { new File(it.toString()) } }
+    // The task directory: <task>/secondary/notebooks/<stage>.qmd
+    def taskDir = { proc -> stageFiles(proc)[0].parentFile.parentFile.parentFile }
+    def frozenMarkdown = { File freeze -> json(new File(freeze, 'execute-results/html.json')).result.markdown as String }
+    // A figure of the freeze entry: a non-empty PNG under figure-html/
+    def frozenFigures = { File freeze ->
+        def dir = new File(freeze, 'figure-html')
+        (dir.listFiles() ?: []).findAll { f ->
+            def head = java.util.Arrays.copyOf(f.bytes, 8)
+            f.name.endsWith('.png') && head == ([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] as byte[])
+        }
+    }
+    // Copy a directory tree (following symbolic links)
+    def copyTree = { File from, File to ->
+        java.nio.file.Files.walk(from.toPath()).withCloseable { paths ->
+            paths.each { java.nio.file.Path p ->
+                def target = to.toPath().resolve(from.toPath().relativize(p).toString())
+                if (java.nio.file.Files.isDirectory(p)) java.nio.file.Files.createDirectories(target)
+                else java.nio.file.Files.copy(p, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+    def writeFile = { Object launch, String name, String text ->
+        def f = new File("${launch}/inputs/${name}")
+        f.parentFile.mkdirs()
+        f.text = text
+        f.toString()
+    }
+    // The record of the shared files in a freeze entry, and the md5sum line of a file
+    def record = { File freeze -> new File(freeze, 'magic_shared.md5') }
+    def md5Line = { File f -> "${md5(f)}  ${f.name}\n".toString() }
+    def sharedFixture = { Object dir, String name -> new File("${dir}/fixtures/shared/${name}") }
+    // versions.yml of the task as a map: tool -> version
+    def versionEntries = { proc ->
+        def lines = new File(proc.out.versions[0].toString()).readLines()
+        lines.drop(1).collectEntries { l -> def m = (l =~ /^    ([A-Za-z0-9_.-]+):(.*)$/); m.find() ? [m.group(1), m.group(2).trim()] : [l, null] }
+    }
+    // a failed task with one shared input that must be refused
+    def refusedShared = { Object launch, String name ->
+        def path = name.endsWith('/') ? writeFile(launch, "refused/${name}inside.txt", 'a file in a folder\n').replaceAll('/inside\\.txt$', '') :
+                                         writeFile(launch, "refused/${name}", 'refused\n')
+        ["file('${path}', checkIfExists: true)".toString()]
+    }
+
+    // ---------------------------------------------------------------------------------------
+
+    test("Python tier - Jupyter engine") {
+        config "./python_tier.config"
+        when {
+            params {
+                module_args = ARGS
+                outdir      = "$outputDir"
+            }
+            process { inputs('PRJ042', local(moduleTestDir, '01_mock_py.qmd'), [shared('PRJ042.mock_py_gpu')], [local(moduleTestDir, 'primary/PRJ042.cells.tsv')]) }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def md = frozenMarkdown(freeze)
+            assertAll(
+                { assert process.success },
+                { assert [qmd.name, params.name, freeze.name] == ['01_mock_py.qmd', '01_mock_py.params.yml', '01_mock_py'] },
+                { assert qmd.text == new File("${moduleTestDir}/fixtures/01_mock_py.qmd").text },
+                // the freeze entry belongs to exactly the emitted source
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) },
+                { assert frozenFigures(freeze).size() >= 1 },
+                { assert params.text == '"stage": "01_mock_py"\n"analysis_id": "PRJ042"\n"bundles":\n  "mock_py_gpu": "../PRJ042.mock_py_gpu"\n' +
+                                        '"primary":\n  - "../../primary/PRJ042.cells.tsv"\n' + ARG_LINES },
+                // the types PyYAML reads, and the inputs the notebook found through the params file
+                { assert md.contains('MAGIC-PARAM-TYPES stage=str analysis_id=str bundles=dict primary=list n=int no=str ratio=float flag=bool label=str neg=int tag=str') },
+                { assert md.contains('MAGIC-STAGE-CELLS 60') && md.contains('MAGIC-PRIMARY True') },
+                { assert new File(taskDir(process), '.command.log').text.contains('Starting magic-py-gpu-base kernel') },
+                { assert snapshot(process.out.versions).match() }
+            )
+        }
+    }
+
+    test("Python tier - HTML cell output stays as Quarto records it") {
+        // A cell whose value is a DataFrame produces text/html. Quarto's Jupyter engine then
+        // records two CDN script tags in the freeze entry's includes; the render (no
+        // embed-resources, no network) fetches nothing, and the tags are kept exactly as written.
+        config "./python_tier.config"
+        when {
+            params {
+                module_args = ''
+                outdir      = "$outputDir"
+            }
+            process { inputs('PRJ042', local(moduleTestDir, '01_mock_py.qmd'), [shared('PRJ042.mock_py_gpu')], []) }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def result = json(new File(freeze, 'execute-results/html.json')).result
+            def header = (result.includes ?: [:])['include-in-header'] ?: []
+            assertAll(
+                { assert process.success },
+                { assert result.markdown.contains('<table') && result.markdown.contains('dataframe') },
+                { assert header.size() == 1 },
+                { assert header[0].contains(CDN_REQUIRE) && header[0].contains(CDN_JQUERY) },
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) },
+                { assert !new File(taskDir(process), '.command.log').text.contains('Could not fetch') }
+            )
+        }
+    }
+
+    test("R tier - knitr") {
+        config "./r_tier.config"
+        when {
+            params {
+                module_args = ARGS
+                outdir      = "$outputDir"
+            }
+            process {
+                inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_py_gpu'), shared('PRJ042.mock_r_anndata')],
+                       [local(moduleTestDir, 'primary/PRJ042.cells.tsv')])
+            }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def md = frozenMarkdown(freeze)
+            def log = new File(taskDir(process), '.command.log').text
+            assertAll(
+                { assert process.success },
+                { assert [qmd.name, params.name, freeze.name] == ['02_mock_r.qmd', '02_mock_r.params.yml', '02_mock_r'] },
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) },
+                { assert frozenFigures(freeze).size() >= 1 },
+                { assert params.text == '"stage": "02_mock_r"\n"analysis_id": "PRJ042"\n"bundles":\n  "mock_py_gpu": "../PRJ042.mock_py_gpu"\n' +
+                                        '  "mock_r_anndata": "../PRJ042.mock_r_anndata"\n"primary":\n  - "../../primary/PRJ042.cells.tsv"\n' + ARG_LINES },
+                // R's yaml package (YAML 1.1) reads the quoted key "no" and value "no" as text; a list of
+                // strings arrives as a character vector
+                { assert md.contains('MAGIC-PARAM-TYPES stage=character analysis_id=character bundles=list primary=character n=integer no=character ratio=numeric flag=logical label=character neg=integer tag=character') },
+                { assert md.contains('MAGIC-STAGE-CELLS 60') && md.contains('MAGIC-PRIMARY TRUE') },
+                // knitr ran the chunks; no Jupyter kernel was started
+                { assert log.contains('processing file: 02_mock_r.qmd') && log.contains('output file: 02_mock_r.knit.md') },
+                { assert !log.contains('Starting magic') },
+                { assert snapshot(process.out.versions).match() }
+            )
+        }
+    }
+
+    test("default container renders the R notebook") {
+        when {
+            params {
+                module_args = ''
+                outdir      = "$outputDir"
+            }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_py_gpu'), shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            assertAll(
+                { assert process.success },
+                { assert new File(taskDir(process), '.command.run').text.contains('ghcr.io/magic-analytics/magic-r-sc-base:1.0.0') },
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) },
+                { assert frozenFigures(freeze).size() >= 1 },
+                { assert params.text == '"stage": "02_mock_r"\n"analysis_id": "PRJ042"\n"bundles":\n  "mock_py_gpu": "../PRJ042.mock_py_gpu"\n' +
+                                        '  "mock_r_anndata": "../PRJ042.mock_r_anndata"\n"primary": []\n' }
+            )
+        }
+    }
+
+    test("published tree and task directory") {
+        config "./r_tier.config"
+        when {
+            params {
+                module_args = '--n 3'
+                outdir      = "$outputDir"
+            }
+            process {
+                inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_py_gpu'), shared('PRJ042.mock_r_anndata')],
+                       [local(moduleTestDir, 'primary/PRJ042.cells.tsv')])
+            }
+        }
+        then {
+            def out = new File("${outputDir}")
+            def nb = new File(out, 'secondary/notebooks')
+            def published = new File(nb, '02_mock_r.params.yml')
+            // The bundle and primary producers publish under the same names into the same tree;
+            // here the fixtures are copied there in their place.
+            ['PRJ042.mock_py_gpu', 'PRJ042.mock_r_anndata'].each { b -> copyTree(new File("${SKELETON}/${b}"), new File(out, "secondary/${b}")) }
+            copyTree(new File("${moduleTestDir}/fixtures/primary"), new File(out, 'primary'))
+            def text = published.text
+            def bundlePaths = (text =~ /(?m)^  "[a-z0-9_]+": "([^"]+)"$/).collect { m -> m[1] }
+            def primaryPaths = (text =~ /(?m)^  - "([^"]+)"$/).collect { m -> m[1] }
+            def task = taskDir(process)
+            def visibleRoot = task.listFiles().findAll { it.isDirectory() && !it.name.startsWith('.') }.collect { it.name }.sort()
+            def visibleNb = new File(task, 'secondary/notebooks').listFiles().findAll { it.isDirectory() && !it.name.startsWith('.') }.collect { it.name }.sort()
+            assertAll(
+                { assert process.success },
+                // the published layout: the stage's three outputs under secondary/notebooks/
+                { assert new File(nb, '02_mock_r.qmd').isFile() && published.isFile() },
+                { assert new File(nb, '_freeze/02_mock_r/execute-results/html.json').isFile() },
+                { assert !new File(nb, '_quarto.yml').exists() && !new File(nb, '02_mock_r.html').exists() },
+                { assert bundlePaths == ['../PRJ042.mock_py_gpu', '../PRJ042.mock_r_anndata'] && primaryPaths == ['../../primary/PRJ042.cells.tsv'] },
+                // every path of the published params file resolves from secondary/notebooks/
+                { assert bundlePaths.every { p -> new File(nb, "${p}/manifest.json").isFile() } },
+                { assert primaryPaths.every { p -> new File(nb, p).isFile() } },
+                // and from the task's own secondary/notebooks/
+                { assert (bundlePaths + primaryPaths).every { p -> new File(task, "secondary/notebooks/${p}").exists() } },
+                // scratch folders are hidden: Quarto walks every visible folder of the project
+                { assert new File(task, '.tmp').isDirectory() && !new File(task, 'tmp').exists() },
+                { assert visibleRoot == ['primary', 'secondary'] : "visible folders in the task directory: ${visibleRoot}" },
+                // only the freeze entry and the folder Quarto writes beside the page it renders
+                { assert visibleNb == ['02_mock_r_files', '_freeze'] : "visible folders in secondary/notebooks: ${visibleNb}" },
+                // no shared file: the record is empty, and published with the freeze entry
+                { assert record(new File(task, 'secondary/notebooks/_freeze/02_mock_r')).isFile() && record(new File(task, 'secondary/notebooks/_freeze/02_mock_r')).text == '' },
+                { assert record(new File(nb, '_freeze/02_mock_r')).isFile() && record(new File(nb, '_freeze/02_mock_r')).text == '' }
+            )
+        }
+    }
+
+    test("rejects a stage name Quarto would skip") {
+        def qmd
+        setup {
+            qmd = writeFile(launchDir, '_hidden_stage.qmd', new File("${moduleTestDir}/fixtures/02_mock_r.qmd").text)
+        }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', "file('${qmd}', checkIfExists: true)".toString(), [shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert failureText(process).contains('QUARTO_STAGE input error: the notebook must be named <stage>.qmd') }
+            )
+        }
+    }
+
+    test("rejects a bad option key") {
+        when {
+            params { module_args = '--Bad 1' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: option --Bad: a key must match') })
+        }
+    }
+
+    test("rejects a bad option value") {
+        when {
+            params { module_args = '--label "<b>x</b>"' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: option --label may contain only') })
+        }
+    }
+
+    test("rejects a reserved key") {
+        when {
+            params { module_args = '--bundles x' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains("QUARTO_STAGE input error: option --bundles: 'bundles' is a reserved key") })
+        }
+    }
+
+    test("rejects a bundle without a manifest") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata'), local(moduleTestDir, 'bundles/no_manifest/PRJ042.mock_empty')], []) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: bundle PRJ042.mock_empty has no manifest.json') })
+        }
+    }
+
+    test("rejects two bundles with one module key") {
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_py_gpu'), local(moduleTestDir, 'bundles/duplicate_key/PRJ043.mock_py_gpu')], []) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: two bundles have the module key mock_py_gpu') })
+        }
+    }
+
+    test("R tier - shared files copied beside the notebook and recorded") {
+        config "./r_tier.config"
+        when {
+            params {
+                module_args = ''
+                outdir      = "$outputDir"
+            }
+            process {
+                inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_py_gpu'), shared('PRJ042.mock_r_anndata')], [], SHARED(moduleTestDir))
+            }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def nbTask = new File(taskDir(process), 'secondary/notebooks')
+            def names = ['Zeta_notes.txt', 'magic_test_settings.yml']
+            def published = new File("${outputDir}/secondary/notebooks")
+            assertAll(
+                { assert process.success },
+                // copied (regular files, not links) beside the notebook, byte for byte
+                { assert names.every { n -> new File(nbTask, n).isFile() && !java.nio.file.Files.isSymbolicLink(new File(nbTask, n).toPath()) } },
+                { assert names.every { n -> new File(nbTask, n).bytes == sharedFixture(moduleTestDir, n).bytes } },
+                // the record: one md5sum line per file, sorted by name in the C locale
+                { assert record(freeze).text == names.collect { n -> md5Line(sharedFixture(moduleTestDir, n)) }.join('') },
+                // the output keeps its shape; the shared files are not outputs of the stage
+                { assert process.out.stage[0].size() == 4 },
+                { assert names.every { n -> !new File(published, n).exists() } },
+                { assert record(new File(published, '_freeze/02_mock_r')).text == record(freeze).text },
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) }
+            )
+        }
+    }
+
+    test("Python tier - a shared file read by the notebook and recorded") {
+        config "./python_tier.config"
+        when {
+            params {
+                module_args = ''
+                outdir      = "$outputDir"
+            }
+            process { inputs('PRJ042', local(moduleTestDir, '03_shared_py.qmd'), [], [], SETTINGS(moduleTestDir)) }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def versions = versionEntries(process)
+            assertAll(
+                { assert process.success },
+                { assert frozenMarkdown(freeze).contains('MAGIC-SHARED-LABEL shared settings') && frozenMarkdown(freeze).contains('MAGIC-SHARED-POINTS 40') },
+                { assert record(freeze).text == md5Line(sharedFixture(moduleTestDir, 'magic_test_settings.yml')) },
+                { assert new File(taskDir(process), '.command.log').text.contains('Starting magic-py-gpu-base kernel') },
+                // the versions of the Jupyter engine, none empty
+                { assert versions.keySet() as List == ['quarto', 'python', 'ipykernel', 'nbclient'] },
+                { assert versions.values().every { v -> v } }
+            )
+        }
+    }
+
+    test("knitr widgets in an R tier image that also holds a Python") {
+        // magic-r-enrich holds R with plotly and DT, and a Python without ipykernel: the
+        // versions are those of knitr only. The widget libraries travel in the freeze entry.
+        config "./r_widgets.config"
+        when {
+            params {
+                module_args = ''
+                outdir      = "$outputDir"
+            }
+            process { inputs('PRJ042', local(moduleTestDir, '04_widgets_r.qmd'), [], [], SETTINGS(moduleTestDir)) }
+        }
+        then {
+            def (qmd, params, freeze) = stageFiles(process)
+            def result = json(new File(freeze, 'execute-results/html.json')).result
+            def header = ((result.includes ?: [:])['include-in-header'] ?: []).join('\n')
+            def libs = (new File(freeze, 'libs').list() ?: []) as List
+            def versions = versionEntries(process)
+            def nbTask = new File(taskDir(process), 'secondary/notebooks')
+            assertAll(
+                { assert process.success },
+                { assert result.markdown.contains('MAGIC-SHARED-LABEL shared settings') },
+                { assert result.markdown.contains('plotly html-widget') && result.markdown.contains('datatables html-widget') },
+                // the libraries are frozen with the stage, and the includes name them there
+                { assert ['plotly-main-', 'plotly-binding-', 'htmlwidgets-', 'dt-core-', 'datatables-binding-'].every { p -> libs.any { l -> l.startsWith(p) } } : "libs: ${libs}" },
+                { assert header.contains('04_widgets_r_files/libs/plotly-main-') && !header.contains('site_libs') && !header.contains('http') },
+                { assert !new File(nbTask, '_freeze/site_libs').exists() },
+                { assert json(new File(freeze, 'execute-results/html.json')).hash == md5(qmd) },
+                { assert record(freeze).text == md5Line(sharedFixture(moduleTestDir, 'magic_test_settings.yml')) },
+                // knitr's versions only, none empty
+                { assert versions.keySet() as List == ['quarto', 'r-base', 'r-knitr', 'r-rmarkdown'] },
+                { assert versions.values().every { v -> v } }
+            )
+        }
+    }
+
+    test("rejects a shared file named outside the allowed form") {
+        def refused
+        setup { refused = refusedShared(launchDir, '_quarto.yml') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file _quarto.yml: a name must start with a letter or digit') })
+        }
+    }
+
+    test("rejects a shared file that would replace the stage's notebook") {
+        def refused
+        setup { refused = refusedShared(launchDir, '02_mock_r.qmd') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file 02_mock_r.qmd: a .qmd, .ipynb, .md or .html file would be rendered as a page') })
+        }
+    }
+
+    test("rejects a shared file Quarto would render as a page") {
+        def refused
+        setup { refused = refusedShared(launchDir, 'notes.md') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file notes.md: a .qmd, .ipynb, .md or .html file would be rendered as a page') })
+        }
+    }
+
+    test("rejects a shared file named like a params file") {
+        def refused
+        setup { refused = refusedShared(launchDir, '02_mock_r.params.yml') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file 02_mock_r.params.yml would replace the params file of a stage') })
+        }
+    }
+
+    test("rejects a shared file that would replace a project file") {
+        def refused
+        setup { refused = refusedShared(launchDir, 'jupytext.toml') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file jupytext.toml would replace a file of the notebook project') })
+        }
+    }
+
+    test("rejects a shared folder") {
+        def refused
+        setup { refused = refusedShared(launchDir, 'shared_folder/') }
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], [], refused) }
+        }
+        then {
+            assertAll({ assert process.failed }, { assert failureText(process).contains('QUARTO_STAGE input error: shared file shared_folder is not a file') })
+        }
+    }
+
+    test("stub") {
+        options "-stub"
+        when {
+            params { module_args = '' }
+            process { inputs('PRJ042', local(moduleTestDir, '02_mock_r.qmd'), [shared('PRJ042.mock_r_anndata')], []) }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}
