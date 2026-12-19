@@ -365,13 +365,44 @@ magic_tabs <- function(panes, labels = names(panes), nav, conv, muted = characte
 
 # ---- tables ------------------------------------------------------------------------------------
 
+# How a table fits the page. A column of strings longer than MAGIC_WRAP_ABOVE characters wraps and
+# may break after / . _ and , (paths, file names, set names, gene lists); search and sorting use the
+# text as it is. It keeps a width of half an em per character of its longest value, up to
+# MAGIC_WRAP_MAX_EM (in a table without numbers) or MAGIC_WRAP_MAX_EM_NUMBERS (in a table with
+# numbers), so that it wraps to a few lines and not one word per line. A table without numbers
+# also lets its other columns and its column names wrap (names break after the same characters),
+# so that it fits the page; in a table with numbers every other column stays on one line. A table
+# still wider than the page scrolls sideways.
+MAGIC_WRAP_ABOVE <- 20L
+MAGIC_WRAP_MAX_EM <- 8L
+MAGIC_WRAP_MAX_EM_NUMBERS <- 12L
+MAGIC_BREAK_AFTER <- "([/._,])"
+
+magic_wrap_render <- function(min_em) {
+  DT::JS(sprintf(paste0("function(data, type) { if (type !== 'display' || typeof data !== 'string') return data;",
+                        " return '<div style=\"white-space: normal; min-width: %sem\">' + data.replace(/%s/g, '$1<wbr>') + '</div>'; }"),
+                 min_em, gsub("/", "\\/", MAGIC_BREAK_AFTER, fixed = TRUE)))
+}
+
+# A column name as escaped text with a break opportunity after each of the characters above
+magic_breakable <- function(x) {
+  HTML(paste(htmlEscape(strsplit(gsub(MAGIC_BREAK_AFTER, "\\1\n", x), "\n", fixed = TRUE)[[1]]), collapse = "<wbr>"))
+}
+
 # A searchable table of at most max_rows rows, with a note on how many rows the file holds
 magic_table <- function(df, conv, id = NULL, title = NULL, caption = NULL, file = NULL, total = nrow(df),
                         max_rows = conv$tables$max_rows, decorate = NULL) {
   shown <- utils::head(df, max_rows)
   signif_cols <- which(vapply(shown, function(v) is.numeric(v) && any(v != round(v), na.rm = TRUE), TRUE))
-  dt <- DT::datatable(shown, rownames = FALSE, escape = TRUE, class = "compact stripe hover nowrap", width = "100%",
-                      options = list(pageLength = conv$tables$page_length, scrollX = TRUE, autoWidth = FALSE))
+  has_numbers <- any(vapply(shown, is.numeric, TRUE))
+  longest <- vapply(shown, function(v) if (is.character(v) && any(!is.na(v))) max(nchar(v), na.rm = TRUE) else 0L, 0L)
+  max_em <- if (has_numbers) MAGIC_WRAP_MAX_EM_NUMBERS else MAGIC_WRAP_MAX_EM
+  wrap_defs <- lapply(unname(which(longest > MAGIC_WRAP_ABOVE)), function(i)
+    list(targets = i - 1L, render = magic_wrap_render(min(ceiling(longest[[i]] / 2), max_em))))
+  table_class <- paste("compact stripe hover", if (has_numbers) "nowrap")
+  header <- tags$table(class = table_class, tags$thead(tags$tr(lapply(names(shown), function(n) tags$th(magic_breakable(n))))))
+  dt <- DT::datatable(shown, rownames = FALSE, escape = TRUE, class = table_class, container = header, width = "100%",
+                      options = list(pageLength = conv$tables$page_length, scrollX = TRUE, autoWidth = FALSE, columnDefs = wrap_defs))
   if (length(signif_cols)) dt <- DT::formatSignif(dt, columns = signif_cols, digits = conv$tables$signif_digits)
   if (!is.null(decorate)) dt <- decorate(dt, shown)
   count <- function(x) format(x, scientific = FALSE, trim = TRUE)
