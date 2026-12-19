@@ -49,7 +49,7 @@ nf-test test --profile +docker --verbose --update-snapshot
 
 When you open a pull request, or push to `main`, the GitHub Actions workflow `.github/workflows/ci.yml` runs.
 Pull requests are typically reviewed when it passes.
-It has two jobs: `lint` (`nf-core pipelines lint` and `nextflow lint .`) and `nf-test` (the whole suite with `--profile +docker`, split into shards that run in parallel).
+It has three jobs: `lint` (`nf-core pipelines lint` and `nextflow lint .`), `parity` (`assets/magic_kernels.json` is valid, and the images of the modules and of the stage notebooks agree with it) and `nf-test` (the whole suite with `--profile +docker`, split into shards that run in parallel).
 It uses the same tool versions as the `magic-devtools` image of magic-containers: Nextflow 26.10.5, nf-test 0.9.5 and nf-core/tools 4.2.2.
 
 Two types of tests are typically run:

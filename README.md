@@ -69,7 +69,7 @@ default theme. Optional steps are drawn as open squares.
 
 ```bash
 nextflow run MaGIC-Analytics/MaGIC-RNAseq \
-   -r 1.0.0 \
+   -r 1.1.0 \
    -profile docker \
    -c /path/to/magic-configs/nextflow.config \
    --genome GRCh38 \
@@ -83,16 +83,23 @@ nextflow run MaGIC-Analytics/MaGIC-RNAseq \
 Leave out `--metadata` and `--contrasts` for a QC and quantification run. Use `--skip_kraken`
 when no Kraken2 database is available: `--kraken_db` is required otherwise.
 
-`-r 1.0.0` runs this release; leave it out to run the latest commit of the default branch.
+`-r 1.1.0` runs this release; leave it out to run the latest commit of the default branch.
 
 ## Requirements and tested environments
 
 - Nextflow 26.10.5 or later (`manifest.nextflowVersion` is `!>=26.10.5`: an older Nextflow
   stops at launch).
-- Tested: the complete test suite with Docker (Nextflow 26.10.5), and two full datasets, human
-  and mouse (the second with BBSplit), both with Docker on a workstation and under Apptainer
-  1.5.5 with the SLURM executor (Nextflow 26.10.7, an institutional configuration profile); the
-  results agreed. The pipeline's own `-profile apptainer` has not been run as such.
+- The Nextflow plugin nf-schema 3.0.0 (`plugins` in `nextflow.config`). Nextflow downloads it at
+  launch; on a launch host without network access, install it there beforehand.
+- A container engine: every step runs in a container. Docker and Apptainer are the engines
+  tested (below).
+- Tested with 1.1.0: the complete test suite with Docker (Nextflow 26.10.5), and a full human
+  dataset (12 samples, every optional module) with Docker on a workstation.
+- Tested for 1.0.0, whose steps up to the quantification and the QC are those of 1.1.0 apart
+  from the seed of two read subsamples: two full datasets, human and mouse (the second with
+  BBSplit), both with Docker on a workstation and under Apptainer 1.5.5 with the SLURM executor
+  (Nextflow 26.10.7, an institutional configuration profile); the results agreed. The
+  pipeline's own `-profile apptainer` has not been run as such.
 
 ## Inputs
 
@@ -240,7 +247,7 @@ If you would like to contribute to this pipeline, please see the [contributing g
 
 ## Citations
 
-magic/rnaseq has no DOI for version 1.0.0: cite it by name, version and repository. The tools and
+magic/rnaseq has no DOI for version 1.1.0: cite it by name, version and repository. The tools and
 data sources it uses, with their references, are listed in [CITATIONS.md](CITATIONS.md); the
 "Methods and tool citations" section of each MultiQC report lists the ones that run used.
 

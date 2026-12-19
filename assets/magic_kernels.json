@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "pipeline": "magic-rnaseq",
-  "pipeline_version": "1.1.0dev",
+  "pipeline_version": "1.1.0",
   "model_cache_version": null,
   "tiers": [
     { "image": "magic-r-de", "version": "1.0.2", "language": "R", "gpu": false,

@@ -3,12 +3,13 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v1.1.0dev - [unreleased]
+## v1.1.0 - [YYYY-MM-DD]
 
 The single-page report is replaced by stage notebooks: one notebook per analysis step,
 rendered in the image of that step and assembled into a report of self-contained pages, which
-can be reopened as notebooks after the run. Everything upstream of the differential analysis
-and `pipeline_info/magic_summary.json` are unchanged.
+can be reopened as notebooks after the run. The steps up to the quantification and the QC, the
+analysis methods and their settings, and the format of `pipeline_info/magic_summary.json` are
+unchanged; the new seed of the random steps changes some values (below).
 
 **What breaks when moving from 1.0.0:**
 
@@ -17,27 +18,47 @@ and `pipeline_info/magic_summary.json` are unchanged.
   `magic_rnaseq.pathway`, `magic_rnaseq.gsva`, `magic_rnaseq.wgcna`, `magic_rnaseq.string_ppi`
   with the default `--analysis_id`), instead of `de/`, `plots/`, `pathway/`, `gsva/`, `wgcna/`
   and `string_ppi/`. The files inside them keep their names.
-- `secondary/magic_rnaseq_report.html` is gone; the report is `secondary/report/` (open
-  `index.html`).
+- `secondary/magic_rnaseq_report.html` is gone; the report is the folder `secondary/report/`,
+  one self-contained HTML page per stage notebook (open `index.html`, the run summary), and
+  `secondary/notebooks/` holds the notebooks it was rendered from.
 - `--report_template` and `--publish_manifests` are removed. A run that still passes either
   stops at start-up with Nextflow's message for an undeclared parameter. Every bundle is
   published with its `manifest.json`.
 - The PCA figures of the DE plots bundle outline each group of samples, so these PNG and PDF
-  files differ from 1.0.0.
+  files differ from 1.0.0, and their captions in the bundle's `manifest.json` gain a sentence
+  on the outlines.
 - The pathway bundle holds two more files per contrast and database in `<db>/tables/`:
   `<analysis_id>.<contrast_id>.<db>.gsea_ranking.tsv` (the ranking given to GSEA) and, when the
   contrast has a significant GSEA set there, `<analysis_id>.<contrast_id>.<db>.gsea_members.tsv`
   (the genes of each set of the GSEA dot plot). Every other table keeps its name and columns.
-- Every random step has a defined seed of 42: the two read subsamples (strandedness check and
-  contaminant screen on trimmed reads) used seed 1 and now use 42, so the strandedness fractions
-  and the screen of a subsample differ from 1.0.0. The analysis modules record their seed (42)
-  in their manifests; GSEA p-values, and the label placement and jitter of the figures, differ
-  from 1.0.0. STAR keeps `--runRNGseed 0`.
+- Every random step has a defined seed of 42 (1 in 1.0.0); STAR keeps `--runRNGseed 0`. What
+  this changes against 1.0.0 on the same data:
+  - **Sampled reads.** The two read subsamples (strandedness check, and the contaminant screen
+    with `--kraken_input trimmed`) take other reads, so the strandedness percentages in
+    `strandedness_summary.tsv` and MultiQC, and the screen of a subsample, differ slightly. A
+    sample's resolved strandedness can change only when its fraction lies near a threshold.
+  - **GSEA significance near the threshold.** GSEA's p-values and normalised enrichment scores
+    differ a little (the enrichment scores and leading edges do not), so gene sets near the
+    `padj` threshold of 0.05 can change sides: about 1 % of the gene-set and contrast pairs of a
+    12-sample public dataset did. The GSEA dot plots and running-enrichment curves, the number
+    of curves a figure draws (and its caption) and the `top_pathways` of `magic_summary.json`
+    follow. The DESeq2, ORA, GSVA, WGCNA and STRING tables of that dataset were identical at
+    both seeds.
+  - **Figure label positions.** Labels are placed with a number of iterations that depends only
+    on the number of labels instead of against a time limit, and the jitter of the box plots
+    follows the new seed, so the labels of the PCA, volcano and STRING figures and the points of
+    the box plots sit elsewhere than in 1.0.0; a figure is now the same from run to run.
+
+  The analysis modules record their seed in their manifests (`params.seed`).
 - `pipeline_info/software_versions.yml` and its copy `rnaseq_software_mqc_versions.yml` keep
   a version that looks like a number as text: it is written in quotes (`r-knitr: '1.52'`) and
   keeps its trailing zeros, so a version such as `1.20` is no longer written as `1.2`. A script
   that reads these files with a YAML parser gets text for these versions, not a number. The
-  MultiQC software versions table is unchanged.
+  report's processes are now `STAGE_DE`, `STAGE_ENRICH` and `QUARTO_ASSEMBLE` instead of
+  `QUARTO_REPORT`. The MultiQC software versions table is unchanged.
+- The Nextflow plugin nf-schema is 3.0.0 (2.7.3 in 1.0.0); Nextflow downloads it at launch, so
+  a launch host without network access needs it installed beforehand. The minimum Nextflow
+  version stays 26.10.5.
 - `pipeline_info/params_<time>.json` leaves out the parameters that have no value (in 1.0.0
   they were listed as `null`). A script that reads a parameter from this file must treat a
   missing key as "not set".
@@ -74,6 +95,10 @@ and `pipeline_info/magic_summary.json` are unchanged.
   `utils_nextflow_pipeline` and `utils_nfcore_pipeline` updated. Parameters, sample sheets and
   start-up messages are checked as before. The `--help` text has one more blank line at its
   start and end, and `--help input` lists the sample sheet columns in a different order.
+- MultiQC and `magic_summary.json` are written after the report is assembled: the stage and
+  assembly tasks report their versions to MultiQC.
+- The pipeline diagram (`assets/metro_map.mmd`, `docs/images/metro_map.svg` and `.png`) draws
+  the stage notebooks and the report assembly in place of the Quarto report.
 
 ### `Removed`
 

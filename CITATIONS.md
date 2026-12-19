@@ -1,6 +1,6 @@
 # magic/rnaseq: Citations
 
-magic/rnaseq has no DOI for version 1.0.0: cite it by name, version and repository
+magic/rnaseq has no DOI for version 1.1.0: cite it by name, version and repository
 (<https://github.com/MaGIC-Analytics/MaGIC-RNAseq>), together with the tools and data sources
 below. The "Methods and tool citations" section of each run's MultiQC report lists the entries
 that apply to that run.

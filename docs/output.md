@@ -172,11 +172,18 @@ when no read was classified), is absent.
   `no_reads`. The file holds only its header when nothing was dropped. A sample dropped at stage
   `filtering` still has its trimmed reads, so it is still screened when `--kraken_input trimmed`.
 - `pipeline_info/magic_summary.json`: the run summary, described below.
+- `pipeline_info/magic_kernels.json`: the kernels file of this release, a copy of
+  `assets/magic_kernels.json` written in every run. It names the pipeline version, the images
+  the stage notebooks are rendered in (`magic-r-de` and `magic-r-enrich`, with their versions),
+  the image that assembles the report (`magic-quarto-assemble`) and the image of each notebook;
+  MaGIC-Workbench reads it to open the notebooks of the run on kernels of the same images (see
+  [Notebooks](#notebooks)).
 
 ## primary/
 
-- `salmon/<sample>/`: Salmon's quantification directory per sample (`quant.sf`, `aux_info/`,
-  `lib_format_counts.json`, `cmd_info.json`, logs). The directory name is the sample ID.
+- `salmon/<sample>/`: Salmon's quantification directory per sample (`quant.sf`,
+  `quant.genes.sf`, `aux_info/`, `libParams/`, `lib_format_counts.json`, `cmd_info.json`,
+  `logs/`). The directory name is the sample ID.
 - `salmon.merged.gene_counts.tsv`, `salmon.merged.gene_tpm.tsv`,
   `salmon.merged.gene_lengths.tsv`, `salmon.merged.gene_counts_scaled.tsv`,
   `salmon.merged.gene_counts_length_scaled.tsv`: gene-level tables from tximport, columns
@@ -317,11 +324,12 @@ its figures from the bundles' files, and the code of every output is folded abov
 | Differential expression | `20_differential_expression.html` | per contrast (pills, a drop-down list above six) the volcano plot, the results table, the top-DEG heatmap and the box plots of the top and the requested genes; across contrasts the Venn or UpSet plot and the summary tables. A contrast that was not tested keeps its entry, with the reason | DESeq2 and DE plots bundles exist |
 | Pathway enrichment | `30_pathway.html` | per contrast and gene-set database ("Pathways database") GSEA and ORA, each with its dot plot and table, and the GSEA running-enrichment curves of the most significant sets | DESeq2 and pathway bundles exist |
 | GSVA | `40_gsva.html` | per database the heatmap and the table of the gene-set scores | DESeq2 and GSVA bundles exist (`--run_gsva`) |
-| WGCNA | `50_wgcna.html` | the module-trait heatmap and the module tables | DESeq2 and WGCNA bundles exist (`--run_wgcna`) |
+| WGCNA | `50_wgcna.html` | the module-trait heatmap, and folded below it the network construction (summary table, soft-threshold figure and table) and the module tables | DESeq2 and WGCNA bundles exist (`--run_wgcna`) |
 | STRING | `60_string_ppi.html` | per contrast the protein interaction network of the top DEGs and its tables | DESeq2 and STRING bundles exist (`--run_string_ppi`) |
 
-A bundle whose module ended `empty` or `skipped` still gives its page, with a note giving the
-status and its reason. The contrast chosen on one page is carried to the others through the
+Every page ends with the files of the bundles it read and a section for extending the
+analysis. A bundle whose module ended `empty` or `skipped` still gives its page, with a note
+giving the status and its reason. The contrast chosen on one page is carried to the others through the
 links between them.
 
 Every page reads the conventions file `notebooks/magic_conventions.yml`: the DEG rule, the
